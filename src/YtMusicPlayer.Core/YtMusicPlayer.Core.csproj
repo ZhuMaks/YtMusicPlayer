@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Domain layer: models, abstractions and pure logic. No UI, no YouTube, no database. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>YtMusicPlayer.Core</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="YtMusicPlayer.Core.Tests" />
+  </ItemGroup>
+
+</Project>
