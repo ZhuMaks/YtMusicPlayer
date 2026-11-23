@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using YtMusicPlayer.Core.Models;
 
 namespace YtMusicPlayer.Core.Playback;
@@ -11,6 +12,10 @@ namespace YtMusicPlayer.Core.Playback;
 /// <c>_order</c> - a list of indexes into <see cref="Tracks"/> - so turning shuffle
 /// off restores the original order exactly.
 /// </remarks>
+[SuppressMessage(
+    "Naming",
+    "CA1711:Identifiers should not have incorrect suffix",
+    Justification = "\"Queue\" is the domain term for the list of upcoming tracks, as in Spotify / YouTube Music.")]
 public sealed class PlaybackQueue
 {
     private readonly List<Track> _tracks = [];

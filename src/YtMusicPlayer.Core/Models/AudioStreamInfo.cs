@@ -1,7 +1,8 @@
 namespace YtMusicPlayer.Core.Models;
 
 /// <summary>
-/// A resolved, directly playable audio stream for a track.
+/// Information about a resolved, directly playable audio stream for a track
+/// (where to get it and in what format) - not the audio data itself.
 /// YouTube stream URLs are temporary, so this must be resolved right before playback
 /// and never stored in the database.
 /// </summary>
@@ -10,7 +11,7 @@ namespace YtMusicPlayer.Core.Models;
 /// <param name="Codec">Audio codec, e.g. "opus" or "mp4a".</param>
 /// <param name="BitrateKbps">Approximate bitrate in kbit/s.</param>
 /// <param name="ExpiresAt">When the URL stops working, if known.</param>
-public sealed record AudioStream(
+public sealed record AudioStreamInfo(
     Uri Url,
     string Container,
     string Codec,

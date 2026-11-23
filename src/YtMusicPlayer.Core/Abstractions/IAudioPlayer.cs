@@ -27,7 +27,7 @@ public interface IAudioPlayer
     double Volume { get; set; }
 
     /// <summary>Starts playing <paramref name="stream"/> from the beginning.</summary>
-    Task PlayAsync(AudioStream stream, CancellationToken cancellationToken = default);
+    Task PlayAsync(AudioStreamInfo stream, CancellationToken cancellationToken = default);
 
     /// <summary>Pauses playback.</summary>
     void Pause();

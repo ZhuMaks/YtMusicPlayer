@@ -15,5 +15,5 @@ public interface IAudioStreamResolver
     /// <summary>Resolves the best available audio stream for a track.</summary>
     /// <param name="trackId">YouTube video id.</param>
     /// <param name="cancellationToken">Token to cancel the request.</param>
-    Task<AudioStream> ResolveAsync(string trackId, CancellationToken cancellationToken = default);
+    Task<AudioStreamInfo> ResolveAsync(string trackId, CancellationToken cancellationToken = default);
 }

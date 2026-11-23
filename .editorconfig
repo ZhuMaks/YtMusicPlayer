@@ -35,7 +35,7 @@ csharp_style_expression_bodied_properties = true:suggestion
 csharp_style_prefer_primary_constructors = true:suggestion
 dotnet_style_prefer_collection_expression = true:suggestion
 dotnet_style_readonly_field = true:warning
-dotnet_style_require_accessibility_modifiers = always:warning
+dotnet_style_require_accessibility_modifiers = for_non_interface_members:warning
 csharp_style_prefer_switch_expression = true:suggestion
 csharp_style_pattern_matching_over_is_with_cast_check = true:suggestion
 
@@ -96,6 +96,14 @@ dotnet_naming_symbols.async_methods.required_modifiers = async
 dotnet_naming_style.async_suffix.required_suffix = Async
 dotnet_naming_style.async_suffix.capitalization = pascal_case
 
+# CA1716 warns about names that are keywords in other .NET languages (e.g. VB "Stop", "Resume").
+# This codebase is C# only, so the rule adds noise without value.
+dotnet_diagnostic.CA1716.severity = none
+
 # Generated MVVM Toolkit code / XAML code-behind
 [**/obj/**.cs]
 generated_code = true
+
+# Tests: "Method_Condition_Result" names are a common convention, so allow underscores.
+[tests/**.cs]
+dotnet_diagnostic.CA1707.severity = none
