@@ -1,0 +1,16 @@
+<Project>
+  <!-- Common settings applied to every project in the solution. -->
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+
+    <!-- Run .NET analyzers and enforce .editorconfig style rules at build time. -->
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+
+    <Authors>YtMusicPlayer contributors</Authors>
+    <Product>YtMusicPlayer</Product>
+  </PropertyGroup>
+</Project>
