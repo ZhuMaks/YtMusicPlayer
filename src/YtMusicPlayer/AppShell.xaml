@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<Shell xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+       xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+       xmlns:views="clr-namespace:YtMusicPlayer.Views"
+       x:Class="YtMusicPlayer.AppShell"
+       Shell.FlyoutBehavior="Disabled"
+       Title="YtMusicPlayer">
+
+  <!-- Pages are created through DI, so their constructors can receive ViewModels. -->
+  <ShellContent Title="Головна"
+                ContentTemplate="{DataTemplate views:MainPage}"
+                Route="MainPage" />
+
+</Shell>
