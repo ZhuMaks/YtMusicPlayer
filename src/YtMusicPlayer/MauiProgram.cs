@@ -34,7 +34,21 @@ public static class MauiProgram
         builder.ConfigureLifecycleEvents(events => events.AddWindows(windows => windows.OnWindowCreated(window =>
         {
             var player = IPlatformApplication.Current!.Services.GetRequiredService<PlayerService>();
-            window.Activated += (_, _) => AttachShortcutsOnce(window, player);
+
+            // Window content is set after creation, so attach on the first activation and then
+            // unsubscribe: Activated also fires while the window is closing, when it can no longer be touched.
+            void OnActivated(object sender, Microsoft.UI.Xaml.WindowActivatedEventArgs e)
+            {
+                if (window.Content is null)
+                {
+                    return;
+                }
+
+                window.Activated -= OnActivated;
+                Platforms.Windows.KeyboardShortcuts.Attach(window, player);
+            }
+
+            window.Activated += OnActivated;
         })));
 #endif
 
@@ -53,19 +67,6 @@ public static class MauiProgram
 
         return app;
     }
-
-#if WINDOWS
-    private static readonly HashSet<Microsoft.UI.Xaml.Window> s_windowsWithShortcuts = [];
-
-    // Window content is set after creation, so the shortcuts are attached on first activation.
-    private static void AttachShortcutsOnce(Microsoft.UI.Xaml.Window window, PlayerService player)
-    {
-        if (window.Content is not null && s_windowsWithShortcuts.Add(window))
-        {
-            Platforms.Windows.KeyboardShortcuts.Attach(window, player);
-        }
-    }
-#endif
 
     // Singleton: one shared instance for the whole app lifetime.
     private static void RegisterServices(IServiceCollection services)

@@ -15,7 +15,7 @@
       <VerticalStackLayout Spacing="14" VerticalOptions="Start">
         <Label Text="Зараз грає" Style="{StaticResource Caption}" />
         <Border StrokeThickness="0" StrokeShape="RoundRectangle 12" BackgroundColor="{StaticResource Surface}"
-                HeightRequest="320" HorizontalOptions="Fill">
+                WidthRequest="320" HeightRequest="320" HorizontalOptions="Start">
           <Image Source="{Binding CurrentCover}" Aspect="AspectFill" />
         </Border>
         <Label Text="{Binding CurrentTrack.Title}" FontSize="24" FontAttributes="Bold" LineBreakMode="TailTruncation" />

@@ -17,8 +17,7 @@ public sealed partial class HomeViewModel : ObservableObject, IRecipient<Library
     private static readonly TimeSpan s_autoRefreshInterval = TimeSpan.FromHours(3);
 
     private const int ChartLength = 50;
-    private const int QuickPickCount = 20;
-    private const int PopularCount = 20;
+    private const int QuickPickCount = 15;
 
     private readonly RecommendationEngine _engine;
     private readonly IChartService _charts;
@@ -49,20 +48,20 @@ public sealed partial class HomeViewModel : ObservableObject, IRecipient<Library
     /// <summary>"Listen again": recently played tracks in a compact 4-row grid.</summary>
     public ObservableCollection<Track> QuickPicks { get; } = [];
 
-    /// <summary>"Popular in Ukraine" chart.</summary>
-    public ObservableCollection<Track> Popular { get; } = [];
+    /// <summary>"New for you": never-played tracks matching the user's taste.</summary>
+    public ObservableCollection<Track> NewForYou { get; } = [];
 
     [ObservableProperty]
     public partial bool HasQuickPicks { get; set; }
 
     [ObservableProperty]
-    public partial bool HasPopular { get; set; }
+    public partial bool HasNewForYou { get; set; }
 
     [ObservableProperty]
     public partial Track? SelectedQuickPick { get; set; }
 
     [ObservableProperty]
-    public partial Track? SelectedPopular { get; set; }
+    public partial Track? SelectedNewTrack { get; set; }
 
     /// <summary>Daily Mixes and Discover Mix.</summary>
     public ObservableCollection<MixCard> Mixes { get; } = [];
@@ -126,8 +125,6 @@ public sealed partial class HomeViewModel : ObservableObject, IRecipient<Library
         IsLoading = true;
         StatusText = "Готую ваші мікси…";
 
-        // The chart does not depend on the feed: load it in parallel.
-        var popularTask = LoadPopularAsync();
         try
         {
             var recent = await _library.GetRecentlyPlayedAsync(QuickPickCount);
@@ -138,6 +135,8 @@ public sealed partial class HomeViewModel : ObservableObject, IRecipient<Library
 
             HasMixes = Fill(Mixes, feed, FeedSectionKind.Mixes);
             HasBecauseYouListened = Fill(BecauseYouListened, feed, FeedSectionKind.BecauseYouListened);
+            Replace(NewForYou, feed.Where(f => f.Kind == FeedSectionKind.NewForYou).SelectMany(f => f.Playlists).SelectMany(p => p.Tracks).ToList());
+            HasNewForYou = NewForYou.Count > 0;
             HasArtistRadios = Fill(ArtistRadios, feed, FeedSectionKind.ArtistRadios);
             _builtAt = DateTimeOffset.UtcNow;
 
@@ -153,8 +152,6 @@ public sealed partial class HomeViewModel : ObservableObject, IRecipient<Library
         {
             IsLoading = false;
         }
-
-        await popularTask;
     }
 
     /// <summary>History was imported: rebuild the feed next time it is shown (or now).</summary>
@@ -176,31 +173,16 @@ public sealed partial class HomeViewModel : ObservableObject, IRecipient<Library
         _ = _player.StartRadioAsync(value);
     }
 
-    partial void OnSelectedPopularChanged(Track? value)
+    // A new track starts a radio, so the user hears more in that direction.
+    partial void OnSelectedNewTrackChanged(Track? value)
     {
         if (value is null)
         {
             return;
         }
 
-        var index = Popular.IndexOf(value);
-        SelectedPopular = null;
-        _ = _player.PlayAsync(Popular.ToList(), index);
-    }
-
-    private async Task LoadPopularAsync()
-    {
-        try
-        {
-            Replace(Popular, await _charts.GetTopTracksAsync("ukraine", PopularCount));
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            // The shelf is optional: without network or results it is simply hidden.
-            System.Diagnostics.Debug.WriteLine($"Popular chart failed: {ex.Message}");
-        }
-
-        HasPopular = Popular.Count > 0;
+        SelectedNewTrack = null;
+        _ = _player.StartRadioAsync(value);
     }
 
     private static void Replace(ObservableCollection<Track> target, IReadOnlyList<Track> items)

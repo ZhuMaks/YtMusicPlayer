@@ -86,6 +86,17 @@ public sealed partial class AccountViewModel : ObservableObject, IDisposable
 
     public bool HasImportStatus => ImportStatusText.Length > 0;
 
+    /// <summary>Number of imported plays; the big import card is shown only while it is 0.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasImportedHistory), nameof(ShowImportCard), nameof(ImportedSummary))]
+    public partial int ImportedPlayCount { get; set; }
+
+    public bool HasImportedHistory => ImportedPlayCount > 0;
+
+    public bool ShowImportCard => ImportedPlayCount == 0;
+
+    public string ImportedSummary => $"Історію YouTube імпортовано: {ImportedPlayCount} прослуховувань музики";
+
     /// <summary>Playlist the user tapped; opens it.</summary>
     [ObservableProperty]
     public partial PlaylistInfo? SelectedPlaylist { get; set; }
@@ -102,6 +113,7 @@ public sealed partial class AccountViewModel : ObservableObject, IDisposable
         }
 
         _initialized = true;
+        ImportedPlayCount = await _library.GetImportedPlayCountAsync();
 
         if (!_auth.IsConfigured)
         {
@@ -166,13 +178,21 @@ public sealed partial class AccountViewModel : ObservableObject, IDisposable
         {
             await using var stream = await file.OpenReadAsync();
 
+            // Artists the user already listens to in the app help to tell songs from other videos.
+            var knownArtists = (await _library.GetLikedTracksAsync())
+                .Concat(await _library.GetRecentlyPlayedAsync(500))
+                .Select(t => t.Artist)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
             // Parsing a big file is CPU work: run it off the UI thread so the window stays responsive.
-            var history = await Task.Run(() => TakeoutHistoryParser.ParseAsync(stream));
+            var history = await Task.Run(() => TakeoutHistoryParser.ParseAsync(stream, knownArtists));
 
             ImportStatusText = $"Зберігаю {history.Plays.Count} прослуховувань…";
-            var added = await _library.ImportHistoryAsync(history.Plays);
+            await _library.ImportHistoryAsync(history.Plays);
+            ImportedPlayCount = await _library.GetImportedPlayCountAsync();
 
-            ImportStatusText = $"Готово: додано {added} прослуховувань музики (записів у файлі: {history.TotalEntries}). Мікси на «Головній» оновлено.";
+            ImportStatusText = $"Готово: з {history.TotalEntries} записів історії музикою виявились {ImportedPlayCount}. Мікси на «Головній» оновлено.";
             WeakReferenceMessenger.Default.Send(new LibraryUpdatedMessage());
         }
         catch (FormatException ex)
@@ -188,6 +208,23 @@ public sealed partial class AccountViewModel : ObservableObject, IDisposable
         finally
         {
             IsImporting = false;
+        }
+    }
+
+    /// <summary>Removes the imported history; plays from the app stay.</summary>
+    [RelayCommand]
+    private async Task ClearImportedHistoryAsync()
+    {
+        try
+        {
+            await _library.ClearImportedHistoryAsync();
+            ImportedPlayCount = 0;
+            ImportStatusText = "Імпортовану історію видалено.";
+            WeakReferenceMessenger.Default.Send(new LibraryUpdatedMessage());
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            ImportStatusText = $"Не вдалося видалити: {ex.Message}";
         }
     }
 
