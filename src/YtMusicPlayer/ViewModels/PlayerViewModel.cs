@@ -129,6 +129,13 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
         return _player.PlayAsync(tracks, startIndex);
     }
 
+    /// <summary>Turns shuffle on (used by "Shuffle play" buttons).</summary>
+    public void EnableShuffle()
+    {
+        IsShuffled = true;
+        _player.Queue.SetShuffle(true);
+    }
+
     public void Dispose()
     {
         _progressTimer.Stop();

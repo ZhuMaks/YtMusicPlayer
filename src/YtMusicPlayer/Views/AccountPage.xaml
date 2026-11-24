@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:YtMusicPlayer.ViewModels"
+             xmlns:controls="clr-namespace:YtMusicPlayer.Controls"
+             x:Class="YtMusicPlayer.Views.AccountPage"
+             x:DataType="vm:AccountViewModel"
+             Title="Акаунт">
+
+  <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
+
+    <!-- Signed out: invitation to sign in. -->
+    <VerticalStackLayout Padding="24,16" Spacing="12" IsVisible="{Binding IsSignedOut}">
+      <Label Text="Увійдіть через Google, щоб слухати свої плейлисти з YouTube."
+             Style="{StaticResource SectionTitle}" />
+      <Label Text="Застосунок отримує доступ лише на читання і не може нічого змінити у вашому акаунті."
+             Style="{StaticResource Secondary}" />
+      <Button Text="Увійти через Google" Style="{StaticResource PrimaryButton}"
+              HorizontalOptions="Start"
+              IsEnabled="{Binding IsConfigured}"
+              Command="{Binding SignInCommand}" />
+    </VerticalStackLayout>
+
+    <!-- Signed in: profile. -->
+    <Grid Padding="24,16" ColumnDefinitions="64,*,Auto" ColumnSpacing="16" IsVisible="{Binding IsSignedIn}">
+      <Border WidthRequest="64" HeightRequest="64" StrokeThickness="0" StrokeShape="Ellipse"
+              BackgroundColor="{StaticResource Surface}">
+        <Image Source="{Binding UserPictureUrl}" Aspect="AspectFill" />
+      </Border>
+      <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
+        <Label Text="{Binding UserName}" Style="{StaticResource SectionTitle}" LineBreakMode="TailTruncation" />
+        <Label Text="{Binding UserEmail}" Style="{StaticResource Secondary}" LineBreakMode="TailTruncation" />
+      </VerticalStackLayout>
+      <HorizontalStackLayout Grid.Column="2" Spacing="8" VerticalOptions="Center">
+        <Button Text="⟳ Оновити" Style="{StaticResource SecondaryButton}" Command="{Binding RefreshCommand}" />
+        <Button Text="Вийти" Style="{StaticResource SecondaryButton}" Command="{Binding SignOutCommand}" />
+      </HorizontalStackLayout>
+    </Grid>
+
+    <HorizontalStackLayout Grid.Row="1" Spacing="8" Margin="24,0,24,8" IsVisible="{Binding HasStatus}">
+      <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}"
+                         Color="{StaticResource Primary}" HeightRequest="18" WidthRequest="18" />
+      <Label Text="{Binding StatusText}" Style="{StaticResource Secondary}" VerticalOptions="Center" />
+    </HorizontalStackLayout>
+
+    <Label Grid.Row="2" Text="Плейлисти YouTube" Style="{StaticResource SectionTitle}"
+           Margin="24,8" IsVisible="{Binding IsSignedIn}" />
+
+    <CollectionView Grid.Row="3"
+                    Margin="16,0"
+                    IsVisible="{Binding IsSignedIn}"
+                    ItemsSource="{Binding Playlists}"
+                    ItemTemplate="{StaticResource PlaylistRowTemplate}"
+                    SelectionMode="Single"
+                    SelectedItem="{Binding SelectedPlaylist}" />
+
+    <controls:PlayerBarView x:Name="PlayerBar" Grid.Row="4" />
+  </Grid>
+</ContentPage>

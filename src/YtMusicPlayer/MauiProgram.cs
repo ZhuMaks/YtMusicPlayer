@@ -7,6 +7,7 @@ using YtMusicPlayer.Services;
 using YtMusicPlayer.ViewModels;
 using YtMusicPlayer.Views;
 using YtMusicPlayer.YouTube;
+using YtMusicPlayer.YouTube.Auth;
 
 namespace YtMusicPlayer;
 
@@ -46,6 +47,13 @@ public static class MauiProgram
     private static void RegisterServices(IServiceCollection services)
     {
         services.AddYouTubeServices();
+
+        // Google sign-in + YouTube playlists. The platform pieces (secure token storage and
+        // the system browser) are implemented here in the app and handed to the library.
+        services.AddSingleton<ITokenStore, SecureStorageTokenStore>();
+        services.AddSingleton<IExternalBrowser, LauncherExternalBrowser>();
+        services.AddGoogleAccountServices(GoogleClientSecretsLoader.Load());
+        services.AddSingleton<INavigationService, ShellNavigationService>();
         services.AddLibraryDatabase(Path.Combine(FileSystem.AppDataDirectory, "library.db3"));
 
         services.AddSingleton(_ => new PlaybackQueue());
@@ -65,6 +73,8 @@ public static class MauiProgram
         services.AddSingleton<PlayerViewModel>();
         services.AddSingleton<SearchViewModel>();
         services.AddTransient<LibraryViewModel>();
+        services.AddSingleton<AccountViewModel>();
+        services.AddTransient<PlaylistViewModel>();
     }
 
     // Transient: Shell creates each tab's page once and keeps it.
@@ -72,5 +82,7 @@ public static class MauiProgram
     {
         services.AddTransient<SearchPage>();
         services.AddTransient<LibraryPage>();
+        services.AddTransient<AccountPage>();
+        services.AddTransient<PlaylistPage>();
     }
 }

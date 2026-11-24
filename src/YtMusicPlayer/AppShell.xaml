@@ -10,6 +10,7 @@
   <TabBar>
     <ShellContent Title="Пошук" ContentTemplate="{DataTemplate views:SearchPage}" Route="search" />
     <ShellContent Title="Бібліотека" ContentTemplate="{DataTemplate views:LibraryPage}" Route="library" />
+    <ShellContent Title="Акаунт" ContentTemplate="{DataTemplate views:AccountPage}" Route="account" />
   </TabBar>
 
 </Shell>
