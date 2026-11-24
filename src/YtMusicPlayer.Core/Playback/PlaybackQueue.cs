@@ -37,6 +37,9 @@ public sealed class PlaybackQueue
     /// <summary>Raised when <see cref="Current"/> changes.</summary>
     public event EventHandler<Track?>? CurrentChanged;
 
+    /// <summary>Raised when the content or order of the queue changes (for the "Up next" list).</summary>
+    public event EventHandler? Changed;
+
     /// <summary>All tracks in their original order.</summary>
     public IReadOnlyList<Track> Tracks => _tracks;
 
@@ -50,6 +53,56 @@ public sealed class PlaybackQueue
 
     /// <summary>Repeat behaviour.</summary>
     public RepeatMode RepeatMode { get; set; } = RepeatMode.Off;
+
+    /// <summary>Tracks that will play after the current one, in play order.</summary>
+    public IReadOnlyList<Track> Upcoming => _position < 0
+        ? []
+        : _order.Skip(_position + 1).Select(i => _tracks[i]).ToList();
+
+    /// <summary>
+    /// Jumps <paramref name="upcomingIndex"/> + 1 tracks forward
+    /// (index into <see cref="Upcoming"/>, so 0 = the next track).
+    /// </summary>
+    public Track? JumpToUpcoming(int upcomingIndex)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(upcomingIndex);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(upcomingIndex, _order.Count - _position - 1);
+
+        SetPosition(_position + 1 + upcomingIndex);
+        Changed?.Invoke(this, EventArgs.Empty);
+        return Current;
+    }
+
+    /// <summary>Adds tracks to the end of the queue, skipping ones that are already in it.</summary>
+    /// <returns>How many tracks were added.</returns>
+    public int EnqueueRange(IEnumerable<Track> tracks)
+    {
+        ArgumentNullException.ThrowIfNull(tracks);
+
+        var known = new HashSet<string>(_tracks.Select(t => t.Id), StringComparer.Ordinal);
+        var added = 0;
+        foreach (var track in tracks)
+        {
+            if (known.Add(track.Id))
+            {
+                _tracks.Add(track);
+                _order.Add(_tracks.Count - 1);
+                added++;
+            }
+        }
+
+        if (added > 0)
+        {
+            if (_position < 0)
+            {
+                SetPosition(0);
+            }
+
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
+
+        return added;
+    }
 
     /// <summary>Replaces the queue with <paramref name="tracks"/> and selects one of them.</summary>
     /// <param name="tracks">Tracks to play.</param>
@@ -65,6 +118,7 @@ public sealed class PlaybackQueue
         {
             _order = [];
             SetPosition(-1);
+            Changed?.Invoke(this, EventArgs.Empty);
             return;
         }
 
@@ -73,6 +127,7 @@ public sealed class PlaybackQueue
 
         _order = CreateOrder(startIndex);
         SetPosition(_order.IndexOf(startIndex));
+        Changed?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>Adds a track to the end of the queue.</summary>
@@ -87,6 +142,8 @@ public sealed class PlaybackQueue
         {
             SetPosition(0);
         }
+
+        Changed?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>Moves to the next track.</summary>
@@ -186,6 +243,7 @@ public sealed class PlaybackQueue
         var currentTrackIndex = _order[_position];
         _order = CreateOrder(currentTrackIndex);
         _position = _order.IndexOf(currentTrackIndex);
+        Changed?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>
@@ -222,6 +280,7 @@ public sealed class PlaybackQueue
         if (!ReferenceEquals(previous, Current))
         {
             CurrentChanged?.Invoke(this, Current);
+            Changed?.Invoke(this, EventArgs.Empty);
         }
     }
 }

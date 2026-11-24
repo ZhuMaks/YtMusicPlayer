@@ -124,6 +124,13 @@ public sealed class PlayerService : IDisposable
     /// <summary>Moves to <paramref name="position"/> in the current track.</summary>
     public Task SeekAsync(TimeSpan position) => _player.SeekAsync(position);
 
+    /// <summary>Plays a track from the "Up next" list (index into <see cref="PlaybackQueue.Upcoming"/>).</summary>
+    public Task JumpToUpcomingAsync(int upcomingIndex)
+    {
+        _queue.JumpToUpcoming(upcomingIndex);
+        return PlayCurrentAsync();
+    }
+
     /// <summary>Stops playback.</summary>
     public void Stop()
     {
