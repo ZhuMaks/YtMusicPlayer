@@ -127,6 +127,26 @@ public class RecommendationEngineTests
         Assert.NotEqual(morning, tomorrow);
     }
 
+    [Fact]
+    public async Task BecauseYouListened_UsesLatestTracks_OnePerArtist()
+    {
+        var older = T("a1", "Artist A");
+        var newer = T("a2", "Artist A");
+        var other = T("b1", "Artist B");
+        _library.Play(older, 1, s_now.AddHours(-3));
+        _library.Play(other, 1, s_now.AddHours(-2));
+        _library.Play(newer, 1, s_now.AddHours(-1));
+        foreach (var id in new[] { "a1", "a2", "b1" })
+        {
+            _radio.Stations[id] = [T($"r-{id}", "X")];
+        }
+
+        var shelf = Section(await CreateEngine().BuildHomeFeedAsync(), FeedSectionKind.BecauseYouListened);
+
+        Assert.Equal(["mix:because:a2", "mix:because:b1"], shelf.Select(p => p.Id));
+        Assert.Equal("a2", shelf[0].Tracks[0].Id);
+    }
+
     private async Task<List<string>> DailyMixOrderAsync() =>
         Section(await CreateEngine().BuildHomeFeedAsync(), FeedSectionKind.Mixes)[0].Tracks.Select(t => t.Id).ToList();
 

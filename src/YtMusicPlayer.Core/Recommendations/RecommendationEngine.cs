@@ -15,6 +15,7 @@ namespace YtMusicPlayer.Core.Recommendations;
 /// <item>Daily Mix N = the user's own tracks of artist N + radio from their best tracks,
 /// shuffled with a seed that changes once a day (stable during the day, new tomorrow).</item>
 /// <item>Discover Mix = radio from recent likes, keeping only tracks the user has never played.</item>
+/// <item>"Because you listened to X" = radio from the latest played tracks (one per artist).</item>
 /// <item>Artist radio = radio from each top artist's best track.</item>
 /// </list>
 /// </remarks>
@@ -22,6 +23,7 @@ public sealed class RecommendationEngine
 {
     private const int MaxDailyMixes = 3;
     private const int MaxArtistRadios = 6;
+    private const int MaxBecauseYouListened = 4;
     private const int SeedsPerMix = 2;
     private const int MixLength = 40;
     private const int RadioLength = 25;
@@ -92,6 +94,22 @@ public sealed class RecommendationEngine
             mixes.Add(discover);
         }
 
+        var becauseYouListened = new List<Playlist>();
+        var latest = await _library.GetRecentlyPlayedAsync(20, cancellationToken).ConfigureAwait(false);
+        foreach (var seed in latest.DistinctBy(t => t.Artist, StringComparer.OrdinalIgnoreCase).Take(MaxBecauseYouListened))
+        {
+            var tracks = await radios.GetAsync(seed).ConfigureAwait(false);
+            if (tracks.Count > 0)
+            {
+                becauseYouListened.Add(new Playlist(
+                    $"mix:because:{seed.Id}",
+                    seed.Title,
+                    Distinct([seed, .. tracks]).ToList(),
+                    PlaylistSource.Generated,
+                    seed.ThumbnailUrl));
+            }
+        }
+
         var artistRadios = new List<Playlist>();
         foreach (var artist in artists.Take(MaxArtistRadios))
         {
@@ -114,6 +132,11 @@ public sealed class RecommendationEngine
         if (mixes.Count > 0)
         {
             sections.Add(new FeedSection(FeedSectionKind.Mixes, mixes));
+        }
+
+        if (becauseYouListened.Count > 0)
+        {
+            sections.Add(new FeedSection(FeedSectionKind.BecauseYouListened, becauseYouListened));
         }
 
         if (artistRadios.Count > 0)

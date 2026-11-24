@@ -19,10 +19,12 @@ public static class ServiceCollectionExtensions
     /// </summary>
     public static IServiceCollection AddYouTubeServices(this IServiceCollection services)
     {
+        services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<YoutubeClient>();
         services.AddSingleton<ITrackSearchService, YoutubeExplodeSearchService>();
         services.AddSingleton<IAudioStreamResolver, YoutubeExplodeStreamResolver>();
         services.AddSingleton<IRadioService, YoutubeExplodeRadioService>();
+        services.AddSingleton<IChartService, YoutubeExplodeChartService>();
         return services;
     }
 
