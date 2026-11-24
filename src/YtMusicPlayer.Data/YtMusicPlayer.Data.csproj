@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Persistence: implements Core repositories with EF Core + SQLite. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>YtMusicPlayer.Data</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.0" />
+    <!-- EF Core 10.0.0 pulls SQLitePCLRaw 2.1.11, which bundles SQLite 3.49 (CVE-2025-6965,
+         GHSA-2m69-gcr7-jv3q). A direct reference lifts the transitive version to the patched one.
+         Remove once an EF Core update references 2.1.12+ itself. -->
+    <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="2.1.12" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\YtMusicPlayer.Core\YtMusicPlayer.Core.csproj" />
+  </ItemGroup>
+
+</Project>

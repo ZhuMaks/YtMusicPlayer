@@ -1,0 +1,102 @@
+using Microsoft.EntityFrameworkCore;
+using YtMusicPlayer.Core.Abstractions;
+using YtMusicPlayer.Core.Models;
+using YtMusicPlayer.Data.Entities;
+
+namespace YtMusicPlayer.Data;
+
+/// <summary><see cref="ILibraryRepository"/> stored in a local SQLite database.</summary>
+/// <remarks>
+/// A short-lived DbContext is created per operation from a factory: DbContext is not
+/// thread-safe, and in a desktop/mobile app there is no request scope to own it.
+/// </remarks>
+public sealed class SqliteLibraryRepository(IDbContextFactory<LibraryDbContext> contextFactory) : ILibraryRepository
+{
+    public async Task<bool> IsLikedAsync(string trackId, CancellationToken cancellationToken = default)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        return await db.LikedTracks.AnyAsync(l => l.TrackId == trackId, cancellationToken);
+    }
+
+    public async Task SetLikedAsync(Track track, bool isLiked, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(track);
+
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var existing = await db.LikedTracks.FindAsync([track.Id], cancellationToken);
+
+        if (isLiked && existing is null)
+        {
+            await UpsertTrackAsync(db, track, cancellationToken);
+            db.LikedTracks.Add(new LikedTrackEntity { TrackId = track.Id, LikedAtUtc = DateTime.UtcNow });
+        }
+        else if (!isLiked && existing is not null)
+        {
+            db.LikedTracks.Remove(existing);
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<Track>> GetLikedTracksAsync(CancellationToken cancellationToken = default)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var tracks = await db.LikedTracks
+            .AsNoTracking()
+            .OrderByDescending(l => l.LikedAtUtc)
+            .Select(l => l.Track)
+            .ToListAsync(cancellationToken);
+
+        return tracks.Select(t => t.ToModel()).ToList();
+    }
+
+    public async Task AddToHistoryAsync(Track track, DateTimeOffset playedAt, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(track);
+
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        await UpsertTrackAsync(db, track, cancellationToken);
+        db.History.Add(new HistoryEntryEntity { TrackId = track.Id, PlayedAtUtc = playedAt.UtcDateTime });
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<Track>> GetRecentlyPlayedAsync(int count, CancellationToken cancellationToken = default)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(count);
+
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+
+        // Last play time per track, newest first: a track played twice appears once.
+        var trackIds = await db.History
+            .GroupBy(h => h.TrackId)
+            .Select(g => new { TrackId = g.Key, LastPlayed = g.Max(h => h.PlayedAtUtc) })
+            .OrderByDescending(x => x.LastPlayed)
+            .Take(count)
+            .Select(x => x.TrackId)
+            .ToListAsync(cancellationToken);
+
+        var tracks = await db.Tracks
+            .AsNoTracking()
+            .Where(t => trackIds.Contains(t.Id))
+            .ToDictionaryAsync(t => t.Id, cancellationToken);
+
+        // The SQL "IN" query loses the order, so it is restored from trackIds.
+        return trackIds
+            .Where(tracks.ContainsKey)
+            .Select(id => tracks[id].ToModel())
+            .ToList();
+    }
+
+    private static async Task UpsertTrackAsync(LibraryDbContext db, Track track, CancellationToken cancellationToken)
+    {
+        var entity = await db.Tracks.FindAsync([track.Id], cancellationToken);
+        if (entity is null)
+        {
+            db.Tracks.Add(TrackEntity.FromModel(track));
+        }
+        else
+        {
+            entity.UpdateFrom(track);
+        }
+    }
+}
