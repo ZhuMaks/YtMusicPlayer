@@ -22,6 +22,9 @@ public interface ILibraryRepository
     /// <summary>Records that the track was played.</summary>
     Task AddToHistoryAsync(Track track, DateTimeOffset playedAt, CancellationToken cancellationToken = default);
 
+    /// <summary>Tracks played since <paramref name="since"/>, most played first.</summary>
+    Task<IReadOnlyList<TrackPlayCount>> GetMostPlayedAsync(DateTimeOffset since, int count, CancellationToken cancellationToken = default);
+
     /// <summary>Distinct recently played tracks, most recent first.</summary>
     Task<IReadOnlyList<Track>> GetRecentlyPlayedAsync(int count, CancellationToken cancellationToken = default);
 }

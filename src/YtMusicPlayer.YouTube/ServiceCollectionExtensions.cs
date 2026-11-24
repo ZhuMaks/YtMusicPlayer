@@ -22,6 +22,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<YoutubeClient>();
         services.AddSingleton<ITrackSearchService, YoutubeExplodeSearchService>();
         services.AddSingleton<IAudioStreamResolver, YoutubeExplodeStreamResolver>();
+        services.AddSingleton<IRadioService, YoutubeExplodeRadioService>();
         return services;
     }
 

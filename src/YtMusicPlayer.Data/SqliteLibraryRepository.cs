@@ -60,6 +60,35 @@ public sealed class SqliteLibraryRepository(IDbContextFactory<LibraryDbContext> 
         await db.SaveChangesAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<TrackPlayCount>> GetMostPlayedAsync(DateTimeOffset since, int count, CancellationToken cancellationToken = default)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(count);
+
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var sinceUtc = since.UtcDateTime;
+
+        // GROUP BY + COUNT runs in SQLite; only the top rows come back to the app.
+        var counts = await db.History
+            .Where(h => h.PlayedAtUtc >= sinceUtc)
+            .GroupBy(h => h.TrackId)
+            .Select(g => new { TrackId = g.Key, Plays = g.Count(), LastPlayed = g.Max(h => h.PlayedAtUtc) })
+            .OrderByDescending(x => x.Plays)
+            .ThenByDescending(x => x.LastPlayed)
+            .Take(count)
+            .ToListAsync(cancellationToken);
+
+        var ids = counts.Select(c => c.TrackId).ToList();
+        var tracks = await db.Tracks
+            .AsNoTracking()
+            .Where(t => ids.Contains(t.Id))
+            .ToDictionaryAsync(t => t.Id, cancellationToken);
+
+        return counts
+            .Where(c => tracks.ContainsKey(c.TrackId))
+            .Select(c => new TrackPlayCount(tracks[c.TrackId].ToModel(), c.Plays))
+            .ToList();
+    }
+
     public async Task<IReadOnlyList<Track>> GetRecentlyPlayedAsync(int count, CancellationToken cancellationToken = default)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(count);

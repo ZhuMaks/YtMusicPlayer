@@ -143,8 +143,9 @@ public sealed class YouTubePlaylistProvider : IPlaylistProvider
         }
     }
 
+    // "high" (480x360) is plenty for covers in lists and loads faster than maxres.
     private static string? BestThumbnail(ThumbnailSet? set) =>
-        set?.Maxres?.Url ?? set?.Standard?.Url ?? set?.High?.Url ?? set?.Medium?.Url ?? set?.Default?.Url;
+        set?.High?.Url ?? set?.Medium?.Url ?? set?.Standard?.Url ?? set?.Maxres?.Url ?? set?.Default?.Url;
 
     private static string PageTokenParameter(string? pageToken) =>
         pageToken is null ? string.Empty : $"&pageToken={Uri.EscapeDataString(pageToken)}";

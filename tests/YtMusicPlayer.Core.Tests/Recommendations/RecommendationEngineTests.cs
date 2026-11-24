@@ -1,0 +1,139 @@
+using YtMusicPlayer.Core.Models;
+using YtMusicPlayer.Core.Recommendations;
+using YtMusicPlayer.Core.Tests.Fakes;
+
+namespace YtMusicPlayer.Core.Tests.Recommendations;
+
+public class RecommendationEngineTests
+{
+    private static readonly DateTimeOffset s_now = new(2026, 11, 24, 12, 0, 0, TimeSpan.Zero);
+
+    private readonly FakeLibrary _library = new();
+    private readonly FakeRadio _radio = new();
+    private readonly FixedTimeProvider _time = new(s_now);
+
+    [Fact]
+    public async Task EmptyLibrary_GivesEmptyFeed_WithoutRadioRequests()
+    {
+        var feed = await CreateEngine().BuildHomeFeedAsync();
+
+        Assert.Empty(feed);
+        Assert.Empty(_radio.Requests);
+    }
+
+    [Fact]
+    public async Task DailyMixes_FollowTopArtists_InScoreOrder()
+    {
+        var a1 = T("a1", "Artist A");
+        var b1 = T("b1", "Artist B");
+        _library.Play(a1, 5, s_now.AddDays(-1));
+        _library.Play(b1, 2, s_now.AddDays(-1));
+        _radio.Stations["a1"] = [T("ra1", "X"), T("ra2", "Y")];
+        _radio.Stations["b1"] = [T("rb1", "Z")];
+
+        var mixes = Section(await CreateEngine().BuildHomeFeedAsync(), FeedSectionKind.Mixes);
+
+        Assert.Equal("Daily Mix 1", mixes[0].Title);
+        Assert.Equal(["a1", "ra1", "ra2"], mixes[0].Tracks.Select(t => t.Id).Order());
+        Assert.Equal(["b1", "rb1"], mixes[1].Tracks.Select(t => t.Id).Order());
+        Assert.All(mixes, m => Assert.Equal(PlaylistSource.Generated, m.Source));
+    }
+
+    [Fact]
+    public async Task LikedTrack_OutweighsSinglePlay()
+    {
+        var a1 = T("a1", "Artist A");
+        var b1 = T("b1", "Artist B");
+        _library.Play(a1, 1, s_now.AddDays(-1));
+        _library.Liked.Add(b1);
+
+        var mixes = Section(await CreateEngine().BuildHomeFeedAsync(), FeedSectionKind.Mixes);
+
+        Assert.Contains(mixes[0].Tracks, t => t.Id == "b1");
+    }
+
+    [Fact]
+    public async Task PlaysOlderThan30Days_DoNotShapeTaste()
+    {
+        var old = T("old", "Old Artist");
+        var fresh = T("new", "New Artist");
+        _library.Play(old, 50, s_now.AddDays(-60));
+        _library.Play(fresh, 1, s_now.AddDays(-1));
+
+        var mixes = Section(await CreateEngine().BuildHomeFeedAsync(), FeedSectionKind.Mixes);
+
+        Assert.DoesNotContain(mixes.SelectMany(m => m.Tracks), t => t.Id == "old");
+    }
+
+    [Fact]
+    public async Task DiscoverMix_ContainsOnlyNeverPlayedTracks()
+    {
+        var liked = T("l1", "Artist A");
+        var played = T("p1", "Artist B");
+        _library.Liked.Add(liked);
+        _library.Play(played, 1, s_now.AddDays(-200)); // played long ago still counts as known
+        _radio.Stations["l1"] = [played, T("new1", "C"), T("new2", "D")];
+
+        var mixes = Section(await CreateEngine().BuildHomeFeedAsync(), FeedSectionKind.Mixes);
+        var discover = Assert.Single(mixes, m => m.Id == "mix:discover");
+
+        Assert.Equal(["new1", "new2"], discover.Tracks.Select(t => t.Id).Order());
+    }
+
+    [Fact]
+    public async Task SameSeed_IsRequestedOnlyOnce()
+    {
+        var a1 = T("a1", "Artist A");
+        _library.Play(a1, 3, s_now.AddDays(-1));
+        _library.Liked.Add(a1);
+        _radio.Stations["a1"] = [T("r1", "X")];
+
+        await CreateEngine().BuildHomeFeedAsync();
+
+        // Daily Mix, Discover and the artist radio all start from a1.
+        Assert.Equal(["a1"], _radio.Requests);
+    }
+
+    [Fact]
+    public async Task FailingRadio_DoesNotBreakFeed()
+    {
+        var a1 = T("a1", "Artist A");
+        var b1 = T("b1", "Artist B");
+        _library.Play(a1, 3, s_now.AddDays(-1));
+        _library.Play(b1, 2, s_now.AddDays(-1));
+        _radio.FailingSeeds.Add("a1");
+        _radio.Stations["b1"] = [T("rb1", "Z")];
+
+        var feed = await CreateEngine().BuildHomeFeedAsync();
+
+        var radios = Section(feed, FeedSectionKind.ArtistRadios);
+        Assert.Equal("Artist B Radio", Assert.Single(radios).Title);
+    }
+
+    [Fact]
+    public async Task DailyShuffle_IsStableWithinDay_AndChangesNextDay()
+    {
+        var seed = T("s", "Artist A");
+        _library.Play(seed, 3, s_now.AddDays(-1));
+        _radio.Stations["s"] = Enumerable.Range(0, 30).Select(i => T($"r{i}", $"Other {i}")).ToList();
+
+        var morning = await DailyMixOrderAsync();
+        _time.Now = s_now.AddHours(5);
+        var evening = await DailyMixOrderAsync();
+        _time.Now = s_now.AddDays(1);
+        var tomorrow = await DailyMixOrderAsync();
+
+        Assert.Equal(morning, evening);
+        Assert.NotEqual(morning, tomorrow);
+    }
+
+    private async Task<List<string>> DailyMixOrderAsync() =>
+        Section(await CreateEngine().BuildHomeFeedAsync(), FeedSectionKind.Mixes)[0].Tracks.Select(t => t.Id).ToList();
+
+    private RecommendationEngine CreateEngine() => new(_library, _radio, _time);
+
+    private static IReadOnlyList<Playlist> Section(IReadOnlyList<FeedSection> feed, FeedSectionKind kind) =>
+        feed.Single(s => s.Kind == kind).Playlists;
+
+    private static Track T(string id, string artist) => new(id, $"Song {id}", artist, TimeSpan.FromMinutes(3));
+}

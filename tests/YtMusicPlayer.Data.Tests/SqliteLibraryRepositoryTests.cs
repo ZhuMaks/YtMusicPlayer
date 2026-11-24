@@ -74,6 +74,20 @@ public sealed class SqliteLibraryRepositoryTests : IDisposable
     }
 
     [Fact]
+    public async Task MostPlayed_CountsPlaysSinceDate_MostPlayedFirst()
+    {
+        var start = new DateTimeOffset(2026, 11, 1, 0, 0, 0, TimeSpan.Zero);
+        await _repository.AddToHistoryAsync(s_trackA, start.AddDays(-10)); // before "since": ignored
+        await _repository.AddToHistoryAsync(s_trackA, start.AddDays(1));
+        await _repository.AddToHistoryAsync(s_trackB, start.AddDays(2));
+        await _repository.AddToHistoryAsync(s_trackB, start.AddDays(3));
+
+        var result = await _repository.GetMostPlayedAsync(start, 10);
+
+        Assert.Equal([("b", 2), ("a", 1)], result.Select(r => (r.Track.Id, r.PlayCount)));
+    }
+
+    [Fact]
     public async Task History_UpdatesTrackMetadata()
     {
         await _repository.AddToHistoryAsync(s_trackA, DateTimeOffset.UtcNow);

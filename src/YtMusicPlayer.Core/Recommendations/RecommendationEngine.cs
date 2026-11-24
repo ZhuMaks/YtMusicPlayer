@@ -1,0 +1,232 @@
+using YtMusicPlayer.Core.Abstractions;
+using YtMusicPlayer.Core.Models;
+
+namespace YtMusicPlayer.Core.Recommendations;
+
+/// <summary>
+/// Builds the personal home feed (Daily Mixes, Discover Mix, artist radios) from the local
+/// listening history and likes, using radio results as the source of new tracks.
+/// </summary>
+/// <remarks>
+/// How it works:
+/// <list type="number">
+/// <item>Every known track gets a score: plays in the last 30 days + a bonus if it is liked.</item>
+/// <item>Scores are summed per artist; the top artists become "taste clusters".</item>
+/// <item>Daily Mix N = the user's own tracks of artist N + radio from their best tracks,
+/// shuffled with a seed that changes once a day (stable during the day, new tomorrow).</item>
+/// <item>Discover Mix = radio from recent likes, keeping only tracks the user has never played.</item>
+/// <item>Artist radio = radio from each top artist's best track.</item>
+/// </list>
+/// </remarks>
+public sealed class RecommendationEngine
+{
+    private const int MaxDailyMixes = 3;
+    private const int MaxArtistRadios = 6;
+    private const int SeedsPerMix = 2;
+    private const int MixLength = 40;
+    private const int RadioLength = 25;
+    private const double LikeBonus = 3;
+
+    private static readonly TimeSpan s_tasteWindow = TimeSpan.FromDays(30);
+
+    private readonly ILibraryRepository _library;
+    private readonly IRadioService _radio;
+    private readonly TimeProvider _time;
+
+    public RecommendationEngine(ILibraryRepository library, IRadioService radio, TimeProvider time)
+    {
+        _library = library;
+        _radio = radio;
+        _time = time;
+    }
+
+    /// <summary>Builds the feed. Returns an empty list when there is no history or likes yet.</summary>
+    public async Task<IReadOnlyList<FeedSection>> BuildHomeFeedAsync(CancellationToken cancellationToken = default)
+    {
+        var now = _time.GetUtcNow();
+        var recent = await _library.GetMostPlayedAsync(now - s_tasteWindow, 200, cancellationToken).ConfigureAwait(false);
+        var everPlayed = await _library.GetMostPlayedAsync(DateTimeOffset.MinValue, 2000, cancellationToken).ConfigureAwait(false);
+        var liked = await _library.GetLikedTracksAsync(cancellationToken).ConfigureAwait(false);
+
+        var scored = ScoreTracks(recent, liked);
+        if (scored.Count == 0)
+        {
+            return [];
+        }
+
+        var artists = scored
+            .GroupBy(t => t.Track.Artist, StringComparer.OrdinalIgnoreCase)
+            .Select(g => (Artist: g.First().Track.Artist, Score: g.Sum(t => t.Score), Tracks: g.OrderByDescending(t => t.Score).Select(t => t.Track).ToList()))
+            .OrderByDescending(a => a.Score)
+            .ToList();
+
+        // Every radio is requested at most once, even if several sections use the same seed.
+        var radios = new RadioCache(_radio, RadioLength, cancellationToken);
+        var day = DateOnly.FromDateTime(now.UtcDateTime).DayNumber;
+
+        var mixes = new List<Playlist>();
+        foreach (var (artist, index) in artists.Take(MaxDailyMixes).Select((a, i) => (a, i)))
+        {
+            var seeds = artist.Tracks.Take(SeedsPerMix).ToList();
+            var radioTracks = await radios.GetManyAsync(seeds).ConfigureAwait(false);
+
+            // Familiar tracks first in the pool, then new ones; the daily shuffle mixes them.
+            var pool = Distinct(artist.Tracks.Concat(Interleave(radioTracks))).Take(MixLength).ToList();
+            if (pool.Count == 0)
+            {
+                continue;
+            }
+
+            var number = index + 1;
+            mixes.Add(new Playlist(
+                $"mix:daily:{number}",
+                $"Daily Mix {number}",
+                DailyShuffle(pool, day, number),
+                PlaylistSource.Generated,
+                pool[0].ThumbnailUrl));
+        }
+
+        var discover = await BuildDiscoverAsync(liked, scored, everPlayed, radios, day).ConfigureAwait(false);
+        if (discover is not null)
+        {
+            mixes.Add(discover);
+        }
+
+        var artistRadios = new List<Playlist>();
+        foreach (var artist in artists.Take(MaxArtistRadios))
+        {
+            var seed = artist.Tracks[0];
+            var tracks = await radios.GetAsync(seed).ConfigureAwait(false);
+            if (tracks.Count == 0)
+            {
+                continue;
+            }
+
+            artistRadios.Add(new Playlist(
+                $"mix:radio:{seed.Id}",
+                $"{artist.Artist} Radio",
+                Distinct([seed, .. tracks]).ToList(),
+                PlaylistSource.Generated,
+                seed.ThumbnailUrl));
+        }
+
+        var sections = new List<FeedSection>();
+        if (mixes.Count > 0)
+        {
+            sections.Add(new FeedSection(FeedSectionKind.Mixes, mixes));
+        }
+
+        if (artistRadios.Count > 0)
+        {
+            sections.Add(new FeedSection(FeedSectionKind.ArtistRadios, artistRadios));
+        }
+
+        return sections;
+    }
+
+    private static List<(Track Track, double Score)> ScoreTracks(IReadOnlyList<TrackPlayCount> recent, IReadOnlyList<Track> liked)
+    {
+        var scores = new Dictionary<string, (Track Track, double Score)>(StringComparer.Ordinal);
+        foreach (var item in recent)
+        {
+            scores[item.Track.Id] = (item.Track, item.PlayCount);
+        }
+
+        foreach (var track in liked)
+        {
+            scores[track.Id] = scores.TryGetValue(track.Id, out var existing)
+                ? (existing.Track, existing.Score + LikeBonus)
+                : (track, LikeBonus);
+        }
+
+        return [.. scores.Values];
+    }
+
+    private static async Task<Playlist?> BuildDiscoverAsync(
+        IReadOnlyList<Track> liked,
+        List<(Track Track, double Score)> scored,
+        IReadOnlyList<TrackPlayCount> everPlayed,
+        RadioCache radios,
+        int day)
+    {
+        // Seeds: the newest likes; without likes, the most played tracks.
+        var seeds = liked.Count > 0
+            ? liked.Take(3).ToList()
+            : scored.OrderByDescending(t => t.Score).Take(3).Select(t => t.Track).ToList();
+
+        var known = new HashSet<string>(everPlayed.Select(p => p.Track.Id).Concat(liked.Select(t => t.Id)), StringComparer.Ordinal);
+        var fresh = Distinct(Interleave(await radios.GetManyAsync(seeds).ConfigureAwait(false)))
+            .Where(t => !known.Contains(t.Id))
+            .Take(MixLength)
+            .ToList();
+
+        return fresh.Count == 0
+            ? null
+            : new Playlist("mix:discover", "Discover Mix", DailyShuffle(fresh, day, salt: 100), PlaylistSource.Generated, fresh[0].ThumbnailUrl);
+    }
+
+    // Takes the 1st track of every list, then the 2nd of every list, ... so no single seed dominates.
+    private static IEnumerable<Track> Interleave(IReadOnlyList<IReadOnlyList<Track>> lists)
+    {
+        var longest = lists.Count == 0 ? 0 : lists.Max(l => l.Count);
+        for (var i = 0; i < longest; i++)
+        {
+            foreach (var list in lists)
+            {
+                if (i < list.Count)
+                {
+                    yield return list[i];
+                }
+            }
+        }
+    }
+
+    private static IEnumerable<Track> Distinct(IEnumerable<Track> tracks) => tracks.DistinctBy(t => t.Id, StringComparer.Ordinal);
+
+    /// <summary>
+    /// Shuffle that is the same all day and different the next day. <see cref="Random"/> created
+    /// with a fixed seed always produces the same sequence, so the seed is built from the date.
+    /// (Not string.GetHashCode: it is randomized per process, so it would change on every launch.)
+    /// </summary>
+    private static List<Track> DailyShuffle(List<Track> tracks, int day, int salt)
+    {
+        var random = new Random(unchecked((day * 397) ^ salt));
+        var result = tracks.ToList();
+        random.Shuffle(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result));
+        return result;
+    }
+
+    /// <summary>Remembers radio requests so the same seed is fetched only once per feed build.</summary>
+    private sealed class RadioCache(IRadioService radio, int length, CancellationToken cancellationToken)
+    {
+        private readonly Dictionary<string, Task<IReadOnlyList<Track>>> _requests = new(StringComparer.Ordinal);
+
+        public Task<IReadOnlyList<Track>> GetAsync(Track seed)
+        {
+            if (!_requests.TryGetValue(seed.Id, out var request))
+            {
+                request = LoadAsync(seed);
+                _requests[seed.Id] = request;
+            }
+
+            return request;
+        }
+
+        // Several seeds are fetched in parallel: the feed loads in the time of the slowest one.
+        public async Task<IReadOnlyList<IReadOnlyList<Track>>> GetManyAsync(IEnumerable<Track> seeds) =>
+            await Task.WhenAll(seeds.Select(GetAsync)).ConfigureAwait(false);
+
+        // One failed radio must not break the whole feed: it just contributes no tracks.
+        private async Task<IReadOnlyList<Track>> LoadAsync(Track seed)
+        {
+            try
+            {
+                return await radio.GetRadioAsync(seed, length, cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                return [];
+            }
+        }
+    }
+}
