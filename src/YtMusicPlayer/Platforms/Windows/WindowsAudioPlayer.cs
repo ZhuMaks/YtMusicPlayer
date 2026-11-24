@@ -1,0 +1,121 @@
+using Windows.Media;
+using Windows.Media.Core;
+using Windows.Media.Playback;
+using Windows.Storage.Streams;
+using YtMusicPlayer.Core.Abstractions;
+using YtMusicPlayer.Core.Models;
+
+namespace YtMusicPlayer.Services;
+
+/// <summary>
+/// <see cref="IAudioPlayer"/> for Windows built on <see cref="MediaPlayer"/> from Windows.Media.Playback.
+/// </summary>
+/// <remarks>
+/// Unlike MediaElement this needs no control in the visual tree, and it integrates with
+/// System Media Transport Controls (media keys, Windows volume flyout) out of the box.
+/// Files under Platforms/Windows are compiled only for the Windows target.
+/// </remarks>
+public sealed class WindowsAudioPlayer : IAudioPlayer, IDisposable
+{
+    private readonly MediaPlayer _player = new() { AudioCategory = MediaPlayerAudioCategory.Media };
+    private bool _failed;
+
+    public WindowsAudioPlayer()
+    {
+        _player.PlaybackSession.PlaybackStateChanged += OnPlaybackStateChanged;
+        _player.MediaEnded += OnMediaEnded;
+        _player.MediaFailed += OnMediaFailed;
+    }
+
+    public event EventHandler<PlaybackState>? StateChanged;
+
+    public event EventHandler? PlaybackEnded;
+
+    public PlaybackState State => _failed ? PlaybackState.Failed : _player.PlaybackSession.PlaybackState switch
+    {
+        MediaPlaybackState.Opening or MediaPlaybackState.Buffering => PlaybackState.Loading,
+        MediaPlaybackState.Playing => PlaybackState.Playing,
+        MediaPlaybackState.Paused => PlaybackState.Paused,
+        _ => PlaybackState.Stopped,
+    };
+
+    public TimeSpan Position => _player.PlaybackSession.Position;
+
+    public TimeSpan? Duration
+    {
+        get
+        {
+            var duration = _player.PlaybackSession.NaturalDuration;
+            return duration > TimeSpan.Zero ? duration : null;
+        }
+    }
+
+    public double Volume
+    {
+        get => _player.Volume;
+        set => _player.Volume = value;
+    }
+
+    public Task PlayAsync(Track track, AudioStreamInfo stream, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(track);
+        ArgumentNullException.ThrowIfNull(stream);
+
+        var item = new MediaPlaybackItem(MediaSource.CreateFromUri(stream.Url));
+
+        // Shown in the Windows media flyout and on the lock screen.
+        var display = item.GetDisplayProperties();
+        display.Type = MediaPlaybackType.Music;
+        display.MusicProperties.Title = track.Title;
+        display.MusicProperties.Artist = track.Artist;
+        if (Uri.TryCreate(track.ThumbnailUrl, UriKind.Absolute, out var cover))
+        {
+            display.Thumbnail = RandomAccessStreamReference.CreateFromUri(cover);
+        }
+
+        item.ApplyDisplayProperties(display);
+
+        _failed = false;
+        _player.Source = item;
+        _player.Play();
+        return Task.CompletedTask;
+    }
+
+    public void Pause() => _player.Pause();
+
+    public void Resume() => _player.Play();
+
+    public void Stop()
+    {
+        _player.Pause();
+        _player.Source = null;
+    }
+
+    public Task SeekAsync(TimeSpan position, CancellationToken cancellationToken = default)
+    {
+        _player.PlaybackSession.Position = position;
+        return Task.CompletedTask;
+    }
+
+    public void Dispose()
+    {
+        _player.PlaybackSession.PlaybackStateChanged -= OnPlaybackStateChanged;
+        _player.MediaEnded -= OnMediaEnded;
+        _player.MediaFailed -= OnMediaFailed;
+        _player.Dispose();
+    }
+
+    // MediaPlayer raises events on background threads; the rest of the app expects the UI thread.
+    private void OnPlaybackStateChanged(MediaPlaybackSession sender, object args) =>
+        MainThread.BeginInvokeOnMainThread(() => StateChanged?.Invoke(this, State));
+
+    private void OnMediaEnded(MediaPlayer sender, object args) =>
+        MainThread.BeginInvokeOnMainThread(() => PlaybackEnded?.Invoke(this, EventArgs.Empty));
+
+    private void OnMediaFailed(MediaPlayer sender, MediaPlayerFailedEventArgs args) =>
+        MainThread.BeginInvokeOnMainThread(() =>
+        {
+            _failed = true;
+            StateChanged?.Invoke(this, PlaybackState.Failed);
+        });
+}

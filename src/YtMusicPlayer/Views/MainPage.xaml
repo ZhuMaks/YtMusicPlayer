@@ -13,13 +13,7 @@
   </ContentPage.Resources>
 
   <!-- x:DataType enables compiled bindings: binding errors become build errors. -->
-  <Grid RowDefinitions="Auto,*,Auto">
-
-    <!-- Hidden host for the MediaElement: it must be in the visual tree to play. -->
-    <ContentView x:Name="PlayerHost"
-                 WidthRequest="1" HeightRequest="1"
-                 HorizontalOptions="Start" VerticalOptions="Start"
-                 Opacity="0" InputTransparent="True" />
+  <Grid x:Name="RootGrid" RowDefinitions="Auto,*,Auto">
 
     <!-- Search -->
     <VerticalStackLayout Padding="24,20,24,8" Spacing="12">

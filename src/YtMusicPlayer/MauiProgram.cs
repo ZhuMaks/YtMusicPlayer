@@ -18,10 +18,12 @@ public static class MauiProgram
     public static MauiApp CreateMauiApp()
     {
         var builder = MauiApp.CreateBuilder();
-        builder
-            .UseMauiApp<App>()
-            // Foreground service = background playback + media notification on Android.
-            .UseMauiCommunityToolkitMediaElement(isAndroidForegroundServiceEnabled: true);
+        builder.UseMauiApp<App>();
+
+#if ANDROID
+        // Foreground service = background playback + media notification on Android.
+        builder.UseMauiCommunityToolkitMediaElement(isAndroidForegroundServiceEnabled: true);
+#endif
 
         RegisterServices(builder.Services);
         RegisterViewModels(builder.Services);
@@ -40,8 +42,13 @@ public static class MauiProgram
         services.AddYouTubeServices();
 
         services.AddSingleton(_ => new PlaybackQueue());
-        services.AddSingleton<MediaElementAudioPlayer>();
-        services.AddSingleton<IAudioPlayer>(sp => sp.GetRequiredService<MediaElementAudioPlayer>());
+
+        // Each platform gets its own audio output behind the same IAudioPlayer interface.
+#if WINDOWS
+        services.AddSingleton<IAudioPlayer, WindowsAudioPlayer>();
+#else
+        services.AddSingleton<IAudioPlayer, MediaElementAudioPlayer>();
+#endif
         services.AddSingleton<PlayerService>();
     }
 
