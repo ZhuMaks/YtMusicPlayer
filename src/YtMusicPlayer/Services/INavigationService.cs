@@ -10,4 +10,7 @@ public interface INavigationService
 {
     /// <summary>Opens the page with the tracks of <paramref name="playlist"/>.</summary>
     Task OpenPlaylistAsync(PlaylistInfo playlist);
+
+    /// <summary>Opens a playlist whose tracks are already known (generated mixes).</summary>
+    Task OpenPlaylistAsync(Playlist playlist);
 }

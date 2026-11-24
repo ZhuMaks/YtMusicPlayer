@@ -8,6 +8,7 @@
 
   <!-- Bottom tabs on Android, top tabs on Windows. Pages are created through DI. -->
   <TabBar>
+    <ShellContent Title="Головна" ContentTemplate="{DataTemplate views:HomePage}" Route="home" />
     <ShellContent Title="Пошук" ContentTemplate="{DataTemplate views:SearchPage}" Route="search" />
     <ShellContent Title="Бібліотека" ContentTemplate="{DataTemplate views:LibraryPage}" Route="library" />
     <ShellContent Title="Акаунт" ContentTemplate="{DataTemplate views:AccountPage}" Route="account" />

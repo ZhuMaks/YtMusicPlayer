@@ -44,12 +44,28 @@ public sealed partial class PlaylistViewModel : ObservableObject, IQueryAttribut
     {
         ArgumentNullException.ThrowIfNull(query);
 
-        if (query.TryGetValue(PlaylistPage.PlaylistParameter, out var value) && value is PlaylistInfo playlist)
+        if (!query.TryGetValue(PlaylistPage.PlaylistParameter, out var value))
         {
-            _playlist = playlist;
-            Title = playlist.Title;
-            ThumbnailUrl = playlist.ThumbnailUrl;
-            LoadCommand.Execute(null);
+            return;
+        }
+
+        switch (value)
+        {
+            // A YouTube playlist: only the description is known, tracks are loaded now.
+            case PlaylistInfo info:
+                _playlist = info;
+                Title = info.Title;
+                ThumbnailUrl = info.ThumbnailUrl;
+                LoadCommand.Execute(null);
+                break;
+
+            // A generated mix: the tracks come with it.
+            case Playlist playlist:
+                _playlist = null;
+                Title = playlist.Title;
+                ThumbnailUrl = playlist.ThumbnailUrl;
+                ShowTracks(playlist.Tracks);
+                break;
         }
     }
 
@@ -65,20 +81,7 @@ public sealed partial class PlaylistViewModel : ObservableObject, IQueryAttribut
         StatusText = "Завантажую треки…";
         try
         {
-            var tracks = await _provider.GetTracksAsync(_playlist.Id);
-
-            Tracks.Clear();
-            foreach (var track in tracks)
-            {
-                Tracks.Add(track);
-            }
-
-            // The playlist list has no cover for "Liked videos": use the first track's one.
-            if (ThumbnailUrl is null && tracks.Count > 0)
-            {
-                ThumbnailUrl = tracks[0].ThumbnailUrl;
-            }
-            StatusText = tracks.Count == 0 ? "У плейлисті немає доступних треків." : $"Треків: {tracks.Count}";
+            ShowTracks(await _provider.GetTracksAsync(_playlist.Id));
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -88,6 +91,23 @@ public sealed partial class PlaylistViewModel : ObservableObject, IQueryAttribut
         {
             IsLoading = false;
         }
+    }
+
+    private void ShowTracks(IReadOnlyList<Track> tracks)
+    {
+        Tracks.Clear();
+        foreach (var track in tracks)
+        {
+            Tracks.Add(track);
+        }
+
+        // The playlist list has no cover for "Liked videos": use the first track's one.
+        if (ThumbnailUrl is null && tracks.Count > 0)
+        {
+            ThumbnailUrl = tracks[0].ThumbnailUrl;
+        }
+
+        StatusText = tracks.Count == 0 ? "У плейлисті немає доступних треків." : $"Треків: {tracks.Count}";
     }
 
     [RelayCommand]

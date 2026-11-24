@@ -2,6 +2,7 @@ using CommunityToolkit.Maui;
 using Microsoft.Extensions.Logging;
 using YtMusicPlayer.Core.Abstractions;
 using YtMusicPlayer.Core.Playback;
+using YtMusicPlayer.Core.Recommendations;
 using YtMusicPlayer.Data;
 using YtMusicPlayer.Services;
 using YtMusicPlayer.ViewModels;
@@ -46,6 +47,9 @@ public static class MauiProgram
     // Singleton: one shared instance for the whole app lifetime.
     private static void RegisterServices(IServiceCollection services)
     {
+        // The system clock behind an abstraction, so time-based logic can be tested.
+        services.AddSingleton(TimeProvider.System);
+
         services.AddYouTubeServices();
 
         // Google sign-in + YouTube playlists. The platform pieces (secure token storage and
@@ -65,12 +69,14 @@ public static class MauiProgram
         services.AddSingleton<IAudioPlayer, MediaElementAudioPlayer>();
 #endif
         services.AddSingleton<PlayerService>();
+        services.AddSingleton<RecommendationEngine>();
     }
 
     // PlayerViewModel is shared by every page; SearchViewModel keeps results while switching tabs.
     private static void RegisterViewModels(IServiceCollection services)
     {
         services.AddSingleton<PlayerViewModel>();
+        services.AddSingleton<HomeViewModel>();
         services.AddSingleton<SearchViewModel>();
         services.AddTransient<LibraryViewModel>();
         services.AddSingleton<AccountViewModel>();
@@ -80,6 +86,7 @@ public static class MauiProgram
     // Transient: Shell creates each tab's page once and keeps it.
     private static void RegisterViews(IServiceCollection services)
     {
+        services.AddTransient<HomePage>();
         services.AddTransient<SearchPage>();
         services.AddTransient<LibraryPage>();
         services.AddTransient<AccountPage>();

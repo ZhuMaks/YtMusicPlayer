@@ -2,7 +2,8 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
                     xmlns:models="clr-namespace:YtMusicPlayer.Core.Models;assembly=YtMusicPlayer.Core"
-                    xmlns:converters="clr-namespace:YtMusicPlayer.Converters">
+                    xmlns:converters="clr-namespace:YtMusicPlayer.Converters"
+                    xmlns:vm="clr-namespace:YtMusicPlayer.ViewModels">
 
   <converters:TimeSpanToTextConverter x:Key="TimeText" />
   <converters:IsNotNullConverter x:Key="IsNotNull" />
@@ -32,6 +33,31 @@
       </Border>
       <Label Text="{Binding Title}" FontAttributes="Bold" LineBreakMode="TailTruncation" WidthRequest="140" HorizontalOptions="Start" />
       <Label Text="{Binding Artist}" Style="{StaticResource Secondary}" LineBreakMode="TailTruncation" WidthRequest="140" HorizontalOptions="Start" />
+    </VerticalStackLayout>
+  </DataTemplate>
+
+  <!-- A mix / radio card on the home page: big cover with the mix name on it. -->
+  <DataTemplate x:Key="MixCardTemplate" x:DataType="vm:MixCard">
+    <VerticalStackLayout WidthRequest="180" Spacing="6" Padding="0,0,16,0">
+      <Border WidthRequest="170" HeightRequest="170" StrokeThickness="0" StrokeShape="RoundRectangle 10"
+              BackgroundColor="{StaticResource Surface}">
+        <Grid>
+          <Image Source="{Binding CoverUrl}" Aspect="AspectFill" />
+          <!-- Dark gradient at the bottom keeps the title readable on any cover. -->
+          <BoxView VerticalOptions="End" HeightRequest="70">
+            <BoxView.Background>
+              <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                <GradientStop Color="#00000000" Offset="0" />
+                <GradientStop Color="#CC000000" Offset="1" />
+              </LinearGradientBrush>
+            </BoxView.Background>
+          </BoxView>
+          <Label Text="{Binding Title}" FontSize="17" FontAttributes="Bold" TextColor="White"
+                 VerticalOptions="End" Margin="10,0,10,10" LineBreakMode="TailTruncation" />
+        </Grid>
+      </Border>
+      <Label Text="{Binding Subtitle}" Style="{StaticResource Secondary}" FontSize="12"
+             WidthRequest="170" HorizontalOptions="Start" MaxLines="2" LineBreakMode="WordWrap" />
     </VerticalStackLayout>
   </DataTemplate>
 
