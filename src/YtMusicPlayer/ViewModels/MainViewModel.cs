@@ -60,7 +60,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     /// <summary>Text in the search box.</summary>
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(SearchCommand))]
     public partial string SearchQuery { get; set; }
 
     /// <summary>Status or error message under the search box.</summary>
@@ -69,7 +68,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     /// <summary>True while a search request is running.</summary>
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(SearchCommand))]
     public partial bool IsSearching { get; set; }
 
     /// <summary>Item the user tapped in the results; starts playback.</summary>
@@ -117,9 +115,16 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public double RepeatOpacity => RepeatMode == RepeatMode.Off ? 0.4 : 1;
 
     // Generates SearchCommand (the "Async" suffix is dropped automatically).
-    [RelayCommand(CanExecute = nameof(CanSearch))]
+    // No CanExecute on purpose: a control bound to a command is disabled while CanExecute
+    // is false, so the search box would be disabled while it is empty - and could never be filled.
+    [RelayCommand]
     private async Task SearchAsync()
     {
+        if (IsSearching || string.IsNullOrWhiteSpace(SearchQuery))
+        {
+            return;
+        }
+
         _searchCts?.Cancel();
         _searchCts?.Dispose();
         _searchCts = new CancellationTokenSource();
@@ -153,8 +158,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             IsSearching = false;
         }
     }
-
-    private bool CanSearch() => !IsSearching && !string.IsNullOrWhiteSpace(SearchQuery);
 
     [RelayCommand]
     private Task TogglePlayPauseAsync() => _player.TogglePlayPauseAsync();
