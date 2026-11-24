@@ -21,7 +21,12 @@
     <!-- Unpackaged Windows app: runs as a normal .exe, no MSIX install needed. -->
     <WindowsPackageType>None</WindowsPackageType>
 
-    <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">24.0</SupportedOSPlatformVersion>
+    <!-- WMC1006: the WinUI XAML compiler cannot read metadata of plain .NET libraries that have
+         NuGet dependencies (YtMusicPlayer.YouTube -> YoutubeExplode). XAML never uses that library,
+         so the warning is noise. -->
+    <NoWarn>$(NoWarn);WMC1006</NoWarn>
+
+    <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">26.0</SupportedOSPlatformVersion>
     <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</SupportedOSPlatformVersion>
     <TargetPlatformMinVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</TargetPlatformMinVersion>
   </PropertyGroup>
@@ -35,10 +40,12 @@
     <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
     <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.0" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="CommunityToolkit.Maui.MediaElement" Version="11.0.0" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\YtMusicPlayer.Core\YtMusicPlayer.Core.csproj" />
+    <ProjectReference Include="..\YtMusicPlayer.YouTube\YtMusicPlayer.YouTube.csproj" />
   </ItemGroup>
 
 </Project>

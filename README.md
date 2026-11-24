@@ -17,8 +17,9 @@ Cross-platform music player (Windows + Android) built with **.NET MAUI** that us
 
 ```
 src/
-  YtMusicPlayer.Core    Domain layer: models, abstractions, pure logic (no UI, no I/O)
-  YtMusicPlayer         .NET MAUI app: Views (XAML) + ViewModels (MVVM), platform code
+  YtMusicPlayer.Core     Domain layer: models, abstractions, playback logic (no UI, no I/O)
+  YtMusicPlayer.YouTube  YouTube search and audio streams (YoutubeExplode) behind Core interfaces
+  YtMusicPlayer          .NET MAUI app: Views (XAML) + ViewModels (MVVM), MediaElement player, platform code
 tests/
   YtMusicPlayer.Core.Tests   xUnit tests for the domain layer
 ```
@@ -29,10 +30,12 @@ Key ideas:
 - **Dependency Injection** — everything is wired in `MauiProgram.cs` (composition root)
 - **Dependency inversion** — the app depends on interfaces from `Core` (`ITrackSearchService`, `IAudioStreamResolver`, `IAudioPlayer`, ...), never on concrete libraries
 - **Strategy** — `IAudioStreamResolver` implementations can be swapped when YouTube changes its streaming
+- **Facade** — `PlayerService` hides the queue, the stream resolver and the audio player behind one API
+- **Adapter** — `MediaElementAudioPlayer` turns the MediaElement control into the `IAudioPlayer` interface
 
 ## Requirements
 
-- Visual Studio 2022 (17.14+) / 2026 with the **.NET Multi-platform App UI** workload
+- Visual Studio 2026 with the **.NET Multi-platform App UI** workload (Android SDK API 36 for the Android build)
 - .NET 10 SDK
 
 ## Build & run

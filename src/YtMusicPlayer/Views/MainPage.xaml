@@ -2,20 +2,103 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:YtMusicPlayer.ViewModels"
+             xmlns:models="clr-namespace:YtMusicPlayer.Core.Models;assembly=YtMusicPlayer.Core"
+             xmlns:converters="clr-namespace:YtMusicPlayer.Converters"
              x:Class="YtMusicPlayer.Views.MainPage"
              x:DataType="vm:MainViewModel"
-             Title="YtMusicPlayer">
+             Shell.NavBarIsVisible="False">
+
+  <ContentPage.Resources>
+    <converters:TimeSpanToTextConverter x:Key="TimeText" />
+  </ContentPage.Resources>
 
   <!-- x:DataType enables compiled bindings: binding errors become build errors. -->
-  <VerticalStackLayout Padding="24" Spacing="16" MaximumWidthRequest="720">
+  <Grid RowDefinitions="Auto,*,Auto">
 
-    <Label Text="YtMusicPlayer" Style="{StaticResource Headline}" />
+    <!-- Hidden host for the MediaElement: it must be in the visual tree to play. -->
+    <ContentView x:Name="PlayerHost"
+                 WidthRequest="1" HeightRequest="1"
+                 HorizontalOptions="Start" VerticalOptions="Start"
+                 Opacity="0" InputTransparent="True" />
 
-    <SearchBar Placeholder="Трек, виконавець або ключові слова"
-               Text="{Binding SearchQuery}"
-               SearchCommand="{Binding SearchCommand}" />
+    <!-- Search -->
+    <VerticalStackLayout Padding="24,20,24,8" Spacing="12">
+      <Label Text="YtMusicPlayer" Style="{StaticResource Headline}" />
+      <SearchBar Placeholder="Трек, виконавець або ключові слова"
+                 Text="{Binding SearchQuery}"
+                 SearchCommand="{Binding SearchCommand}" />
+      <HorizontalStackLayout Spacing="8">
+        <ActivityIndicator IsRunning="{Binding IsSearching}" IsVisible="{Binding IsSearching}"
+                           Color="{StaticResource Primary}" HeightRequest="18" WidthRequest="18" />
+        <Label Text="{Binding StatusText}" Style="{StaticResource Secondary}" VerticalOptions="Center" />
+      </HorizontalStackLayout>
+    </VerticalStackLayout>
 
-    <Label Text="{Binding StatusText}" Style="{StaticResource Secondary}" />
+    <!-- Results -->
+    <CollectionView Grid.Row="1"
+                    Margin="16,0"
+                    ItemsSource="{Binding Results}"
+                    SelectionMode="Single"
+                    SelectedItem="{Binding SelectedTrack}">
+      <CollectionView.ItemTemplate>
+        <DataTemplate x:DataType="models:Track">
+          <Grid ColumnDefinitions="56,*,Auto" ColumnSpacing="12" Padding="8">
+            <Border WidthRequest="56" HeightRequest="56" StrokeThickness="0" StrokeShape="RoundRectangle 6">
+              <Image Source="{Binding ThumbnailUrl}" Aspect="AspectFill" />
+            </Border>
+            <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
+              <Label Text="{Binding Title}" FontAttributes="Bold" LineBreakMode="TailTruncation" />
+              <Label Text="{Binding Artist}" Style="{StaticResource Secondary}" LineBreakMode="TailTruncation" />
+            </VerticalStackLayout>
+            <Label Grid.Column="2"
+                   Text="{Binding Duration, Converter={StaticResource TimeText}}"
+                   Style="{StaticResource Secondary}"
+                   VerticalOptions="Center" />
+          </Grid>
+        </DataTemplate>
+      </CollectionView.ItemTemplate>
+    </CollectionView>
 
-  </VerticalStackLayout>
+    <!-- Player bar -->
+    <Border Grid.Row="2"
+            IsVisible="{Binding HasCurrentTrack}"
+            BackgroundColor="{StaticResource Surface}"
+            StrokeThickness="0"
+            Padding="16,10">
+      <Grid ColumnDefinitions="56,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="4">
+        <Border WidthRequest="56" HeightRequest="56" StrokeThickness="0" StrokeShape="RoundRectangle 6">
+          <Image Source="{Binding CurrentTrack.ThumbnailUrl}" Aspect="AspectFill" />
+        </Border>
+
+        <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
+          <Label Text="{Binding CurrentTrack.Title}" FontAttributes="Bold" LineBreakMode="TailTruncation" />
+          <Label Text="{Binding CurrentTrack.Artist}" Style="{StaticResource Secondary}" LineBreakMode="TailTruncation" />
+        </VerticalStackLayout>
+
+        <HorizontalStackLayout Grid.Column="2" Spacing="4" VerticalOptions="Center">
+          <Button Text="🔀" Style="{StaticResource PlayerButton}" Opacity="{Binding ShuffleOpacity}"
+                  Command="{Binding ToggleShuffleCommand}" />
+          <Button Text="⏮" Style="{StaticResource PlayerButton}" Command="{Binding PreviousCommand}" />
+          <Button Text="{Binding PlayPauseGlyph}" Style="{StaticResource PlayPauseButton}"
+                  Command="{Binding TogglePlayPauseCommand}" />
+          <Button Text="⏭" Style="{StaticResource PlayerButton}" Command="{Binding NextCommand}" />
+          <Button Text="{Binding RepeatGlyph}" Style="{StaticResource PlayerButton}" Opacity="{Binding RepeatOpacity}"
+                  Command="{Binding CycleRepeatCommand}" />
+        </HorizontalStackLayout>
+
+        <Grid Grid.Row="1" Grid.ColumnSpan="3" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+          <Label Text="{Binding PositionText}" Style="{StaticResource Secondary}" VerticalOptions="Center" />
+          <Slider Grid.Column="1"
+                  Minimum="0"
+                  Maximum="{Binding DurationSeconds}"
+                  Value="{Binding PositionSeconds}"
+                  DragStartedCommand="{Binding SeekStartedCommand}"
+                  DragCompletedCommand="{Binding SeekCompletedCommand}"
+                  MinimumTrackColor="{StaticResource Primary}"
+                  ThumbColor="{StaticResource Primary}" />
+          <Label Grid.Column="2" Text="{Binding DurationText}" Style="{StaticResource Secondary}" VerticalOptions="Center" />
+        </Grid>
+      </Grid>
+    </Border>
+  </Grid>
 </ContentPage>
