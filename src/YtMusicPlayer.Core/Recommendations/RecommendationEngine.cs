@@ -10,13 +10,15 @@ namespace YtMusicPlayer.Core.Recommendations;
 /// <remarks>
 /// How it works:
 /// <list type="number">
-/// <item>Every known track gets a score: plays in the last 30 days count fully, older plays
-/// (including an imported YouTube history) count a quarter, likes add a bonus.</item>
+/// <item>Every known track gets a score: plays in the last 30 days count fully, plays in the
+/// last year a quarter, older ones (e.g. an imported 10-year YouTube history) a twentieth;
+/// likes add a bonus. Fresh taste wins, old favourites still matter.</item>
 /// <item>Scores are summed per artist; the top artists become "taste clusters".</item>
 /// <item>Daily Mix N = the user's own tracks of artist N + radio from their best tracks,
 /// shuffled with a seed that changes once a day (stable during the day, new tomorrow).</item>
 /// <item>Discover Mix = radio from recent likes, keeping only tracks the user has never played.</item>
 /// <item>"Because you listened to X" = radio from the latest played tracks (one per artist).</item>
+/// <item>New for you = never-played tracks from radios of the second-best tracks of top artists.</item>
 /// <item>Artist radio = radio from each top artist's best track.</item>
 /// <item>Your top tracks = most played of all time; Forgotten favourites = often played
 /// before, but not in the last 30 days.</item>
@@ -31,11 +33,14 @@ public sealed class RecommendationEngine
     private const int MixLength = 40;
     private const int RadioLength = 25;
     private const double LikeBonus = 3;
-    private const double OldPlayWeight = 0.25;
+    private const double YearPlayWeight = 0.25;
+    private const double AncientPlayWeight = 0.05;
+    private const int NewForYouLength = 24;
     private const int MinTracksForTopMix = 5;
     private const int MinPlaysForFavourite = 3;
 
     private static readonly TimeSpan s_tasteWindow = TimeSpan.FromDays(30);
+    private static readonly TimeSpan s_yearWindow = TimeSpan.FromDays(365);
 
     private readonly ILibraryRepository _library;
     private readonly IRadioService _radio;
@@ -53,10 +58,11 @@ public sealed class RecommendationEngine
     {
         var now = _time.GetUtcNow();
         var recent = await _library.GetMostPlayedAsync(now - s_tasteWindow, 200, cancellationToken).ConfigureAwait(false);
-        var everPlayed = await _library.GetMostPlayedAsync(DateTimeOffset.MinValue, 2000, cancellationToken).ConfigureAwait(false);
+        var lastYear = await _library.GetMostPlayedAsync(now - s_yearWindow, 2000, cancellationToken).ConfigureAwait(false);
+        var everPlayed = await _library.GetMostPlayedAsync(DateTimeOffset.MinValue, 5000, cancellationToken).ConfigureAwait(false);
         var liked = await _library.GetLikedTracksAsync(cancellationToken).ConfigureAwait(false);
 
-        var scored = ScoreTracks(recent, everPlayed, liked);
+        var scored = ScoreTracks(recent, lastYear, everPlayed, liked);
         if (scored.Count == 0)
         {
             return [];
@@ -100,7 +106,9 @@ public sealed class RecommendationEngine
             mixes.Add(discover);
         }
 
-        mixes.AddRange(BuildHistoryMixes(recent, everPlayed));
+        mixes.AddRange(BuildHistoryMixes(recent, lastYear, everPlayed));
+
+        var newForYou = await BuildNewForYouAsync(artists.Select(a => a.Tracks).ToList(), everPlayed, liked, radios, day).ConfigureAwait(false);
 
         var becauseYouListened = new List<Playlist>();
         var latest = await _library.GetRecentlyPlayedAsync(20, cancellationToken).ConfigureAwait(false);
@@ -142,6 +150,11 @@ public sealed class RecommendationEngine
             sections.Add(new FeedSection(FeedSectionKind.Mixes, mixes));
         }
 
+        if (newForYou is not null)
+        {
+            sections.Add(new FeedSection(FeedSectionKind.NewForYou, [newForYou]));
+        }
+
         if (becauseYouListened.Count > 0)
         {
             sections.Add(new FeedSection(FeedSectionKind.BecauseYouListened, becauseYouListened));
@@ -157,17 +170,24 @@ public sealed class RecommendationEngine
 
     private static List<(Track Track, double Score)> ScoreTracks(
         IReadOnlyList<TrackPlayCount> recent,
+        IReadOnlyList<TrackPlayCount> lastYear,
         IReadOnlyList<TrackPlayCount> everPlayed,
         IReadOnlyList<Track> liked)
     {
         var recentCounts = recent.ToDictionary(p => p.Track.Id, p => p.PlayCount, StringComparer.Ordinal);
+        var yearCounts = lastYear.ToDictionary(p => p.Track.Id, p => p.PlayCount, StringComparer.Ordinal);
         var scores = new Dictionary<string, (Track Track, double Score)>(StringComparer.Ordinal);
 
-        // everPlayed includes the recent plays: older plays = all plays - recent ones.
+        // The windows overlap (all-time includes last year includes last 30 days),
+        // so each play is weighted by the newest window it falls into.
         foreach (var item in everPlayed)
         {
-            var recentPlays = recentCounts.GetValueOrDefault(item.Track.Id);
-            scores[item.Track.Id] = (item.Track, recentPlays + ((item.PlayCount - recentPlays) * OldPlayWeight));
+            var inMonth = recentCounts.GetValueOrDefault(item.Track.Id);
+            var inYear = yearCounts.GetValueOrDefault(item.Track.Id);
+            var score = inMonth
+                + ((inYear - inMonth) * YearPlayWeight)
+                + ((item.PlayCount - inYear) * AncientPlayWeight);
+            scores[item.Track.Id] = (item.Track, score);
         }
 
         foreach (var item in recent.Where(p => !scores.ContainsKey(p.Track.Id)))
@@ -208,10 +228,43 @@ public sealed class RecommendationEngine
             : new Playlist("mix:discover", "Discover Mix", DailyShuffle(fresh, day, salt: 100), PlaylistSource.Generated, fresh[0].ThumbnailUrl);
     }
 
-    // Mixes made only from the user's own history, no network needed.
-    private static IEnumerable<Playlist> BuildHistoryMixes(IReadOnlyList<TrackPlayCount> recent, IReadOnlyList<TrackPlayCount> everPlayed)
+    private static async Task<Playlist?> BuildNewForYouAsync(
+        IReadOnlyList<List<Track>> artistTracks,
+        IReadOnlyList<TrackPlayCount> everPlayed,
+        IReadOnlyList<Track> liked,
+        RadioCache radios,
+        int day)
     {
-        var top = everPlayed.Where(p => p.PlayCount >= 2).Take(MixLength).Select(p => p.Track).ToList();
+        // Second-best tracks give different radios than the ones behind the Daily Mixes.
+        var seeds = artistTracks.Take(6).Select(tracks => tracks.Count > 1 ? tracks[1] : tracks[0]).ToList();
+        if (seeds.Count == 0)
+        {
+            return null;
+        }
+
+        var known = new HashSet<string>(everPlayed.Select(p => p.Track.Id).Concat(liked.Select(t => t.Id)), StringComparer.Ordinal);
+        var fresh = Distinct(Interleave(await radios.GetManyAsync(seeds).ConfigureAwait(false)))
+            .Where(t => !known.Contains(t.Id))
+            .ToList();
+
+        if (fresh.Count == 0)
+        {
+            return null;
+        }
+
+        var picked = DailyShuffle(fresh, day, salt: 200).Take(NewForYouLength).ToList();
+        return new Playlist("mix:new", "New for you", picked, PlaylistSource.Generated, picked[0].ThumbnailUrl);
+    }
+
+    // Mixes made only from the user's own history, no network needed.
+    private static IEnumerable<Playlist> BuildHistoryMixes(
+        IReadOnlyList<TrackPlayCount> recent,
+        IReadOnlyList<TrackPlayCount> lastYear,
+        IReadOnlyList<TrackPlayCount> everPlayed)
+    {
+        // "Your top" is about the current taste: last year, or all time if the year is too thin.
+        var topSource = lastYear.Count(p => p.PlayCount >= 2) >= MinTracksForTopMix ? lastYear : everPlayed;
+        var top = topSource.Where(p => p.PlayCount >= 2).Take(MixLength).Select(p => p.Track).ToList();
         if (top.Count >= MinTracksForTopMix)
         {
             yield return new Playlist("mix:top", "Your Top Tracks", top, PlaylistSource.Generated, top[0].ThumbnailUrl);

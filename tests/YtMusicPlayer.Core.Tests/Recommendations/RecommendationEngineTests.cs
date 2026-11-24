@@ -57,8 +57,8 @@ public class RecommendationEngineTests
     {
         var old = T("old", "Old Artist");
         var fresh = T("new", "New Artist");
-        _library.Play(old, 4, s_now.AddDays(-60)); // 4 x 0.25 = 1
-        _library.Play(fresh, 2, s_now.AddDays(-1)); // 2
+        _library.Play(old, 4, s_now.AddDays(-60)); // within a year: 4 x 0.25 = 1
+        _library.Play(fresh, 2, s_now.AddDays(-1)); // last month: 2
 
         var mixes = Section(await CreateEngine().BuildHomeFeedAsync(), FeedSectionKind.Mixes);
 
@@ -172,6 +172,33 @@ public class RecommendationEngineTests
 
         Assert.Equal(["mix:because:a2", "mix:because:b1"], shelf.Select(p => p.Id));
         Assert.Equal("a2", shelf[0].Tracks[0].Id);
+    }
+
+    [Fact]
+    public async Task VeryOldHistory_WeighsLessThanLastYear()
+    {
+        var ancient = T("ancient", "Ancient Artist");
+        var lastYear = T("year", "Year Artist");
+        _library.Play(ancient, 30, s_now.AddYears(-5)); // 30 x 0.05 = 1.5
+        _library.Play(lastYear, 8, s_now.AddDays(-200)); // 8 x 0.25 = 2
+
+        var mixes = Section(await CreateEngine().BuildHomeFeedAsync(), FeedSectionKind.Mixes);
+
+        Assert.Contains(mixes[0].Tracks, t => t.Id == "year");
+    }
+
+    [Fact]
+    public async Task NewForYou_HasOnlyUnknownTracks()
+    {
+        var a1 = T("a1", "Artist A");
+        var a2 = T("a2", "Artist A");
+        _library.Play(a1, 5, s_now.AddDays(-1));
+        _library.Play(a2, 3, s_now.AddDays(-1));
+        _radio.Stations["a2"] = [a1, T("fresh1", "X"), T("fresh2", "Y")];
+
+        var shelf = Section(await CreateEngine().BuildHomeFeedAsync(), FeedSectionKind.NewForYou);
+
+        Assert.Equal(["fresh1", "fresh2"], Assert.Single(shelf).Tracks.Select(t => t.Id).Order());
     }
 
     private async Task<List<string>> DailyMixOrderAsync() =>

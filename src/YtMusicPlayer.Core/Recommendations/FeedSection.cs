@@ -8,6 +8,9 @@ public enum FeedSectionKind
     /// <summary>Daily Mixes and Discover Mix.</summary>
     Mixes,
 
+    /// <summary>Single tracks the user has never played, similar to their taste.</summary>
+    NewForYou,
+
     /// <summary>"Because you listened to ...": radios from the latest played tracks.</summary>
     BecauseYouListened,
 
