@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- The player bar shown at the bottom of every page. Its BindingContext is the shared PlayerViewModel. -->
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:YtMusicPlayer.ViewModels"
+             x:Class="YtMusicPlayer.Controls.PlayerBarView"
+             x:DataType="vm:PlayerViewModel"
+             IsVisible="{Binding HasCurrentTrack}">
+
+  <Border BackgroundColor="{StaticResource Surface}" StrokeThickness="0" Padding="16,10">
+    <Grid ColumnDefinitions="56,*,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="4">
+      <Border WidthRequest="56" HeightRequest="56" StrokeThickness="0" StrokeShape="RoundRectangle 6">
+        <Image Source="{Binding CurrentTrack.ThumbnailUrl}" Aspect="AspectFill" />
+      </Border>
+
+      <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
+        <Label Text="{Binding CurrentTrack.Title}" FontAttributes="Bold" LineBreakMode="TailTruncation" />
+        <Label Text="{Binding CurrentTrack.Artist}" Style="{StaticResource Secondary}" LineBreakMode="TailTruncation" />
+      </VerticalStackLayout>
+
+      <HorizontalStackLayout Grid.Column="2" Spacing="4" VerticalOptions="Center">
+        <Button Text="{Binding LikeGlyph}" Style="{StaticResource PlayerButton}" TextColor="{StaticResource Primary}"
+                Command="{Binding ToggleLikeCommand}" />
+        <Button Text="🔀" Style="{StaticResource PlayerButton}" Opacity="{Binding ShuffleOpacity}"
+                Command="{Binding ToggleShuffleCommand}" />
+        <Button Text="⏮" Style="{StaticResource PlayerButton}" Command="{Binding PreviousCommand}" />
+        <Button Text="{Binding PlayPauseGlyph}" Style="{StaticResource PlayPauseButton}"
+                Command="{Binding TogglePlayPauseCommand}" />
+        <Button Text="⏭" Style="{StaticResource PlayerButton}" Command="{Binding NextCommand}" />
+        <Button Text="{Binding RepeatGlyph}" Style="{StaticResource PlayerButton}" Opacity="{Binding RepeatOpacity}"
+                Command="{Binding CycleRepeatCommand}" />
+        <Label Text="{Binding VolumeGlyph}" FontSize="16" VerticalOptions="Center" Margin="12,0,0,0" />
+        <Slider Minimum="0" Maximum="1" Value="{Binding Volume}" WidthRequest="110" VerticalOptions="Center"
+                MinimumTrackColor="{StaticResource Primary}" ThumbColor="{StaticResource Primary}" />
+      </HorizontalStackLayout>
+
+      <Grid Grid.Row="1" Grid.ColumnSpan="3" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+        <Label Text="{Binding PositionText}" Style="{StaticResource Secondary}" VerticalOptions="Center" />
+        <Slider Grid.Column="1"
+                Minimum="0"
+                Maximum="{Binding DurationSeconds}"
+                Value="{Binding PositionSeconds}"
+                DragStartedCommand="{Binding SeekStartedCommand}"
+                DragCompletedCommand="{Binding SeekCompletedCommand}"
+                MinimumTrackColor="{StaticResource Primary}"
+                ThumbColor="{StaticResource Primary}" />
+        <Label Grid.Column="2" Text="{Binding DurationText}" Style="{StaticResource Secondary}" VerticalOptions="Center" />
+      </Grid>
+
+      <Label Grid.Row="2" Grid.ColumnSpan="3"
+             Text="{Binding ErrorText}" IsVisible="{Binding HasError}"
+             TextColor="{StaticResource Primary}" FontSize="12" />
+    </Grid>
+  </Border>
+</ContentView>

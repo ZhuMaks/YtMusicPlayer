@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ResourceDictionary xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                    xmlns:models="clr-namespace:YtMusicPlayer.Core.Models;assembly=YtMusicPlayer.Core"
+                    xmlns:converters="clr-namespace:YtMusicPlayer.Converters">
+
+  <converters:TimeSpanToTextConverter x:Key="TimeText" />
+
+  <!-- One row of a track list. Shared by search results, liked tracks and (later) playlists. -->
+  <DataTemplate x:Key="TrackRowTemplate" x:DataType="models:Track">
+    <Grid ColumnDefinitions="56,*,Auto" ColumnSpacing="12" Padding="8">
+      <Border WidthRequest="56" HeightRequest="56" StrokeThickness="0" StrokeShape="RoundRectangle 6">
+        <Image Source="{Binding ThumbnailUrl}" Aspect="AspectFill" />
+      </Border>
+      <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
+        <Label Text="{Binding Title}" FontAttributes="Bold" LineBreakMode="TailTruncation" />
+        <Label Text="{Binding Artist}" Style="{StaticResource Secondary}" LineBreakMode="TailTruncation" />
+      </VerticalStackLayout>
+      <Label Grid.Column="2"
+             Text="{Binding Duration, Converter={StaticResource TimeText}}"
+             Style="{StaticResource Secondary}"
+             VerticalOptions="Center" />
+    </Grid>
+  </DataTemplate>
+
+  <!-- A square cover card for horizontal shelves (Recently played, mixes). -->
+  <DataTemplate x:Key="TrackCardTemplate" x:DataType="models:Track">
+    <VerticalStackLayout WidthRequest="150" Spacing="6" Padding="0,0,12,0">
+      <Border WidthRequest="140" HeightRequest="140" StrokeThickness="0" StrokeShape="RoundRectangle 8">
+        <Image Source="{Binding ThumbnailUrl}" Aspect="AspectFill" />
+      </Border>
+      <Label Text="{Binding Title}" FontAttributes="Bold" LineBreakMode="TailTruncation" WidthRequest="140" HorizontalOptions="Start" />
+      <Label Text="{Binding Artist}" Style="{StaticResource Secondary}" LineBreakMode="TailTruncation" WidthRequest="140" HorizontalOptions="Start" />
+    </VerticalStackLayout>
+  </DataTemplate>
+
+</ResourceDictionary>

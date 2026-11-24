@@ -2,6 +2,7 @@ using CommunityToolkit.Maui;
 using Microsoft.Extensions.Logging;
 using YtMusicPlayer.Core.Abstractions;
 using YtMusicPlayer.Core.Playback;
+using YtMusicPlayer.Data;
 using YtMusicPlayer.Services;
 using YtMusicPlayer.ViewModels;
 using YtMusicPlayer.Views;
@@ -33,13 +34,19 @@ public static class MauiProgram
         builder.Logging.AddDebug();
 #endif
 
-        return builder.Build();
+        var app = builder.Build();
+
+        // Create the library database file and tables on first launch.
+        app.Services.EnsureLibraryDatabaseCreated();
+
+        return app;
     }
 
     // Singleton: one shared instance for the whole app lifetime.
     private static void RegisterServices(IServiceCollection services)
     {
         services.AddYouTubeServices();
+        services.AddLibraryDatabase(Path.Combine(FileSystem.AppDataDirectory, "library.db3"));
 
         services.AddSingleton(_ => new PlaybackQueue());
 
@@ -52,14 +59,18 @@ public static class MauiProgram
         services.AddSingleton<PlayerService>();
     }
 
-    // The main page lives for the whole app and owns the player state, so its ViewModel is a singleton.
+    // PlayerViewModel is shared by every page; SearchViewModel keeps results while switching tabs.
     private static void RegisterViewModels(IServiceCollection services)
     {
-        services.AddSingleton<MainViewModel>();
+        services.AddSingleton<PlayerViewModel>();
+        services.AddSingleton<SearchViewModel>();
+        services.AddTransient<LibraryViewModel>();
     }
 
+    // Transient: Shell creates each tab's page once and keeps it.
     private static void RegisterViews(IServiceCollection services)
     {
-        services.AddSingleton<MainPage>();
+        services.AddTransient<SearchPage>();
+        services.AddTransient<LibraryPage>();
     }
 }

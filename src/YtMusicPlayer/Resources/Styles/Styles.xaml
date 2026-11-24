@@ -11,6 +11,15 @@
     <Setter Property="Shell.BackgroundColor" Value="{StaticResource Background}" />
     <Setter Property="Shell.TitleColor" Value="{StaticResource TextPrimary}" />
     <Setter Property="Shell.ForegroundColor" Value="{StaticResource TextPrimary}" />
+    <Setter Property="Shell.TabBarBackgroundColor" Value="{StaticResource Background}" />
+    <Setter Property="Shell.TabBarForegroundColor" Value="{StaticResource Primary}" />
+    <Setter Property="Shell.TabBarTitleColor" Value="{StaticResource TextPrimary}" />
+    <Setter Property="Shell.TabBarUnselectedColor" Value="{StaticResource TextSecondary}" />
+  </Style>
+
+  <Style x:Key="SectionTitle" TargetType="Label">
+    <Setter Property="FontSize" Value="20" />
+    <Setter Property="FontAttributes" Value="Bold" />
   </Style>
 
   <Style TargetType="Label">

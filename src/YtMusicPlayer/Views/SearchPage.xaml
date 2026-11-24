@@ -2,22 +2,15 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:YtMusicPlayer.ViewModels"
-             xmlns:models="clr-namespace:YtMusicPlayer.Core.Models;assembly=YtMusicPlayer.Core"
-             xmlns:converters="clr-namespace:YtMusicPlayer.Converters"
-             x:Class="YtMusicPlayer.Views.MainPage"
-             x:DataType="vm:MainViewModel"
-             Shell.NavBarIsVisible="False">
-
-  <ContentPage.Resources>
-    <converters:TimeSpanToTextConverter x:Key="TimeText" />
-  </ContentPage.Resources>
+             xmlns:controls="clr-namespace:YtMusicPlayer.Controls"
+             x:Class="YtMusicPlayer.Views.SearchPage"
+             x:DataType="vm:SearchViewModel"
+             Title="Пошук">
 
   <!-- x:DataType enables compiled bindings: binding errors become build errors. -->
   <Grid x:Name="RootGrid" RowDefinitions="Auto,*,Auto">
 
-    <!-- Search -->
-    <VerticalStackLayout Padding="24,20,24,8" Spacing="12">
-      <Label Text="YtMusicPlayer" Style="{StaticResource Headline}" />
+    <VerticalStackLayout Padding="24,16,24,8" Spacing="12">
       <SearchBar Placeholder="Трек, виконавець або ключові слова"
                  Text="{Binding SearchQuery}"
                  SearchCommand="{Binding SearchCommand}" />
@@ -28,74 +21,13 @@
       </HorizontalStackLayout>
     </VerticalStackLayout>
 
-    <!-- Results -->
     <CollectionView Grid.Row="1"
                     Margin="16,0"
                     ItemsSource="{Binding Results}"
+                    ItemTemplate="{StaticResource TrackRowTemplate}"
                     SelectionMode="Single"
-                    SelectedItem="{Binding SelectedTrack}">
-      <CollectionView.ItemTemplate>
-        <DataTemplate x:DataType="models:Track">
-          <Grid ColumnDefinitions="56,*,Auto" ColumnSpacing="12" Padding="8">
-            <Border WidthRequest="56" HeightRequest="56" StrokeThickness="0" StrokeShape="RoundRectangle 6">
-              <Image Source="{Binding ThumbnailUrl}" Aspect="AspectFill" />
-            </Border>
-            <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
-              <Label Text="{Binding Title}" FontAttributes="Bold" LineBreakMode="TailTruncation" />
-              <Label Text="{Binding Artist}" Style="{StaticResource Secondary}" LineBreakMode="TailTruncation" />
-            </VerticalStackLayout>
-            <Label Grid.Column="2"
-                   Text="{Binding Duration, Converter={StaticResource TimeText}}"
-                   Style="{StaticResource Secondary}"
-                   VerticalOptions="Center" />
-          </Grid>
-        </DataTemplate>
-      </CollectionView.ItemTemplate>
-    </CollectionView>
+                    SelectedItem="{Binding SelectedTrack}" />
 
-    <!-- Player bar -->
-    <Border Grid.Row="2"
-            IsVisible="{Binding HasCurrentTrack}"
-            BackgroundColor="{StaticResource Surface}"
-            StrokeThickness="0"
-            Padding="16,10">
-      <Grid ColumnDefinitions="56,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="4">
-        <Border WidthRequest="56" HeightRequest="56" StrokeThickness="0" StrokeShape="RoundRectangle 6">
-          <Image Source="{Binding CurrentTrack.ThumbnailUrl}" Aspect="AspectFill" />
-        </Border>
-
-        <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
-          <Label Text="{Binding CurrentTrack.Title}" FontAttributes="Bold" LineBreakMode="TailTruncation" />
-          <Label Text="{Binding CurrentTrack.Artist}" Style="{StaticResource Secondary}" LineBreakMode="TailTruncation" />
-        </VerticalStackLayout>
-
-        <HorizontalStackLayout Grid.Column="2" Spacing="4" VerticalOptions="Center">
-          <Button Text="🔀" Style="{StaticResource PlayerButton}" Opacity="{Binding ShuffleOpacity}"
-                  Command="{Binding ToggleShuffleCommand}" />
-          <Button Text="⏮" Style="{StaticResource PlayerButton}" Command="{Binding PreviousCommand}" />
-          <Button Text="{Binding PlayPauseGlyph}" Style="{StaticResource PlayPauseButton}"
-                  Command="{Binding TogglePlayPauseCommand}" />
-          <Button Text="⏭" Style="{StaticResource PlayerButton}" Command="{Binding NextCommand}" />
-          <Button Text="{Binding RepeatGlyph}" Style="{StaticResource PlayerButton}" Opacity="{Binding RepeatOpacity}"
-                  Command="{Binding CycleRepeatCommand}" />
-          <Label Text="{Binding VolumeGlyph}" FontSize="16" VerticalOptions="Center" Margin="12,0,0,0" />
-          <Slider Minimum="0" Maximum="1" Value="{Binding Volume}" WidthRequest="110" VerticalOptions="Center"
-                  MinimumTrackColor="{StaticResource Primary}" ThumbColor="{StaticResource Primary}" />
-        </HorizontalStackLayout>
-
-        <Grid Grid.Row="1" Grid.ColumnSpan="3" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
-          <Label Text="{Binding PositionText}" Style="{StaticResource Secondary}" VerticalOptions="Center" />
-          <Slider Grid.Column="1"
-                  Minimum="0"
-                  Maximum="{Binding DurationSeconds}"
-                  Value="{Binding PositionSeconds}"
-                  DragStartedCommand="{Binding SeekStartedCommand}"
-                  DragCompletedCommand="{Binding SeekCompletedCommand}"
-                  MinimumTrackColor="{StaticResource Primary}"
-                  ThumbColor="{StaticResource Primary}" />
-          <Label Grid.Column="2" Text="{Binding DurationText}" Style="{StaticResource Secondary}" VerticalOptions="Center" />
-        </Grid>
-      </Grid>
-    </Border>
+    <controls:PlayerBarView x:Name="PlayerBar" Grid.Row="2" />
   </Grid>
 </ContentPage>

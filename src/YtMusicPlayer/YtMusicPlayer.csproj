@@ -46,6 +46,7 @@
   <ItemGroup>
     <ProjectReference Include="..\YtMusicPlayer.Core\YtMusicPlayer.Core.csproj" />
     <ProjectReference Include="..\YtMusicPlayer.YouTube\YtMusicPlayer.YouTube.csproj" />
+    <ProjectReference Include="..\YtMusicPlayer.Data\YtMusicPlayer.Data.csproj" />
   </ItemGroup>
 
 </Project>

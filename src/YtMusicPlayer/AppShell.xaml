@@ -6,9 +6,10 @@
        Shell.FlyoutBehavior="Disabled"
        Title="YtMusicPlayer">
 
-  <!-- Pages are created through DI, so their constructors can receive ViewModels. -->
-  <ShellContent Title="Головна"
-                ContentTemplate="{DataTemplate views:MainPage}"
-                Route="MainPage" />
+  <!-- Bottom tabs on Android, top tabs on Windows. Pages are created through DI. -->
+  <TabBar>
+    <ShellContent Title="Пошук" ContentTemplate="{DataTemplate views:SearchPage}" Route="search" />
+    <ShellContent Title="Бібліотека" ContentTemplate="{DataTemplate views:LibraryPage}" Route="library" />
+  </TabBar>
 
 </Shell>
