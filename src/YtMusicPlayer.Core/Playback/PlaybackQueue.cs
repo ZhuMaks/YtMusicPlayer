@@ -123,6 +123,30 @@ public sealed class PlaybackQueue
         return Current;
     }
 
+    /// <summary>
+    /// Returns the track that will play after the current one ends, without moving.
+    /// Used to prefetch its stream in advance.
+    /// </summary>
+    public Track? PeekNext()
+    {
+        if (_order.Count == 0)
+        {
+            return null;
+        }
+
+        if (RepeatMode == RepeatMode.One)
+        {
+            return Current;
+        }
+
+        if (_position + 1 < _order.Count)
+        {
+            return _tracks[_order[_position + 1]];
+        }
+
+        return RepeatMode == RepeatMode.All ? _tracks[_order[0]] : null;
+    }
+
     /// <summary>Moves to the previous track.</summary>
     /// <returns>The new current track (stays on the first track when repeat is off).</returns>
     public Track? MovePrevious()

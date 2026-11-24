@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using YtMusicPlayer.Core.Abstractions;
 using YtMusicPlayer.Core.Models;
 
@@ -24,8 +25,11 @@ public sealed class PlayerService : IDisposable
     private CancellationTokenSource? _loadCts;
     private bool _isLoading;
 
-    // Stream of the last played track, reused for "repeat one" while the URL is valid.
-    private (string TrackId, AudioStreamInfo Stream)? _lastStream;
+    // Resolving a stream takes 1-2 s, so resolved streams are cached (repeat, previous)
+    // and the next track is prefetched while the current one plays.
+    private const int MaxCachedStreams = 20;
+    private static readonly TimeSpan s_expirySafetyMargin = TimeSpan.FromMinutes(5);
+    private readonly Dictionary<string, AudioStreamInfo> _streamCache = [];
 
     public PlayerService(PlaybackQueue queue, IAudioStreamResolver resolver, IAudioPlayer player)
     {
@@ -156,6 +160,9 @@ public sealed class PlayerService : IDisposable
             token.ThrowIfCancellationRequested();
 
             await _player.PlayAsync(track, stream, token);
+
+            // Fire-and-forget: errors are swallowed inside, the next track just loads normally.
+            _ = PrefetchAsync(_queue.PeekNext(), token);
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
@@ -176,16 +183,57 @@ public sealed class PlayerService : IDisposable
 
     private async Task<AudioStreamInfo> GetStreamAsync(Track track, CancellationToken token)
     {
-        if (_lastStream is { } last
-            && last.TrackId == track.Id
-            && (last.Stream.ExpiresAt is null || last.Stream.ExpiresAt > DateTimeOffset.UtcNow.AddMinutes(5)))
+        if (TryGetCachedStream(track.Id, out var cached))
         {
-            return last.Stream;
+            return cached;
         }
 
         var stream = await _resolver.ResolveAsync(track.Id, token);
-        _lastStream = (track.Id, stream);
+        CacheStream(track.Id, stream);
         return stream;
+    }
+
+    private async Task PrefetchAsync(Track? track, CancellationToken token)
+    {
+        if (track is null || TryGetCachedStream(track.Id, out _))
+        {
+            return;
+        }
+
+        try
+        {
+            CacheStream(track.Id, await _resolver.ResolveAsync(track.Id, token));
+        }
+        catch (Exception)
+        {
+            // Prefetch is an optimisation only; a failure is handled when the track actually plays.
+        }
+    }
+
+    private bool TryGetCachedStream(string trackId, [NotNullWhen(true)] out AudioStreamInfo? stream)
+    {
+        if (_streamCache.TryGetValue(trackId, out var cached)
+            && (cached.ExpiresAt is null || cached.ExpiresAt > DateTimeOffset.UtcNow + s_expirySafetyMargin))
+        {
+            stream = cached;
+            return true;
+        }
+
+        _streamCache.Remove(trackId);
+        stream = null;
+        return false;
+    }
+
+    private void CacheStream(string trackId, AudioStreamInfo stream)
+    {
+        if (_streamCache.Count >= MaxCachedStreams)
+        {
+            // Dictionary keeps insertion order in practice, but that is not guaranteed:
+            // removing any entry is good enough for a small cache.
+            _streamCache.Remove(_streamCache.Keys.First());
+        }
+
+        _streamCache[trackId] = stream;
     }
 
     private void OnPlaybackEnded(object? sender, EventArgs e)

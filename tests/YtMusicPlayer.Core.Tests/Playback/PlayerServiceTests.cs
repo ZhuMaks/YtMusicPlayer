@@ -61,11 +61,37 @@ public sealed class PlayerServiceTests : IDisposable
     {
         await _service.PlayAsync(s_tracks);
         _service.Queue.RepeatMode = RepeatMode.One;
+        var callsBefore = _resolver.CallCount;
 
         _player.FinishTrack();
 
         Assert.Equal(["a", "a"], _player.PlayedTracks.Select(t => t.Id));
-        Assert.Equal(1, _resolver.CallCount);
+        Assert.Equal(callsBefore, _resolver.CallCount);
+    }
+
+    [Fact]
+    public async Task PlayAsync_PrefetchesNextTrack_SoNextStartsWithoutResolving()
+    {
+        await _service.PlayAsync(s_tracks);
+        Assert.Equal(2, _resolver.CallCount); // current + prefetched next
+
+        await _service.NextAsync();
+
+        Assert.Equal("b", _player.PlayedTracks.Last().Id);
+        Assert.Equal(3, _resolver.CallCount); // only the track after "b" was resolved
+    }
+
+    [Fact]
+    public async Task PrefetchFailure_DoesNotReportAnError()
+    {
+        _resolver.FailingIds.Add("b");
+        var failures = 0;
+        _service.PlaybackFailed += (_, _) => failures++;
+
+        await _service.PlayAsync(s_tracks);
+
+        Assert.Equal(0, failures);
+        Assert.Equal(PlaybackState.Playing, _service.State);
     }
 
     [Fact]

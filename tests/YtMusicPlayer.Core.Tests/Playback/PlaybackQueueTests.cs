@@ -117,6 +117,21 @@ public class PlaybackQueueTests
         Assert.Equal("b", queue.MoveNext()?.Id);
     }
 
+    [Theory]
+    [InlineData(RepeatMode.Off, 3, null)]
+    [InlineData(RepeatMode.All, 3, "a")]
+    [InlineData(RepeatMode.One, 1, "b")]
+    [InlineData(RepeatMode.Off, 1, "c")]
+    public void PeekNext_ReturnsTrackAfterCurrent_WithoutMoving(RepeatMode repeat, int start, string? expected)
+    {
+        var queue = CreateQueue();
+        queue.Load(s_tracks, start);
+        queue.RepeatMode = repeat;
+
+        Assert.Equal(expected, queue.PeekNext()?.Id);
+        Assert.Equal(s_tracks[start].Id, queue.Current?.Id);
+    }
+
     [Fact]
     public void CurrentChanged_IsRaised_WhenTrackChanges()
     {
