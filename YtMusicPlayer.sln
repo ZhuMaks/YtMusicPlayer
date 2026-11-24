@@ -13,6 +13,8 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "YtMusicPlayer.Core", "src\Y
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "YtMusicPlayer.Core.Tests", "tests\YtMusicPlayer.Core.Tests\YtMusicPlayer.Core.Tests.csproj", "{96547649-CEC4-4A69-8EF8-90CFAAC2844E}"
 EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "YtMusicPlayer.YouTube", "src\YtMusicPlayer.YouTube\YtMusicPlayer.YouTube.csproj", "{E7570EAB-500B-434B-B563-007096C84AAA}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -33,11 +35,16 @@ Global
 		{96547649-CEC4-4A69-8EF8-90CFAAC2844E}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{96547649-CEC4-4A69-8EF8-90CFAAC2844E}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{96547649-CEC4-4A69-8EF8-90CFAAC2844E}.Release|Any CPU.Build.0 = Release|Any CPU
+		{E7570EAB-500B-434B-B563-007096C84AAA}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{E7570EAB-500B-434B-B563-007096C84AAA}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{E7570EAB-500B-434B-B563-007096C84AAA}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{E7570EAB-500B-434B-B563-007096C84AAA}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
+		{E7570EAB-500B-434B-B563-007096C84AAA} = {91C7E707-F6A4-42AF-9908-2043FC964F47}
 		{D22CB554-1C90-4D69-BC12-05B7838CB702} = {91C7E707-F6A4-42AF-9908-2043FC964F47}
 		{76EF1656-6F44-428E-AA3B-2B04CC0C73C7} = {91C7E707-F6A4-42AF-9908-2043FC964F47}
 		{96547649-CEC4-4A69-8EF8-90CFAAC2844E} = {CE773C00-B1B1-4FB1-89B4-02135DFD3437}
