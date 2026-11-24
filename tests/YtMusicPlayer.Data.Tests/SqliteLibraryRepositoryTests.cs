@@ -110,6 +110,45 @@ public sealed class SqliteLibraryRepositoryTests : IDisposable
     }
 
     [Fact]
+    public async Task ImportHistory_ReplacesPreviousImport_KeepsAppPlays()
+    {
+        var at = new DateTimeOffset(2025, 5, 1, 10, 0, 0, TimeSpan.Zero);
+        await _repository.AddToHistoryAsync(s_trackA, at);
+        await _repository.ImportHistoryAsync([new PlayRecord(s_trackB, at.AddDays(1)), new PlayRecord(s_trackB, at.AddDays(2))]);
+
+        var added = await _repository.ImportHistoryAsync([new PlayRecord(s_trackB, at.AddDays(3))]);
+
+        Assert.Equal(1, added);
+        Assert.Equal(1, await _repository.GetImportedPlayCountAsync());
+        var plays = await _repository.GetMostPlayedAsync(DateTimeOffset.MinValue, 10);
+        Assert.Equal(1, plays.Single(p => p.Track.Id == "a").PlayCount);
+        Assert.Equal(1, plays.Single(p => p.Track.Id == "b").PlayCount);
+    }
+
+    [Fact]
+    public async Task ClearImportedHistory_RemovesImportOnly()
+    {
+        var at = new DateTimeOffset(2025, 5, 1, 10, 0, 0, TimeSpan.Zero);
+        await _repository.AddToHistoryAsync(s_trackA, at);
+        await _repository.ImportHistoryAsync([new PlayRecord(s_trackB, at.AddDays(1))]);
+
+        await _repository.ClearImportedHistoryAsync();
+
+        Assert.Equal(0, await _repository.GetImportedPlayCountAsync());
+        Assert.Equal(["a"], (await _repository.GetMostPlayedAsync(DateTimeOffset.MinValue, 10)).Select(p => p.Track.Id));
+    }
+
+    [Fact]
+    public async Task RecentlyPlayed_IgnoresImportedHistory()
+    {
+        var at = new DateTimeOffset(2025, 5, 1, 10, 0, 0, TimeSpan.Zero);
+        await _repository.AddToHistoryAsync(s_trackA, at);
+        await _repository.ImportHistoryAsync([new PlayRecord(s_trackB, at.AddDays(1))]);
+
+        Assert.Equal(["a"], (await _repository.GetRecentlyPlayedAsync(10)).Select(t => t.Id));
+    }
+
+    [Fact]
     public async Task History_UpdatesTrackMetadata()
     {
         await _repository.AddToHistoryAsync(s_trackA, DateTimeOffset.UtcNow);
@@ -117,11 +156,5 @@ public sealed class SqliteLibraryRepositoryTests : IDisposable
         await _repository.AddToHistoryAsync(s_trackA with { Title = "Renamed" }, DateTimeOffset.UtcNow.AddMinutes(1));
 
         Assert.Equal("Renamed", Assert.Single(await _repository.GetRecentlyPlayedAsync(10)).Title);
-    }
-
-    private sealed class InMemoryContextFactory(SqliteConnection connection) : IDbContextFactory<LibraryDbContext>
-    {
-        public LibraryDbContext CreateDbContext() =>
-            new(new DbContextOptionsBuilder<LibraryDbContext>().UseSqlite(connection).Options);
     }
 }

@@ -1,0 +1,86 @@
+using System.Data.Common;
+using System.Globalization;
+using Microsoft.EntityFrameworkCore;
+
+namespace YtMusicPlayer.Data;
+
+/// <summary>
+/// Creates the database on first launch and upgrades older databases step by step.
+/// </summary>
+/// <remarks>
+/// SQLite keeps a free integer in every database file, <c>PRAGMA user_version</c>; it stores
+/// the schema version here. A new database is created from the current EF model and stamped
+/// with <see cref="CurrentVersion"/>; an older one runs the missing upgrade steps in order.
+/// (EF Core migrations do the same at a larger scale; they need the dotnet-ef tool to generate.)
+/// </remarks>
+internal static class LibraryDatabaseMigrator
+{
+    /// <summary>Version of the schema described by <see cref="LibraryDbContext"/>.</summary>
+    public const int CurrentVersion = 2;
+
+    public static void Migrate(LibraryDbContext db)
+    {
+        var created = db.Database.EnsureCreated();
+        var connection = db.Database.GetDbConnection();
+        db.Database.OpenConnection();
+        try
+        {
+            if (created)
+            {
+                SetVersion(connection, CurrentVersion);
+                return;
+            }
+
+            var version = GetVersion(connection);
+            if (version < 2)
+            {
+                UpgradeTo2(db);
+                SetVersion(connection, 2);
+            }
+        }
+        finally
+        {
+            db.Database.CloseConnection();
+        }
+    }
+
+    // v2: history entries remember their source, so an imported history can be replaced or removed.
+    private static void UpgradeTo2(LibraryDbContext db)
+    {
+        using var transaction = db.Database.BeginTransaction();
+
+        db.Database.ExecuteSqlRaw("ALTER TABLE History ADD COLUMN Source INTEGER NOT NULL DEFAULT 0;");
+        db.Database.ExecuteSqlRaw("CREATE INDEX IF NOT EXISTS IX_History_Source ON History (Source);");
+
+        // Databases from v1 may already contain a Takeout import, then untagged. In v1 the import
+        // always came after using the app, so the very first history row (lowest Id) is a play in
+        // the app, and nothing played in the app can be older than it. Imported tracks also have
+        // no duration (Takeout does not contain it).
+        db.Database.ExecuteSqlRaw("""
+            UPDATE History SET Source = 1
+            WHERE PlayedAtUtc < (SELECT PlayedAtUtc FROM History ORDER BY Id LIMIT 1)
+               OR TrackId IN (SELECT Id FROM Tracks WHERE Duration = '00:00:00');
+            """);
+
+        // 16:9 covers without black bars (hqdefault is 4:3 with letterboxing).
+        db.Database.ExecuteSqlRaw("UPDATE Tracks SET ThumbnailUrl = replace(ThumbnailUrl, '/hqdefault.jpg', '/mqdefault.jpg');");
+
+        transaction.Commit();
+    }
+
+    private static int GetVersion(DbConnection connection)
+    {
+        using var command = connection.CreateCommand();
+        command.CommandText = "PRAGMA user_version;";
+        return Convert.ToInt32(command.ExecuteScalar(), CultureInfo.InvariantCulture);
+    }
+
+    private static void SetVersion(DbConnection connection, int version)
+    {
+        using var command = connection.CreateCommand();
+
+        // PRAGMA does not accept parameters; the value is an int constant from this class.
+        command.CommandText = $"PRAGMA user_version = {version.ToString(CultureInfo.InvariantCulture)};";
+        command.ExecuteNonQuery();
+    }
+}

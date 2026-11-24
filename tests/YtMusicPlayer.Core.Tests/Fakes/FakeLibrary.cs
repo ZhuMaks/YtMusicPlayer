@@ -30,6 +30,10 @@ internal sealed class FakeLibrary : ILibraryRepository
         return Task.FromResult(plays.Count);
     }
 
+    public Task ClearImportedHistoryAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+    public Task<int> GetImportedPlayCountAsync(CancellationToken cancellationToken = default) => Task.FromResult(0);
+
     public Task<IReadOnlyList<TrackPlayCount>> GetMostPlayedAsync(DateTimeOffset since, int count, CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<TrackPlayCount>>(History
             .Where(h => h.PlayedAt >= since)

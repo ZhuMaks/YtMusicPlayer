@@ -14,6 +14,11 @@
     <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="2.1.12" />
   </ItemGroup>
 
+  <!-- Tests may use internal types (the database migrator). -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="YtMusicPlayer.Data.Tests" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\YtMusicPlayer.Core\YtMusicPlayer.Core.csproj" />
   </ItemGroup>

@@ -15,14 +15,10 @@ public static class ServiceCollectionExtensions
         return services;
     }
 
-    /// <summary>
-    /// Creates the database file and tables on first launch.
-    /// EnsureCreated is enough while the schema is young; EF migrations replace it
-    /// once the schema starts changing between released versions.
-    /// </summary>
+    /// <summary>Creates the database on first launch, or upgrades an older one (see <see cref="LibraryDatabaseMigrator"/>).</summary>
     public static void EnsureLibraryDatabaseCreated(this IServiceProvider services)
     {
         using var db = services.GetRequiredService<IDbContextFactory<LibraryDbContext>>().CreateDbContext();
-        db.Database.EnsureCreated();
+        LibraryDatabaseMigrator.Migrate(db);
     }
 }

@@ -33,6 +33,7 @@ public sealed class LibraryDbContext(DbContextOptions<LibraryDbContext> options)
             history.HasKey(h => h.Id);
             history.HasOne(h => h.Track).WithMany().HasForeignKey(h => h.TrackId);
             history.HasIndex(h => h.PlayedAtUtc);
+            history.HasIndex(h => h.Source);
         });
     }
 }
