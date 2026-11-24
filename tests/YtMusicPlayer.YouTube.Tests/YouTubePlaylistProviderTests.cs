@@ -20,7 +20,7 @@ public sealed class YouTubePlaylistProviderTests : IDisposable
     {
         var provider = CreateProvider((request, _) => request.RequestUri!.Query.Contains("pageToken=P2", StringComparison.Ordinal)
             ? (HttpStatusCode.OK, """{"items":[{"id":"PL2","snippet":{"title":"Second"},"contentDetails":{"itemCount":3}}]}""")
-            : (HttpStatusCode.OK, """{"nextPageToken":"P2","items":[{"id":"PL1","snippet":{"title":"First","thumbnails":{"high":{"url":"https://img/1"}}},"contentDetails":{"itemCount":10}}]}"""));
+            : (HttpStatusCode.OK, """{"nextPageToken":"P2","items":[{"id":"PL1","snippet":{"title":"First","thumbnails":{"medium":{"url":"https://img/1"},"high":{"url":"https://img/high"}}},"contentDetails":{"itemCount":10}}]}"""));
 
         var playlists = await provider.GetPlaylistsAsync();
 

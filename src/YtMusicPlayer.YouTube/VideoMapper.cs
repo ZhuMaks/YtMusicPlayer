@@ -24,9 +24,9 @@ internal static class VideoMapper
     }
 
     /// <summary>
-    /// hqdefault (480x360) exists for every video. The larger maxresdefault/sddefault are generated
-    /// only for some videos, and a missing one shows up as a broken cover.
+    /// mqdefault (320x180) exists for every video and is a clean 16:9 frame. hqdefault is 4:3 with
+    /// black bars above and below, and maxresdefault/sddefault exist only for some videos.
     /// </summary>
     public static string ThumbnailUrl(string videoId) =>
-        string.Create(CultureInfo.InvariantCulture, $"https://i.ytimg.com/vi/{videoId}/hqdefault.jpg");
+        string.Create(CultureInfo.InvariantCulture, $"https://i.ytimg.com/vi/{videoId}/mqdefault.jpg");
 }
