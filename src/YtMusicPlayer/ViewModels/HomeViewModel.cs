@@ -1,33 +1,68 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
 using YtMusicPlayer.Core.Abstractions;
+using YtMusicPlayer.Core.Models;
 using YtMusicPlayer.Core.Recommendations;
+using YtMusicPlayer.Messages;
 using YtMusicPlayer.Services;
 
 namespace YtMusicPlayer.ViewModels;
 
 /// <summary>ViewModel for the home page: personal mixes, "because you listened", artist radios, genre charts.</summary>
-public sealed partial class HomeViewModel : ObservableObject
+public sealed partial class HomeViewModel : ObservableObject, IRecipient<LibraryUpdatedMessage>
 {
     // The feed is rebuilt at most this often when the page re-appears (manual refresh always works).
     private static readonly TimeSpan s_autoRefreshInterval = TimeSpan.FromHours(3);
 
     private const int ChartLength = 50;
+    private const int QuickPickCount = 20;
+    private const int PopularCount = 20;
 
     private readonly RecommendationEngine _engine;
     private readonly IChartService _charts;
+    private readonly ILibraryRepository _library;
+    private readonly PlayerViewModel _player;
     private readonly INavigationService _navigation;
     private DateTimeOffset? _builtAt;
 
-    public HomeViewModel(RecommendationEngine engine, IChartService charts, INavigationService navigation)
+    public HomeViewModel(
+        RecommendationEngine engine,
+        IChartService charts,
+        ILibraryRepository library,
+        PlayerViewModel player,
+        INavigationService navigation)
     {
         _engine = engine;
         _charts = charts;
+        _library = library;
+        _player = player;
         _navigation = navigation;
         StatusText = string.Empty;
         Greeting = CreateGreeting();
+
+        // Listen for "the library changed a lot" (history import) from anywhere in the app.
+        WeakReferenceMessenger.Default.Register(this);
     }
+
+    /// <summary>"Listen again": recently played tracks in a compact 4-row grid.</summary>
+    public ObservableCollection<Track> QuickPicks { get; } = [];
+
+    /// <summary>"Popular in Ukraine" chart.</summary>
+    public ObservableCollection<Track> Popular { get; } = [];
+
+    [ObservableProperty]
+    public partial bool HasQuickPicks { get; set; }
+
+    [ObservableProperty]
+    public partial bool HasPopular { get; set; }
+
+    [ObservableProperty]
+    public partial Track? SelectedQuickPick { get; set; }
+
+    [ObservableProperty]
+    public partial Track? SelectedPopular { get; set; }
 
     /// <summary>Daily Mixes and Discover Mix.</summary>
     public ObservableCollection<MixCard> Mixes { get; } = [];
@@ -90,8 +125,15 @@ public sealed partial class HomeViewModel : ObservableObject
 
         IsLoading = true;
         StatusText = "Готую ваші мікси…";
+
+        // The chart does not depend on the feed: load it in parallel.
+        var popularTask = LoadPopularAsync();
         try
         {
+            var recent = await _library.GetRecentlyPlayedAsync(QuickPickCount);
+            Replace(QuickPicks, recent);
+            HasQuickPicks = QuickPicks.Count > 0;
+
             var feed = await _engine.BuildHomeFeedAsync();
 
             HasMixes = Fill(Mixes, feed, FeedSectionKind.Mixes);
@@ -110,6 +152,63 @@ public sealed partial class HomeViewModel : ObservableObject
         finally
         {
             IsLoading = false;
+        }
+
+        await popularTask;
+    }
+
+    /// <summary>History was imported: rebuild the feed next time it is shown (or now).</summary>
+    public void Receive(LibraryUpdatedMessage message)
+    {
+        _builtAt = null;
+        RefreshCommand.Execute(null);
+    }
+
+    // As in YouTube Music: a quick pick starts a radio of that song.
+    partial void OnSelectedQuickPickChanged(Track? value)
+    {
+        if (value is null)
+        {
+            return;
+        }
+
+        SelectedQuickPick = null;
+        _ = _player.StartRadioAsync(value);
+    }
+
+    partial void OnSelectedPopularChanged(Track? value)
+    {
+        if (value is null)
+        {
+            return;
+        }
+
+        var index = Popular.IndexOf(value);
+        SelectedPopular = null;
+        _ = _player.PlayAsync(Popular.ToList(), index);
+    }
+
+    private async Task LoadPopularAsync()
+    {
+        try
+        {
+            Replace(Popular, await _charts.GetTopTracksAsync("ukraine", PopularCount));
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // The shelf is optional: without network or results it is simply hidden.
+            System.Diagnostics.Debug.WriteLine($"Popular chart failed: {ex.Message}");
+        }
+
+        HasPopular = Popular.Count > 0;
+    }
+
+    private static void Replace(ObservableCollection<Track> target, IReadOnlyList<Track> items)
+    {
+        target.Clear();
+        foreach (var item in items)
+        {
+            target.Add(item);
         }
     }
 

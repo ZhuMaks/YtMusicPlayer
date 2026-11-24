@@ -7,7 +7,13 @@ namespace YtMusicPlayer.ViewModels;
 /// <param name="Subtitle">"Artist A, Artist B та інші".</param>
 public sealed record MixCard(Playlist Playlist, string Subtitle)
 {
-    public string Title => Playlist.Title;
+    /// <summary>Title in the UI language (Core names some mixes in English).</summary>
+    public string Title => Playlist.Id switch
+    {
+        "mix:top" => "Ваш топ",
+        "mix:forgotten" => "Давно не слухали",
+        _ => Playlist.Title,
+    };
 
     public string? CoverUrl => Playlist.ThumbnailUrl;
 

@@ -81,6 +81,13 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
     [NotifyPropertyChangedFor(nameof(HasCurrentTrack))]
     public partial Track? CurrentTrack { get; set; }
 
+    /// <summary>
+    /// Cover of the current track. A new ImageSource object is created for every track: re-using
+    /// one Image and only changing its URL sometimes leaves the old picture on screen on Windows.
+    /// </summary>
+    [ObservableProperty]
+    public partial ImageSource? CurrentCover { get; set; }
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(PlayPauseIcon), nameof(PlayPauseIconLight))]
     public partial bool IsPlaying { get; set; }
@@ -292,6 +299,9 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
     private void OnQueueCurrentChanged(object? sender, Track? track) => OnUi(() =>
     {
         CurrentTrack = track;
+        CurrentCover = Uri.TryCreate(track?.ThumbnailUrl, UriKind.Absolute, out var cover)
+            ? ImageSource.FromUri(cover)
+            : null;
         ErrorText = string.Empty;
         _ = OnTrackStartedAsync(track);
     });

@@ -1,5 +1,6 @@
 using CommunityToolkit.Maui;
 using Microsoft.Extensions.Logging;
+using Microsoft.Maui.LifecycleEvents;
 using YtMusicPlayer.Core.Abstractions;
 using YtMusicPlayer.Core.Playback;
 using YtMusicPlayer.Core.Recommendations;
@@ -28,6 +29,15 @@ public static class MauiProgram
         builder.UseMauiCommunityToolkitMediaElement(isAndroidForegroundServiceEnabled: true);
 #endif
 
+#if WINDOWS
+        // Keyboard shortcuts need the native window, which exists only after it is created.
+        builder.ConfigureLifecycleEvents(events => events.AddWindows(windows => windows.OnWindowCreated(window =>
+        {
+            var player = IPlatformApplication.Current!.Services.GetRequiredService<PlayerService>();
+            window.Activated += (_, _) => AttachShortcutsOnce(window, player);
+        })));
+#endif
+
         RegisterServices(builder.Services);
         RegisterViewModels(builder.Services);
         RegisterViews(builder.Services);
@@ -43,6 +53,19 @@ public static class MauiProgram
 
         return app;
     }
+
+#if WINDOWS
+    private static readonly HashSet<Microsoft.UI.Xaml.Window> s_windowsWithShortcuts = [];
+
+    // Window content is set after creation, so the shortcuts are attached on first activation.
+    private static void AttachShortcutsOnce(Microsoft.UI.Xaml.Window window, PlayerService player)
+    {
+        if (window.Content is not null && s_windowsWithShortcuts.Add(window))
+        {
+            Platforms.Windows.KeyboardShortcuts.Attach(window, player);
+        }
+    }
+#endif
 
     // Singleton: one shared instance for the whole app lifetime.
     private static void RegisterServices(IServiceCollection services)

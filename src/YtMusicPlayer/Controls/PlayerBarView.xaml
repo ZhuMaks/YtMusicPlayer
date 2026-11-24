@@ -24,7 +24,7 @@
       <Grid ColumnDefinitions="56,*,Auto" ColumnSpacing="12" VerticalOptions="Center">
         <Border WidthRequest="56" HeightRequest="56" StrokeThickness="0" StrokeShape="RoundRectangle 6"
                 BackgroundColor="{StaticResource SurfaceRaised}">
-          <Image Source="{Binding CurrentTrack.ThumbnailUrl}" Aspect="AspectFill" />
+          <Image Source="{Binding CurrentCover}" Aspect="AspectFill" />
         </Border>
         <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
           <Label Text="{Binding CurrentTrack.Title}" FontAttributes="Bold" LineBreakMode="TailTruncation" />

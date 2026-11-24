@@ -7,6 +7,16 @@
              x:DataType="vm:HomeViewModel"
              Title="Головна">
 
+  <ContentPage.Resources>
+    <!-- One definition for all card shelves on this page. -->
+    <Style x:Key="Shelf" TargetType="CollectionView">
+      <Setter Property="HeightRequest" Value="236" />
+      <Setter Property="ItemsLayout" Value="HorizontalList" />
+      <Setter Property="SelectionMode" Value="Single" />
+      <Setter Property="ItemTemplate" Value="{StaticResource MixCardTemplate}" />
+    </Style>
+  </ContentPage.Resources>
+
   <Grid x:Name="RootGrid" RowDefinitions="*,Auto">
 
     <ScrollView>
@@ -25,46 +35,58 @@
           <Label Text="{Binding StatusText}" Style="{StaticResource Secondary}" VerticalOptions="Center" />
         </HorizontalStackLayout>
 
-        <!-- Shelf: Daily Mixes + Discover Mix. -->
+        <!-- Listen again: 4-row grid that fills the width and scrolls sideways. -->
+        <VerticalStackLayout Spacing="10" IsVisible="{Binding HasQuickPicks}" Margin="0,10,0,0">
+          <Label Text="Слухати знову" Style="{StaticResource SectionTitle}" />
+          <CollectionView HeightRequest="256" ItemsSource="{Binding QuickPicks}"
+                          ItemTemplate="{StaticResource QuickPickTemplate}"
+                          SelectionMode="Single" SelectedItem="{Binding SelectedQuickPick}">
+            <CollectionView.ItemsLayout>
+              <GridItemsLayout Orientation="Horizontal" Span="4" />
+            </CollectionView.ItemsLayout>
+          </CollectionView>
+        </VerticalStackLayout>
+
         <VerticalStackLayout Spacing="10" IsVisible="{Binding HasMixes}" Margin="0,14,0,0">
           <Label Text="Ваші мікси" Style="{StaticResource SectionTitle}" />
-          <CollectionView HeightRequest="236" ItemsSource="{Binding Mixes}"
-                          ItemTemplate="{StaticResource MixCardTemplate}" ItemsLayout="HorizontalList"
-                          SelectionMode="Single" SelectedItem="{Binding SelectedCard}" />
+          <CollectionView Style="{StaticResource Shelf}" ItemsSource="{Binding Mixes}" SelectedItem="{Binding SelectedCard}" />
         </VerticalStackLayout>
 
-        <!-- Shelf: radios from the latest played tracks. -->
         <VerticalStackLayout Spacing="10" IsVisible="{Binding HasBecauseYouListened}" Margin="0,14,0,0">
           <Label Text="Тому що ви слухали" Style="{StaticResource SectionTitle}" />
-          <CollectionView HeightRequest="236" ItemsSource="{Binding BecauseYouListened}"
-                          ItemTemplate="{StaticResource MixCardTemplate}" ItemsLayout="HorizontalList"
-                          SelectionMode="Single" SelectedItem="{Binding SelectedCard}" />
+          <CollectionView Style="{StaticResource Shelf}" ItemsSource="{Binding BecauseYouListened}" SelectedItem="{Binding SelectedCard}" />
         </VerticalStackLayout>
 
-        <!-- Shelf: artist radios. -->
+        <!-- Popular in Ukraine: track cards from the chart. -->
+        <VerticalStackLayout Spacing="10" IsVisible="{Binding HasPopular}" Margin="0,14,0,0">
+          <Label Text="Популярне в Україні" Style="{StaticResource SectionTitle}" />
+          <CollectionView HeightRequest="215" ItemsSource="{Binding Popular}"
+                          ItemTemplate="{StaticResource TrackCardTemplate}" ItemsLayout="HorizontalList"
+                          SelectionMode="Single" SelectedItem="{Binding SelectedPopular}" />
+        </VerticalStackLayout>
+
         <VerticalStackLayout Spacing="10" IsVisible="{Binding HasArtistRadios}" Margin="0,14,0,0">
           <Label Text="Радіо улюблених виконавців" Style="{StaticResource SectionTitle}" />
-          <CollectionView HeightRequest="236" ItemsSource="{Binding ArtistRadios}"
-                          ItemTemplate="{StaticResource MixCardTemplate}" ItemsLayout="HorizontalList"
-                          SelectionMode="Single" SelectedItem="{Binding SelectedCard}" />
+          <CollectionView Style="{StaticResource Shelf}" ItemsSource="{Binding ArtistRadios}" SelectedItem="{Binding SelectedCard}" />
         </VerticalStackLayout>
 
-        <!-- Genre tiles: a wrapping grid (FlexLayout) filled from a list (BindableLayout). -->
+        <!-- Genre tiles: Basis 16.6% = 6 tiles per row that stretch to the full width. -->
         <Label Text="Тренди за жанрами" Style="{StaticResource SectionTitle}" Margin="0,14,0,0" />
-        <FlexLayout Wrap="Wrap" JustifyContent="Start" BindableLayout.ItemsSource="{Binding Genres}">
+        <FlexLayout Wrap="Wrap" BindableLayout.ItemsSource="{Binding Genres}">
           <BindableLayout.ItemTemplate>
             <DataTemplate x:DataType="vm:GenreTile">
-              <Border Style="{StaticResource Tile}" Background="{Binding Background}"
-                      WidthRequest="190" HeightRequest="100" Margin="0,0,14,14">
-                <Border.GestureRecognizers>
-                  <!-- The command lives on the page ViewModel, so the binding looks it up the tree. -->
-                  <TapGestureRecognizer
-                      Command="{Binding OpenGenreCommand, Source={RelativeSource AncestorType={x:Type vm:HomeViewModel}}, x:DataType=vm:HomeViewModel}"
-                      CommandParameter="{Binding .}" />
-                </Border.GestureRecognizers>
-                <Label Text="{Binding Name}" FontSize="20" FontAttributes="Bold" TextColor="White"
-                       VerticalOptions="End" Margin="14,0,14,12" />
-              </Border>
+              <ContentView FlexLayout.Basis="16.66%" Padding="0,0,14,14">
+                <Border Style="{StaticResource Tile}" Background="{Binding Background}" HeightRequest="110">
+                  <Border.GestureRecognizers>
+                    <!-- The command lives on the page ViewModel, so the binding looks it up the tree. -->
+                    <TapGestureRecognizer
+                        Command="{Binding OpenGenreCommand, Source={RelativeSource AncestorType={x:Type vm:HomeViewModel}}, x:DataType=vm:HomeViewModel}"
+                        CommandParameter="{Binding .}" />
+                  </Border.GestureRecognizers>
+                  <Label Text="{Binding Name}" FontSize="20" FontAttributes="Bold" TextColor="White"
+                         VerticalOptions="End" Margin="14,0,14,12" />
+                </Border>
+              </ContentView>
             </DataTemplate>
           </BindableLayout.ItemTemplate>
         </FlexLayout>
