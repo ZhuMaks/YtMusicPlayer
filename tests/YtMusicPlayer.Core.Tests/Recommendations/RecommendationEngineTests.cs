@@ -53,16 +53,43 @@ public class RecommendationEngineTests
     }
 
     [Fact]
-    public async Task PlaysOlderThan30Days_DoNotShapeTaste()
+    public async Task RecentPlays_WeighMoreThanOldOnes()
     {
         var old = T("old", "Old Artist");
         var fresh = T("new", "New Artist");
-        _library.Play(old, 50, s_now.AddDays(-60));
-        _library.Play(fresh, 1, s_now.AddDays(-1));
+        _library.Play(old, 4, s_now.AddDays(-60)); // 4 x 0.25 = 1
+        _library.Play(fresh, 2, s_now.AddDays(-1)); // 2
 
         var mixes = Section(await CreateEngine().BuildHomeFeedAsync(), FeedSectionKind.Mixes);
 
-        Assert.DoesNotContain(mixes.SelectMany(m => m.Tracks), t => t.Id == "old");
+        Assert.Equal("new", mixes[0].Tracks.Single(t => t.Id is "new" or "old").Id);
+    }
+
+    [Fact]
+    public async Task ImportedOldHistory_AloneStillGivesMixes()
+    {
+        _library.Play(T("old", "Old Artist"), 3, s_now.AddYears(-2));
+
+        var mixes = Section(await CreateEngine().BuildHomeFeedAsync(), FeedSectionKind.Mixes);
+
+        Assert.Contains(mixes[0].Tracks, t => t.Id == "old");
+    }
+
+    [Fact]
+    public async Task TopAndForgottenMixes_ComeFromHistory()
+    {
+        for (var i = 0; i < 6; i++)
+        {
+            _library.Play(T($"fav{i}", $"Artist {i}"), 5, s_now.AddDays(-90)); // loved long ago
+            _library.Play(T($"now{i}", $"Artist {i}"), 2, s_now.AddDays(-2)); // played lately
+        }
+
+        var mixes = Section(await CreateEngine().BuildHomeFeedAsync(), FeedSectionKind.Mixes);
+
+        var top = Assert.Single(mixes, m => m.Id == "mix:top");
+        Assert.Equal(12, top.Tracks.Count);
+        var forgotten = Assert.Single(mixes, m => m.Id == "mix:forgotten");
+        Assert.All(forgotten.Tracks, t => Assert.StartsWith("fav", t.Id, StringComparison.Ordinal));
     }
 
     [Fact]

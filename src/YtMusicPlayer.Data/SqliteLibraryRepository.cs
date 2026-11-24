@@ -60,6 +60,48 @@ public sealed class SqliteLibraryRepository(IDbContextFactory<LibraryDbContext> 
         await db.SaveChangesAsync(cancellationToken);
     }
 
+    public async Task<int> ImportHistoryAsync(IReadOnlyList<PlayRecord> plays, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(plays);
+        if (plays.Count == 0)
+        {
+            return 0;
+        }
+
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+
+        // Load what is already there once, then compare in memory: one query instead of one per play.
+        var knownTracks = (await db.Tracks.Select(t => t.Id).ToListAsync(cancellationToken)).ToHashSet(StringComparer.Ordinal);
+        var knownPlays = (await db.History
+                .Select(h => new { h.TrackId, h.PlayedAtUtc })
+                .ToListAsync(cancellationToken))
+            .Select(h => (h.TrackId, h.PlayedAtUtc))
+            .ToHashSet();
+
+        var added = 0;
+        foreach (var play in plays)
+        {
+            var playedAtUtc = play.PlayedAt.UtcDateTime;
+            if (!knownPlays.Add((play.Track.Id, playedAtUtc)))
+            {
+                continue;
+            }
+
+            // Existing tracks keep their (usually better) details, e.g. the real duration.
+            if (knownTracks.Add(play.Track.Id))
+            {
+                db.Tracks.Add(TrackEntity.FromModel(play.Track));
+            }
+
+            db.History.Add(new HistoryEntryEntity { TrackId = play.Track.Id, PlayedAtUtc = playedAtUtc });
+            added++;
+        }
+
+        // One transaction for the whole import: thousands of rows are written in a second, not minutes.
+        await db.SaveChangesAsync(cancellationToken);
+        return added;
+    }
+
     public async Task<IReadOnlyList<TrackPlayCount>> GetMostPlayedAsync(DateTimeOffset since, int count, CancellationToken cancellationToken = default)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(count);

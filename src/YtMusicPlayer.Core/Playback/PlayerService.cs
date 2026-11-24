@@ -124,6 +124,31 @@ public sealed class PlayerService : IDisposable
     /// <summary>Moves to <paramref name="position"/> in the current track.</summary>
     public Task SeekAsync(TimeSpan position) => _player.SeekAsync(position);
 
+    /// <summary>
+    /// Moves the playback position by <paramref name="delta"/> (negative = back), staying inside
+    /// the track. Used by the arrow keys.
+    /// </summary>
+    public Task SeekByAsync(TimeSpan delta)
+    {
+        if (_queue.Current is not { } track)
+        {
+            return Task.CompletedTask;
+        }
+
+        var duration = _player.Duration ?? track.Duration;
+        var target = _player.Position + delta;
+        if (target < TimeSpan.Zero)
+        {
+            target = TimeSpan.Zero;
+        }
+        else if (duration > TimeSpan.Zero && target > duration)
+        {
+            target = duration;
+        }
+
+        return _player.SeekAsync(target);
+    }
+
     /// <summary>Plays a track from the "Up next" list (index into <see cref="PlaybackQueue.Upcoming"/>).</summary>
     public Task JumpToUpcomingAsync(int upcomingIndex)
     {

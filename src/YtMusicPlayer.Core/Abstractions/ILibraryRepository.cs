@@ -22,6 +22,13 @@ public interface ILibraryRepository
     /// <summary>Records that the track was played.</summary>
     Task AddToHistoryAsync(Track track, DateTimeOffset playedAt, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Adds plays from an external history (e.g. Google Takeout). Plays already present
+    /// (same track, same time) are skipped, and existing track details are not overwritten.
+    /// </summary>
+    /// <returns>Number of plays added.</returns>
+    Task<int> ImportHistoryAsync(IReadOnlyList<PlayRecord> plays, CancellationToken cancellationToken = default);
+
     /// <summary>Tracks played since <paramref name="since"/>, most played first.</summary>
     Task<IReadOnlyList<TrackPlayCount>> GetMostPlayedAsync(DateTimeOffset since, int count, CancellationToken cancellationToken = default);
 

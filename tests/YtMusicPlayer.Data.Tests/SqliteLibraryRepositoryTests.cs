@@ -88,6 +88,28 @@ public sealed class SqliteLibraryRepositoryTests : IDisposable
     }
 
     [Fact]
+    public async Task ImportHistory_SkipsDuplicates_AndKeepsExistingTrackDetails()
+    {
+        var at = new DateTimeOffset(2025, 5, 1, 10, 0, 0, TimeSpan.Zero);
+        await _repository.AddToHistoryAsync(s_trackA, at); // already known, with a real duration
+        var importedA = s_trackA with { Duration = TimeSpan.Zero };
+
+        var added = await _repository.ImportHistoryAsync(
+        [
+            new PlayRecord(importedA, at),              // same play: skipped
+            new PlayRecord(importedA, at.AddDays(1)),   // new play of a known track
+            new PlayRecord(s_trackB, at.AddDays(2)),
+            new PlayRecord(s_trackB, at.AddDays(2)),    // duplicate inside the import
+        ]);
+
+        Assert.Equal(2, added);
+        var plays = await _repository.GetMostPlayedAsync(DateTimeOffset.MinValue, 10);
+        Assert.Equal(TimeSpan.FromMinutes(3), plays.Single(p => p.Track.Id == "a").Track.Duration);
+        Assert.Equal(2, plays.Single(p => p.Track.Id == "a").PlayCount);
+        Assert.Equal(1, plays.Single(p => p.Track.Id == "b").PlayCount);
+    }
+
+    [Fact]
     public async Task History_UpdatesTrackMetadata()
     {
         await _repository.AddToHistoryAsync(s_trackA, DateTimeOffset.UtcNow);

@@ -152,4 +152,19 @@ public sealed class PlayerServiceTests : IDisposable
         Assert.Equal("a", error?.Track.Id);
         Assert.Empty(_player.PlayedTracks);
     }
+
+    [Theory]
+    [InlineData(60, 10, 70)]
+    [InlineData(60, -10, 50)]
+    [InlineData(5, -10, 0)] // not before the start
+    [InlineData(175, 10, 180)] // not past the end (tracks are 3 minutes long)
+    public async Task SeekBy_MovesRelativeToPosition_WithinTrack(int positionSeconds, int deltaSeconds, int expectedSeconds)
+    {
+        await _service.PlayAsync(s_tracks);
+        await _service.SeekAsync(TimeSpan.FromSeconds(positionSeconds));
+
+        await _service.SeekByAsync(TimeSpan.FromSeconds(deltaSeconds));
+
+        Assert.Equal(TimeSpan.FromSeconds(expectedSeconds), _service.Position);
+    }
 }
