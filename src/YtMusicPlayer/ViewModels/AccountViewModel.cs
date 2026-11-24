@@ -121,7 +121,10 @@ public sealed partial class AccountViewModel : ObservableObject, IDisposable
         }
 
         SelectedPlaylist = null;
-        _ = _navigation.OpenPlaylistAsync(value);
+        _ = _navigation.OpenPlaylistAsync(new PlaylistRequest(
+            value.Title,
+            value.ThumbnailUrl,
+            ct => _playlists.GetTracksAsync(value.Id, ct)));
     }
 
     private async Task LoadPlaylistsAsync()

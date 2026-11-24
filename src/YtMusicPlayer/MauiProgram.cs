@@ -69,6 +69,7 @@ public static class MauiProgram
         services.AddSingleton<IAudioPlayer, MediaElementAudioPlayer>();
 #endif
         services.AddSingleton<PlayerService>();
+        services.AddSingleton<AutoplayService>();
         services.AddSingleton<RecommendationEngine>();
     }
 
@@ -91,5 +92,6 @@ public static class MauiProgram
         services.AddTransient<LibraryPage>();
         services.AddTransient<AccountPage>();
         services.AddTransient<PlaylistPage>();
+        services.AddTransient<QueuePage>();
     }
 }

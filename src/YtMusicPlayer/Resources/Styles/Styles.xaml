@@ -1,8 +1,15 @@
 <?xml version="1.0" encoding="UTF-8" ?>
+<!--
+  Design system of the app. Implicit styles (no x:Key) apply to every control of that type;
+  explicit ones are used via Style="{StaticResource Key}".
+  VisualStateManager states (PointerOver = mouse hover on desktop, Pressed = touch/click)
+  give every button visible feedback, which makes the UI feel responsive.
+-->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
 
-  <!-- Implicit styles (no x:Key) apply to every control of that type. -->
+  <!-- ===== Pages, Shell, text ===== -->
+
   <Style TargetType="ContentPage" ApplyToDerivedTypes="True">
     <Setter Property="BackgroundColor" Value="{StaticResource Background}" />
   </Style>
@@ -17,23 +24,14 @@
     <Setter Property="Shell.TabBarUnselectedColor" Value="{StaticResource TextSecondary}" />
   </Style>
 
-  <!-- Filled accent button for main actions ("Sign in", "Play"). -->
-  <Style x:Key="PrimaryButton" TargetType="Button">
-    <Setter Property="BackgroundColor" Value="{StaticResource Primary}" />
-    <Setter Property="TextColor" Value="White" />
-    <Setter Property="FontAttributes" Value="Bold" />
-    <Setter Property="CornerRadius" Value="20" />
-    <Setter Property="Padding" Value="20,8" />
+  <Style TargetType="Label">
+    <Setter Property="TextColor" Value="{StaticResource TextPrimary}" />
+    <Setter Property="FontSize" Value="14" />
   </Style>
 
-  <!-- Outlined button for secondary actions ("Refresh", "Sign out"). -->
-  <Style x:Key="SecondaryButton" TargetType="Button">
-    <Setter Property="BackgroundColor" Value="Transparent" />
-    <Setter Property="TextColor" Value="{StaticResource TextPrimary}" />
-    <Setter Property="BorderColor" Value="{StaticResource TextSecondary}" />
-    <Setter Property="BorderWidth" Value="1" />
-    <Setter Property="CornerRadius" Value="20" />
-    <Setter Property="Padding" Value="16,6" />
+  <Style x:Key="Headline" TargetType="Label">
+    <Setter Property="FontSize" Value="28" />
+    <Setter Property="FontAttributes" Value="Bold" />
   </Style>
 
   <Style x:Key="SectionTitle" TargetType="Label">
@@ -41,10 +39,20 @@
     <Setter Property="FontAttributes" Value="Bold" />
   </Style>
 
-  <Style TargetType="Label">
-    <Setter Property="TextColor" Value="{StaticResource TextPrimary}" />
-    <Setter Property="FontSize" Value="14" />
+  <Style x:Key="Secondary" TargetType="Label">
+    <Setter Property="TextColor" Value="{StaticResource TextSecondary}" />
   </Style>
+
+  <!-- Small grey uppercase caption above content ("NOW PLAYING"). -->
+  <Style x:Key="Caption" TargetType="Label">
+    <Setter Property="TextColor" Value="{StaticResource TextSecondary}" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="FontAttributes" Value="Bold" />
+    <Setter Property="CharacterSpacing" Value="1.5" />
+    <Setter Property="TextTransform" Value="Uppercase" />
+  </Style>
+
+  <!-- ===== Inputs ===== -->
 
   <Style TargetType="SearchBar">
     <Setter Property="BackgroundColor" Value="{StaticResource Surface}" />
@@ -53,30 +61,159 @@
     <Setter Property="CancelButtonColor" Value="{StaticResource Primary}" />
   </Style>
 
-  <!-- Explicit styles: used via Style="{StaticResource Key}". -->
-  <Style x:Key="Headline" TargetType="Label">
-    <Setter Property="FontSize" Value="28" />
+  <Style TargetType="Slider">
+    <Setter Property="MinimumTrackColor" Value="{StaticResource Primary}" />
+    <Setter Property="MaximumTrackColor" Value="#4DFFFFFF" />
+    <Setter Property="ThumbColor" Value="{StaticResource TextPrimary}" />
+  </Style>
+
+  <Style TargetType="Switch">
+    <Setter Property="OnColor" Value="{StaticResource Primary}" />
+    <Setter Property="ThumbColor" Value="{StaticResource TextPrimary}" />
+  </Style>
+
+  <!-- ===== Buttons ===== -->
+
+  <!-- Filled accent pill for the main action of a screen ("Play", "Sign in"). -->
+  <Style x:Key="PrimaryButton" TargetType="Button">
+    <Setter Property="BackgroundColor" Value="{StaticResource Primary}" />
+    <Setter Property="TextColor" Value="White" />
     <Setter Property="FontAttributes" Value="Bold" />
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="CornerRadius" Value="22" />
+    <Setter Property="HeightRequest" Value="44" />
+    <Setter Property="Padding" Value="22,0" />
+    <Setter Property="ContentLayout" Value="Left,8" />
+    <Setter Property="VisualStateManager.VisualStateGroups">
+      <VisualStateGroupList>
+        <VisualStateGroup x:Name="CommonStates">
+          <VisualState x:Name="Normal" />
+          <VisualState x:Name="PointerOver">
+            <VisualState.Setters>
+              <Setter Property="BackgroundColor" Value="{StaticResource PrimaryHover}" />
+              <Setter Property="Scale" Value="1.03" />
+            </VisualState.Setters>
+          </VisualState>
+          <VisualState x:Name="Pressed">
+            <VisualState.Setters>
+              <Setter Property="Scale" Value="0.97" />
+            </VisualState.Setters>
+          </VisualState>
+          <VisualState x:Name="Disabled">
+            <VisualState.Setters>
+              <Setter Property="Opacity" Value="0.4" />
+            </VisualState.Setters>
+          </VisualState>
+        </VisualStateGroup>
+      </VisualStateGroupList>
+    </Setter>
   </Style>
 
-  <Style x:Key="Secondary" TargetType="Label">
-    <Setter Property="TextColor" Value="{StaticResource TextSecondary}" />
-  </Style>
-
-  <Style x:Key="PlayerButton" TargetType="Button">
+  <!-- Outlined pill for secondary actions ("Shuffle", "Refresh", "Sign out"). -->
+  <Style x:Key="SecondaryButton" TargetType="Button">
     <Setter Property="BackgroundColor" Value="Transparent" />
     <Setter Property="TextColor" Value="{StaticResource TextPrimary}" />
-    <Setter Property="FontSize" Value="18" />
-    <Setter Property="Padding" Value="8" />
+    <Setter Property="BorderColor" Value="#80FFFFFF" />
+    <Setter Property="BorderWidth" Value="1" />
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="CornerRadius" Value="22" />
+    <Setter Property="HeightRequest" Value="44" />
+    <Setter Property="Padding" Value="18,0" />
+    <Setter Property="ContentLayout" Value="Left,8" />
+    <Setter Property="VisualStateManager.VisualStateGroups">
+      <VisualStateGroupList>
+        <VisualStateGroup x:Name="CommonStates">
+          <VisualState x:Name="Normal" />
+          <VisualState x:Name="PointerOver">
+            <VisualState.Setters>
+              <Setter Property="BorderColor" Value="{StaticResource TextPrimary}" />
+              <Setter Property="BackgroundColor" Value="{StaticResource HoverVeil}" />
+            </VisualState.Setters>
+          </VisualState>
+          <VisualState x:Name="Pressed">
+            <VisualState.Setters>
+              <Setter Property="Scale" Value="0.97" />
+              <Setter Property="BackgroundColor" Value="{StaticResource PressedVeil}" />
+            </VisualState.Setters>
+          </VisualState>
+        </VisualStateGroup>
+      </VisualStateGroupList>
+    </Setter>
+  </Style>
+
+  <!-- Round transparent button with an SVG icon (player controls, toolbar actions). -->
+  <Style x:Key="IconButton" TargetType="ImageButton">
+    <Setter Property="BackgroundColor" Value="Transparent" />
+    <Setter Property="WidthRequest" Value="40" />
+    <Setter Property="HeightRequest" Value="40" />
+    <Setter Property="CornerRadius" Value="20" />
+    <Setter Property="Padding" Value="9" />
+    <Setter Property="BorderWidth" Value="0" />
+    <Setter Property="VisualStateManager.VisualStateGroups">
+      <VisualStateGroupList>
+        <VisualStateGroup x:Name="CommonStates">
+          <VisualState x:Name="Normal" />
+          <VisualState x:Name="PointerOver">
+            <VisualState.Setters>
+              <Setter Property="BackgroundColor" Value="{StaticResource HoverVeil}" />
+            </VisualState.Setters>
+          </VisualState>
+          <VisualState x:Name="Pressed">
+            <VisualState.Setters>
+              <Setter Property="BackgroundColor" Value="{StaticResource PressedVeil}" />
+              <Setter Property="Scale" Value="0.9" />
+            </VisualState.Setters>
+          </VisualState>
+        </VisualStateGroup>
+      </VisualStateGroupList>
+    </Setter>
+  </Style>
+
+  <!-- The big white play/pause circle in the player bar (Spotify style). -->
+  <Style x:Key="PlayButton" TargetType="ImageButton">
+    <Setter Property="BackgroundColor" Value="{StaticResource TextPrimary}" />
     <Setter Property="WidthRequest" Value="44" />
     <Setter Property="HeightRequest" Value="44" />
     <Setter Property="CornerRadius" Value="22" />
+    <Setter Property="Padding" Value="10" />
     <Setter Property="BorderWidth" Value="0" />
+    <Setter Property="VisualStateManager.VisualStateGroups">
+      <VisualStateGroupList>
+        <VisualStateGroup x:Name="CommonStates">
+          <VisualState x:Name="Normal" />
+          <VisualState x:Name="PointerOver">
+            <VisualState.Setters>
+              <Setter Property="Scale" Value="1.07" />
+            </VisualState.Setters>
+          </VisualState>
+          <VisualState x:Name="Pressed">
+            <VisualState.Setters>
+              <Setter Property="Scale" Value="0.93" />
+            </VisualState.Setters>
+          </VisualState>
+        </VisualStateGroup>
+      </VisualStateGroupList>
+    </Setter>
   </Style>
 
-  <Style x:Key="PlayPauseButton" TargetType="Button" BasedOn="{StaticResource PlayerButton}">
-    <Setter Property="BackgroundColor" Value="{StaticResource Primary}" />
-    <Setter Property="FontSize" Value="20" />
+  <!-- ===== Cards ===== -->
+
+  <!-- Clickable tile background (genre tiles); hover lifts it slightly. -->
+  <Style x:Key="Tile" TargetType="Border">
+    <Setter Property="StrokeThickness" Value="0" />
+    <Setter Property="StrokeShape" Value="RoundRectangle 10" />
+    <Setter Property="VisualStateManager.VisualStateGroups">
+      <VisualStateGroupList>
+        <VisualStateGroup x:Name="CommonStates">
+          <VisualState x:Name="Normal" />
+          <VisualState x:Name="PointerOver">
+            <VisualState.Setters>
+              <Setter Property="Scale" Value="1.04" />
+            </VisualState.Setters>
+          </VisualState>
+        </VisualStateGroup>
+      </VisualStateGroupList>
+    </Setter>
   </Style>
 
 </ResourceDictionary>

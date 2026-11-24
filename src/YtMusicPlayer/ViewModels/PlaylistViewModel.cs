@@ -1,22 +1,19 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using YtMusicPlayer.Core.Abstractions;
 using YtMusicPlayer.Core.Models;
 using YtMusicPlayer.Views;
 
 namespace YtMusicPlayer.ViewModels;
 
-/// <summary>ViewModel for one playlist: loads its tracks and plays them.</summary>
+/// <summary>ViewModel for one playlist / mix / chart: loads its tracks and plays them.</summary>
 public sealed partial class PlaylistViewModel : ObservableObject, IQueryAttributable
 {
-    private readonly IPlaylistProvider _provider;
     private readonly PlayerViewModel _player;
-    private PlaylistInfo? _playlist;
+    private PlaylistRequest? _request;
 
-    public PlaylistViewModel(IPlaylistProvider provider, PlayerViewModel player)
+    public PlaylistViewModel(PlayerViewModel player)
     {
-        _provider = provider;
         _player = player;
         Title = string.Empty;
         StatusText = string.Empty;
@@ -44,35 +41,19 @@ public sealed partial class PlaylistViewModel : ObservableObject, IQueryAttribut
     {
         ArgumentNullException.ThrowIfNull(query);
 
-        if (!query.TryGetValue(PlaylistPage.PlaylistParameter, out var value))
+        if (query.TryGetValue(PlaylistPage.PlaylistParameter, out var value) && value is PlaylistRequest request)
         {
-            return;
-        }
-
-        switch (value)
-        {
-            // A YouTube playlist: only the description is known, tracks are loaded now.
-            case PlaylistInfo info:
-                _playlist = info;
-                Title = info.Title;
-                ThumbnailUrl = info.ThumbnailUrl;
-                LoadCommand.Execute(null);
-                break;
-
-            // A generated mix: the tracks come with it.
-            case Playlist playlist:
-                _playlist = null;
-                Title = playlist.Title;
-                ThumbnailUrl = playlist.ThumbnailUrl;
-                ShowTracks(playlist.Tracks);
-                break;
+            _request = request;
+            Title = request.Title;
+            ThumbnailUrl = request.ThumbnailUrl;
+            LoadCommand.Execute(null);
         }
     }
 
     [RelayCommand]
     private async Task LoadAsync()
     {
-        if (_playlist is null || IsLoading)
+        if (_request is null || IsLoading)
         {
             return;
         }
@@ -81,33 +62,30 @@ public sealed partial class PlaylistViewModel : ObservableObject, IQueryAttribut
         StatusText = "Завантажую треки…";
         try
         {
-            ShowTracks(await _provider.GetTracksAsync(_playlist.Id));
+            var tracks = await _request.LoadTracks(CancellationToken.None);
+
+            Tracks.Clear();
+            foreach (var track in tracks)
+            {
+                Tracks.Add(track);
+            }
+
+            // Lists without their own cover (Liked videos, genre charts) use the first track's one.
+            if (ThumbnailUrl is null && tracks.Count > 0)
+            {
+                ThumbnailUrl = tracks[0].ThumbnailUrl;
+            }
+
+            StatusText = tracks.Count == 0 ? "У плейлисті немає доступних треків." : $"Треків: {tracks.Count}";
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            StatusText = $"Не вдалося завантажити плейлист: {ex.Message}";
+            StatusText = $"Не вдалося завантажити: {ex.Message}";
         }
         finally
         {
             IsLoading = false;
         }
-    }
-
-    private void ShowTracks(IReadOnlyList<Track> tracks)
-    {
-        Tracks.Clear();
-        foreach (var track in tracks)
-        {
-            Tracks.Add(track);
-        }
-
-        // The playlist list has no cover for "Liked videos": use the first track's one.
-        if (ThumbnailUrl is null && tracks.Count > 0)
-        {
-            ThumbnailUrl = tracks[0].ThumbnailUrl;
-        }
-
-        StatusText = tracks.Count == 0 ? "У плейлисті немає доступних треків." : $"Треків: {tracks.Count}";
     }
 
     [RelayCommand]

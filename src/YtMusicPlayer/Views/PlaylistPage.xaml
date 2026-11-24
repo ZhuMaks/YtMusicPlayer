@@ -10,21 +10,22 @@
   <Grid RowDefinitions="Auto,*,Auto">
 
     <!-- Header: cover, title, play buttons. -->
-    <Grid Padding="24,16" ColumnDefinitions="140,*" ColumnSpacing="20">
-      <Border WidthRequest="140" HeightRequest="140" StrokeThickness="0" StrokeShape="RoundRectangle 8"
+    <Grid Padding="28,20" ColumnDefinitions="180,*" ColumnSpacing="24">
+      <Border WidthRequest="180" HeightRequest="180" StrokeThickness="0" StrokeShape="RoundRectangle 8"
               BackgroundColor="{StaticResource Surface}">
         <Image Source="{Binding ThumbnailUrl}" Aspect="AspectFill" />
       </Border>
-      <VerticalStackLayout Grid.Column="1" VerticalOptions="End" Spacing="8">
-        <Label Text="{Binding Title}" FontSize="28" FontAttributes="Bold" LineBreakMode="TailTruncation" />
+      <VerticalStackLayout Grid.Column="1" VerticalOptions="End" Spacing="10">
+        <Label Text="Плейлист" Style="{StaticResource Caption}" />
+        <Label Text="{Binding Title}" FontSize="34" FontAttributes="Bold" LineBreakMode="TailTruncation" />
         <HorizontalStackLayout Spacing="8">
           <ActivityIndicator IsRunning="{Binding IsLoading}" IsVisible="{Binding IsLoading}"
                              Color="{StaticResource Primary}" HeightRequest="18" WidthRequest="18" />
           <Label Text="{Binding StatusText}" Style="{StaticResource Secondary}" VerticalOptions="Center" />
         </HorizontalStackLayout>
         <HorizontalStackLayout Spacing="8">
-          <Button Text="▶ Відтворити" Style="{StaticResource PrimaryButton}" Command="{Binding PlayAllCommand}" />
-          <Button Text="🔀 Перемішати" Style="{StaticResource SecondaryButton}" Command="{Binding ShufflePlayCommand}" />
+          <Button Text="Відтворити" ImageSource="icon_play.png" Style="{StaticResource PrimaryButton}" Command="{Binding PlayAllCommand}" />
+          <Button Text="Перемішати" ImageSource="icon_shuffle.png" Style="{StaticResource SecondaryButton}" Command="{Binding ShufflePlayCommand}" />
         </HorizontalStackLayout>
       </VerticalStackLayout>
     </Grid>

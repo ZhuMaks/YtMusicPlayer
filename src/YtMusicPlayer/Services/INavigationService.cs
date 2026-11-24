@@ -1,4 +1,4 @@
-using YtMusicPlayer.Core.Models;
+using YtMusicPlayer.ViewModels;
 
 namespace YtMusicPlayer.Services;
 
@@ -8,9 +8,9 @@ namespace YtMusicPlayer.Services;
 /// </summary>
 public interface INavigationService
 {
-    /// <summary>Opens the page with the tracks of <paramref name="playlist"/>.</summary>
-    Task OpenPlaylistAsync(PlaylistInfo playlist);
+    /// <summary>Opens the page with the tracks described by <paramref name="request"/>.</summary>
+    Task OpenPlaylistAsync(PlaylistRequest request);
 
-    /// <summary>Opens a playlist whose tracks are already known (generated mixes).</summary>
-    Task OpenPlaylistAsync(Playlist playlist);
+    /// <summary>Opens the "Up next" page, or closes it when it is already open.</summary>
+    Task ToggleQueueAsync();
 }

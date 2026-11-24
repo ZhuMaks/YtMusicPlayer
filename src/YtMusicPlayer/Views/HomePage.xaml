@@ -10,12 +10,13 @@
   <Grid x:Name="RootGrid" RowDefinitions="*,Auto">
 
     <ScrollView>
-      <VerticalStackLayout Padding="24,16" Spacing="12">
+      <VerticalStackLayout Padding="28,20,28,28" Spacing="10">
 
+        <!-- Header: time-of-day greeting + refresh. -->
         <Grid ColumnDefinitions="*,Auto">
-          <Label Text="Створено для вас" Style="{StaticResource SectionTitle}" FontSize="24" VerticalOptions="Center" />
-          <Button Grid.Column="1" Text="⟳ Оновити" Style="{StaticResource SecondaryButton}"
-                  Command="{Binding RefreshCommand}" />
+          <Label Text="{Binding Greeting}" Style="{StaticResource Headline}" VerticalOptions="Center" />
+          <Button Grid.Column="1" Text="Оновити" ImageSource="icon_refresh.png"
+                  Style="{StaticResource SecondaryButton}" Command="{Binding RefreshCommand}" />
         </Grid>
 
         <HorizontalStackLayout Spacing="8" IsVisible="{Binding HasStatus}">
@@ -24,25 +25,49 @@
           <Label Text="{Binding StatusText}" Style="{StaticResource Secondary}" VerticalOptions="Center" />
         </HorizontalStackLayout>
 
-        <!-- Shelf 1: Daily Mixes + Discover Mix. -->
-        <Label Text="Ваші мікси" Style="{StaticResource SectionTitle}" IsVisible="{Binding HasMixes}" Margin="0,8,0,0" />
-        <CollectionView HeightRequest="240"
-                        IsVisible="{Binding HasMixes}"
-                        ItemsSource="{Binding Mixes}"
-                        ItemTemplate="{StaticResource MixCardTemplate}"
-                        ItemsLayout="HorizontalList"
-                        SelectionMode="Single"
-                        SelectedItem="{Binding SelectedCard}" />
+        <!-- Shelf: Daily Mixes + Discover Mix. -->
+        <VerticalStackLayout Spacing="10" IsVisible="{Binding HasMixes}" Margin="0,14,0,0">
+          <Label Text="Ваші мікси" Style="{StaticResource SectionTitle}" />
+          <CollectionView HeightRequest="236" ItemsSource="{Binding Mixes}"
+                          ItemTemplate="{StaticResource MixCardTemplate}" ItemsLayout="HorizontalList"
+                          SelectionMode="Single" SelectedItem="{Binding SelectedCard}" />
+        </VerticalStackLayout>
 
-        <!-- Shelf 2: artist radios. -->
-        <Label Text="Радіо улюблених виконавців" Style="{StaticResource SectionTitle}" IsVisible="{Binding HasArtistRadios}" Margin="0,8,0,0" />
-        <CollectionView HeightRequest="240"
-                        IsVisible="{Binding HasArtistRadios}"
-                        ItemsSource="{Binding ArtistRadios}"
-                        ItemTemplate="{StaticResource MixCardTemplate}"
-                        ItemsLayout="HorizontalList"
-                        SelectionMode="Single"
-                        SelectedItem="{Binding SelectedCard}" />
+        <!-- Shelf: radios from the latest played tracks. -->
+        <VerticalStackLayout Spacing="10" IsVisible="{Binding HasBecauseYouListened}" Margin="0,14,0,0">
+          <Label Text="Тому що ви слухали" Style="{StaticResource SectionTitle}" />
+          <CollectionView HeightRequest="236" ItemsSource="{Binding BecauseYouListened}"
+                          ItemTemplate="{StaticResource MixCardTemplate}" ItemsLayout="HorizontalList"
+                          SelectionMode="Single" SelectedItem="{Binding SelectedCard}" />
+        </VerticalStackLayout>
+
+        <!-- Shelf: artist radios. -->
+        <VerticalStackLayout Spacing="10" IsVisible="{Binding HasArtistRadios}" Margin="0,14,0,0">
+          <Label Text="Радіо улюблених виконавців" Style="{StaticResource SectionTitle}" />
+          <CollectionView HeightRequest="236" ItemsSource="{Binding ArtistRadios}"
+                          ItemTemplate="{StaticResource MixCardTemplate}" ItemsLayout="HorizontalList"
+                          SelectionMode="Single" SelectedItem="{Binding SelectedCard}" />
+        </VerticalStackLayout>
+
+        <!-- Genre tiles: a wrapping grid (FlexLayout) filled from a list (BindableLayout). -->
+        <Label Text="Тренди за жанрами" Style="{StaticResource SectionTitle}" Margin="0,14,0,0" />
+        <FlexLayout Wrap="Wrap" JustifyContent="Start" BindableLayout.ItemsSource="{Binding Genres}">
+          <BindableLayout.ItemTemplate>
+            <DataTemplate x:DataType="vm:GenreTile">
+              <Border Style="{StaticResource Tile}" Background="{Binding Background}"
+                      WidthRequest="190" HeightRequest="100" Margin="0,0,14,14">
+                <Border.GestureRecognizers>
+                  <!-- The command lives on the page ViewModel, so the binding looks it up the tree. -->
+                  <TapGestureRecognizer
+                      Command="{Binding OpenGenreCommand, Source={RelativeSource AncestorType={x:Type vm:HomeViewModel}}, x:DataType=vm:HomeViewModel}"
+                      CommandParameter="{Binding .}" />
+                </Border.GestureRecognizers>
+                <Label Text="{Binding Name}" FontSize="20" FontAttributes="Bold" TextColor="White"
+                       VerticalOptions="End" Margin="14,0,14,12" />
+              </Border>
+            </DataTemplate>
+          </BindableLayout.ItemTemplate>
+        </FlexLayout>
       </VerticalStackLayout>
     </ScrollView>
 

@@ -1,33 +1,46 @@
+using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using YtMusicPlayer.Converters;
 using YtMusicPlayer.Core.Abstractions;
 using YtMusicPlayer.Core.Models;
 using YtMusicPlayer.Core.Playback;
+using YtMusicPlayer.Services;
 
 namespace YtMusicPlayer.ViewModels;
 
 /// <summary>
-/// State and commands of the player bar. One instance for the whole app (singleton),
-/// so every page shows the same player.
+/// State and commands of the player bar and the "Up next" page. One instance for the whole app
+/// (singleton), so every page shows the same player.
 /// </summary>
 public sealed partial class PlayerViewModel : ObservableObject, IDisposable
 {
-    // Key under which the volume is remembered between app launches.
+    // Keys under which settings are remembered between app launches.
     private const string VolumeKey = "player.volume";
+    private const string AutoplayKey = "player.autoplay";
+
+    // The "Up next" list shows this many tracks (a radio queue can grow long).
+    private const int MaxUpNextShown = 100;
 
     private readonly PlayerService _player;
+    private readonly AutoplayService _autoplay;
     private readonly ILibraryRepository _library;
+    private readonly INavigationService _navigation;
     private readonly IDispatcher _dispatcher;
     private readonly IDispatcherTimer _progressTimer;
 
     // While the user drags the progress slider, the timer must not move it.
     private bool _isSeeking;
 
-    public PlayerViewModel(PlayerService player, ILibraryRepository library)
+    // Volume before muting, restored by the next click on the speaker icon.
+    private double _volumeBeforeMute = 0.8;
+
+    public PlayerViewModel(PlayerService player, AutoplayService autoplay, ILibraryRepository library, INavigationService navigation)
     {
         _player = player;
+        _autoplay = autoplay;
         _library = library;
+        _navigation = navigation;
 
         // Created on the UI thread (first resolved by a page), so this is the UI dispatcher.
         _dispatcher = Dispatcher.GetForCurrentThread()
@@ -39,13 +52,16 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
         ErrorText = string.Empty;
 
         // Preferences = small key/value storage provided by MAUI on every platform.
-        // Setting Volume here also applies it to the player (see OnVolumeChanged).
+        // Setting the properties here also applies them (see the OnXChanged methods).
         Volume = Preferences.Default.Get(VolumeKey, 0.8);
+        IsAutoplayEnabled = Preferences.Default.Get(AutoplayKey, true);
 
         // Named handlers (not lambdas) so they can be unsubscribed in Dispose.
         _player.StateChanged += OnPlayerStateChanged;
         _player.Queue.CurrentChanged += OnQueueCurrentChanged;
+        _player.Queue.Changed += OnQueueChanged;
         _player.PlaybackFailed += OnPlaybackFailed;
+        _autoplay.RadioFailed += OnRadioFailed;
 
         // Polls the player position for the progress bar.
         _progressTimer = _dispatcher.CreateTimer();
@@ -57,13 +73,16 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
     /// <summary>Raised after the user likes or unlikes a track (the library page refreshes).</summary>
     public event EventHandler? LibraryChanged;
 
+    /// <summary>Tracks after the current one, for the "Up next" page.</summary>
+    public ObservableCollection<Track> UpNext { get; } = [];
+
     /// <summary>Track shown in the player bar.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasCurrentTrack))]
     public partial Track? CurrentTrack { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(PlayPauseGlyph))]
+    [NotifyPropertyChangedFor(nameof(PlayPauseIcon), nameof(PlayPauseIconLight))]
     public partial bool IsPlaying { get; set; }
 
     [ObservableProperty]
@@ -71,16 +90,20 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
     public partial bool IsShuffled { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(RepeatGlyph), nameof(RepeatOpacity))]
+    [NotifyPropertyChangedFor(nameof(RepeatIcon), nameof(RepeatOpacity))]
     public partial RepeatMode RepeatMode { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(LikeGlyph))]
+    [NotifyPropertyChangedFor(nameof(LikeIcon))]
     public partial bool IsLiked { get; set; }
+
+    /// <summary>Continue with similar tracks when the queue ends (as on YouTube).</summary>
+    [ObservableProperty]
+    public partial bool IsAutoplayEnabled { get; set; }
 
     /// <summary>Volume from 0.0 to 1.0, bound to the volume slider.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(VolumeGlyph))]
+    [NotifyPropertyChangedFor(nameof(VolumeIcon))]
     public partial double Volume { get; set; }
 
     [ObservableProperty]
@@ -100,33 +123,42 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
     [NotifyPropertyChangedFor(nameof(HasError))]
     public partial string ErrorText { get; set; }
 
+    /// <summary>"Up next" track the user tapped; plays it.</summary>
+    [ObservableProperty]
+    public partial Track? SelectedUpNext { get; set; }
+
     public bool HasCurrentTrack => CurrentTrack is not null;
 
     public bool HasError => ErrorText.Length > 0;
 
-    public string PlayPauseGlyph => IsPlaying ? "⏸" : "▶";
+    // Icons are file names of SVGs from Resources/Images (compiled to PNG by MauiImage).
+    public string PlayPauseIcon => IsPlaying ? "icon_pause_dark.png" : "icon_play_dark.png";
 
-    public string LikeGlyph => IsLiked ? "❤" : "♡";
+    public string PlayPauseIconLight => IsPlaying ? "icon_pause.png" : "icon_play.png";
 
-    public string RepeatGlyph => RepeatMode == RepeatMode.One ? "🔂" : "🔁";
+    public string LikeIcon => IsLiked ? "icon_heart.png" : "icon_heart_outline.png";
 
-    public string VolumeGlyph => Volume switch
-    {
-        0 => "🔇",
-        < 0.5 => "🔉",
-        _ => "🔊",
-    };
+    public string RepeatIcon => RepeatMode == RepeatMode.One ? "icon_repeat_one.png" : "icon_repeat.png";
+
+    public string VolumeIcon => Volume == 0 ? "icon_volume_off.png" : "icon_volume.png";
 
     // Inactive toggles are dimmed instead of using extra icons.
-    public double ShuffleOpacity => IsShuffled ? 1 : 0.4;
+    public double ShuffleOpacity => IsShuffled ? 1 : 0.45;
 
-    public double RepeatOpacity => RepeatMode == RepeatMode.Off ? 0.4 : 1;
+    public double RepeatOpacity => RepeatMode == RepeatMode.Off ? 0.45 : 1;
 
     /// <summary>Plays <paramref name="tracks"/> starting at <paramref name="startIndex"/>.</summary>
     public Task PlayAsync(IReadOnlyList<Track> tracks, int startIndex)
     {
         ErrorText = string.Empty;
         return _player.PlayAsync(tracks, startIndex);
+    }
+
+    /// <summary>Plays <paramref name="seed"/> and queues similar tracks after it.</summary>
+    public Task StartRadioAsync(Track seed)
+    {
+        ErrorText = string.Empty;
+        return _autoplay.StartRadioAsync(seed);
     }
 
     /// <summary>Turns shuffle on (used by "Shuffle play" buttons).</summary>
@@ -142,7 +174,9 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
         _progressTimer.Tick -= OnProgressTick;
         _player.StateChanged -= OnPlayerStateChanged;
         _player.Queue.CurrentChanged -= OnQueueCurrentChanged;
+        _player.Queue.Changed -= OnQueueChanged;
         _player.PlaybackFailed -= OnPlaybackFailed;
+        _autoplay.RadioFailed -= OnRadioFailed;
     }
 
     [RelayCommand]
@@ -172,6 +206,28 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
         };
         _player.Queue.RepeatMode = RepeatMode;
     }
+
+    [RelayCommand]
+    private void ToggleMute()
+    {
+        if (Volume > 0)
+        {
+            _volumeBeforeMute = Volume;
+            Volume = 0;
+        }
+        else
+        {
+            Volume = _volumeBeforeMute;
+        }
+    }
+
+    /// <summary>Replaces the queue with a radio built from the current track.</summary>
+    [RelayCommand]
+    private Task StartRadioFromCurrentAsync() =>
+        CurrentTrack is { } track ? StartRadioAsync(track) : Task.CompletedTask;
+
+    [RelayCommand]
+    private Task ToggleQueuePageAsync() => _navigation.ToggleQueueAsync();
 
     [RelayCommand]
     private async Task ToggleLikeAsync()
@@ -205,11 +261,32 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
         _isSeeking = false;
     }
 
-    // Generated partial method: runs whenever Volume changes.
+    // Generated partial methods: run whenever the property changes.
     partial void OnVolumeChanged(double value)
     {
         _player.Volume = value;
         Preferences.Default.Set(VolumeKey, value);
+    }
+
+    partial void OnIsAutoplayEnabledChanged(bool value)
+    {
+        _autoplay.IsEnabled = value;
+        Preferences.Default.Set(AutoplayKey, value);
+    }
+
+    partial void OnSelectedUpNextChanged(Track? value)
+    {
+        if (value is null)
+        {
+            return;
+        }
+
+        var index = UpNext.IndexOf(value);
+        SelectedUpNext = null;
+        if (index >= 0)
+        {
+            _ = _player.JumpToUpcomingAsync(index);
+        }
     }
 
     private void OnQueueCurrentChanged(object? sender, Track? track) => OnUi(() =>
@@ -217,6 +294,15 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
         CurrentTrack = track;
         ErrorText = string.Empty;
         _ = OnTrackStartedAsync(track);
+    });
+
+    private void OnQueueChanged(object? sender, EventArgs e) => OnUi(() =>
+    {
+        UpNext.Clear();
+        foreach (var track in _player.Queue.Upcoming.Take(MaxUpNextShown))
+        {
+            UpNext.Add(track);
+        }
     });
 
     // Records the play in the history and shows whether the new track is liked.
@@ -244,6 +330,9 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
 
     private void OnPlaybackFailed(object? sender, PlaybackErrorEventArgs e) =>
         OnUi(() => ErrorText = $"Не вдалося відтворити «{e.Track.Title}»: {e.Error.Message}");
+
+    private void OnRadioFailed(object? sender, Exception e) =>
+        OnUi(() => ErrorText = $"Не вдалося підібрати схожі треки: {e.Message}");
 
     private void OnProgressTick(object? sender, EventArgs e)
     {

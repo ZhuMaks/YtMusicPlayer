@@ -98,8 +98,8 @@ public sealed partial class SearchViewModel : ObservableObject, IDisposable
             return;
         }
 
-        // Play the tapped track; the rest of the results become the queue.
-        _ = _player.PlayAsync(Results.ToList(), Results.IndexOf(value));
+        // As in YouTube Music: the tapped song starts a radio of similar tracks ("Up next").
+        _ = _player.StartRadioAsync(value);
         SelectedTrack = null;
     }
 }

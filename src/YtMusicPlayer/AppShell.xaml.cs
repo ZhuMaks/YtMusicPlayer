@@ -10,5 +10,6 @@ public partial class AppShell : Shell
 
         // Pages that are not tabs are opened by route; Shell creates them through DI.
         Routing.RegisterRoute(PlaylistPage.Route, typeof(PlaylistPage));
+        Routing.RegisterRoute(QueuePage.Route, typeof(QueuePage));
     }
 }

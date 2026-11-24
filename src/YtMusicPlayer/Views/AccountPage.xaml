@@ -32,7 +32,7 @@
         <Label Text="{Binding UserEmail}" Style="{StaticResource Secondary}" LineBreakMode="TailTruncation" />
       </VerticalStackLayout>
       <HorizontalStackLayout Grid.Column="2" Spacing="8" VerticalOptions="Center">
-        <Button Text="⟳ Оновити" Style="{StaticResource SecondaryButton}" Command="{Binding RefreshCommand}" />
+        <Button Text="Оновити" ImageSource="icon_refresh.png" Style="{StaticResource SecondaryButton}" Command="{Binding RefreshCommand}" />
         <Button Text="Вийти" Style="{StaticResource SecondaryButton}" Command="{Binding SignOutCommand}" />
       </HorizontalStackLayout>
     </Grid>

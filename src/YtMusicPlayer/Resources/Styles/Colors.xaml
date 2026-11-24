@@ -6,4 +6,11 @@
   <Color x:Key="Primary">#FF3D57</Color>
   <Color x:Key="TextPrimary">#FFFFFF</Color>
   <Color x:Key="TextSecondary">#B3B3B3</Color>
+  <!-- Interaction layers: a light veil over a surface on hover / press. -->
+  <Color x:Key="SurfaceRaised">#282828</Color>
+  <Color x:Key="HoverVeil">#1FFFFFFF</Color>
+  <Color x:Key="PressedVeil">#33FFFFFF</Color>
+  <Color x:Key="PrimaryHover">#FF5A70</Color>
+  <Color x:Key="Divider">#2A2A2A</Color>
+
 </ResourceDictionary>

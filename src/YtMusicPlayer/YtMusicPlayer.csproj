@@ -34,6 +34,9 @@
   <ItemGroup>
     <MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#121212" />
     <MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#121212" BaseSize="128,128" />
+    <!-- SVG icons: converted to PNGs for every screen density at build time.
+         Referenced in XAML by the PNG name, e.g. icon_play.svg -> "icon_play.png". -->
+    <MauiImage Include="Resources\Images\*.svg" BaseSize="32,32" />
   </ItemGroup>
 
   <!-- Google OAuth client (git-ignored, each developer creates their own - see README).
