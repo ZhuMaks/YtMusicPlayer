@@ -24,15 +24,13 @@ internal sealed class FakeLibrary : ILibraryRepository
         return Task.CompletedTask;
     }
 
-    public Task<int> ImportHistoryAsync(IReadOnlyList<PlayRecord> plays, CancellationToken cancellationToken = default)
-    {
-        History.AddRange(plays.Select(p => (p.Track, p.PlayedAt)));
-        return Task.FromResult(plays.Count);
-    }
-
-    public Task ClearImportedHistoryAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
-
-    public Task<int> GetImportedPlayCountAsync(CancellationToken cancellationToken = default) => Task.FromResult(0);
+    public Task<IReadOnlyList<PlayRecord>> GetPlaysAsync(DateTimeOffset since, int max, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<PlayRecord>>(History
+            .Where(h => h.PlayedAt >= since)
+            .OrderByDescending(h => h.PlayedAt)
+            .Take(max)
+            .Select(h => new PlayRecord(h.Track, h.PlayedAt))
+            .ToList());
 
     public Task<IReadOnlyList<TrackPlayCount>> GetMostPlayedAsync(DateTimeOffset since, int count, CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<TrackPlayCount>>(History

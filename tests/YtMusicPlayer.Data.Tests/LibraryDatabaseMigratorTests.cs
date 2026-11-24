@@ -25,13 +25,13 @@ public sealed class LibraryDatabaseMigratorTests : IDisposable
         }
 
         Assert.Equal(LibraryDatabaseMigrator.CurrentVersion, Scalar("PRAGMA user_version;"));
-        Assert.Equal(0, await new SqliteLibraryRepository(_factory).GetImportedPlayCountAsync());
+        Assert.Empty(await new SqliteLibraryRepository(_factory).GetRecentlyPlayedAsync(10));
     }
 
     [Fact]
-    public async Task Version1Database_IsUpgraded_AndOldImportIsTagged()
+    public async Task Version1Database_IsUpgraded_AndOldImportIsRemoved()
     {
-        // The schema of the first app version (no Source column), with an untagged import.
+        // The schema of the first app version, with an (untagged) imported history in it.
         Execute("""
             CREATE TABLE Tracks (Id TEXT PRIMARY KEY, Title TEXT NOT NULL, Artist TEXT NOT NULL,
                                  Duration TEXT NOT NULL, ThumbnailUrl TEXT NULL, Album TEXT NULL);
@@ -51,10 +51,13 @@ public sealed class LibraryDatabaseMigratorTests : IDisposable
         }
 
         var repository = new SqliteLibraryRepository(_factory);
-        Assert.Equal(2, Scalar("PRAGMA user_version;"));
-        Assert.Equal(2, await repository.GetImportedPlayCountAsync());
-        Assert.Equal(["app"], (await repository.GetRecentlyPlayedAsync(10)).Select(t => t.Id));
-        Assert.Equal("https://i.ytimg.com/vi/app/mqdefault.jpg", (await repository.GetRecentlyPlayedAsync(10))[0].ThumbnailUrl);
+        Assert.Equal(3, Scalar("PRAGMA user_version;"));
+
+        // Only the play from the app is left; the imported tracks are gone completely.
+        var plays = await repository.GetMostPlayedAsync(DateTimeOffset.MinValue, 10);
+        Assert.Equal(["app"], plays.Select(p => p.Track.Id));
+        Assert.Equal(0, Scalar("SELECT COUNT(*) FROM Tracks WHERE Id IN ('imp', 'old');"));
+        Assert.Equal("https://i.ytimg.com/vi/app/mqdefault.jpg", plays[0].Track.ThumbnailUrl);
     }
 
     private void Execute(string sql)

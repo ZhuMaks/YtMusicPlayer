@@ -9,8 +9,5 @@ public sealed class HistoryEntryEntity
 
     public DateTime PlayedAtUtc { get; set; }
 
-    /// <summary>Played in the app or imported; imports can be replaced or removed as a whole.</summary>
-    public PlaySource Source { get; set; }
-
     public TrackEntity Track { get; set; } = null!;
 }

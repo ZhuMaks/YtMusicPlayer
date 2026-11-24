@@ -16,7 +16,7 @@ namespace YtMusicPlayer.Data;
 internal static class LibraryDatabaseMigrator
 {
     /// <summary>Version of the schema described by <see cref="LibraryDbContext"/>.</summary>
-    public const int CurrentVersion = 2;
+    public const int CurrentVersion = 3;
 
     public static void Migrate(LibraryDbContext db)
     {
@@ -37,6 +37,12 @@ internal static class LibraryDatabaseMigrator
                 UpgradeTo2(db);
                 SetVersion(connection, 2);
             }
+
+            if (version < 3)
+            {
+                UpgradeTo3(db);
+                SetVersion(connection, 3);
+            }
         }
         finally
         {
@@ -44,7 +50,7 @@ internal static class LibraryDatabaseMigrator
         }
     }
 
-    // v2: history entries remember their source, so an imported history can be replaced or removed.
+    // v2 (historical): history entries got a Source column to tell app plays from an imported history.
     private static void UpgradeTo2(LibraryDbContext db)
     {
         using var transaction = db.Database.BeginTransaction();
@@ -64,6 +70,24 @@ internal static class LibraryDatabaseMigrator
 
         // 16:9 covers without black bars (hqdefault is 4:3 with letterboxing).
         db.Database.ExecuteSqlRaw("UPDATE Tracks SET ThumbnailUrl = replace(ThumbnailUrl, '/hqdefault.jpg', '/mqdefault.jpg');");
+
+        transaction.Commit();
+    }
+
+    // v3: the history import was dropped from the app. Imported plays (and tracks known only from
+    // them) are deleted, so they no longer shape recommendations, and the Source column goes away.
+    private static void UpgradeTo3(LibraryDbContext db)
+    {
+        using var transaction = db.Database.BeginTransaction();
+
+        db.Database.ExecuteSqlRaw("DELETE FROM History WHERE Source = 1;");
+        db.Database.ExecuteSqlRaw("""
+            DELETE FROM Tracks
+            WHERE Id NOT IN (SELECT TrackId FROM History)
+              AND Id NOT IN (SELECT TrackId FROM LikedTracks);
+            """);
+        db.Database.ExecuteSqlRaw("DROP INDEX IF EXISTS IX_History_Source;");
+        db.Database.ExecuteSqlRaw("ALTER TABLE History DROP COLUMN Source;");
 
         transaction.Commit();
     }

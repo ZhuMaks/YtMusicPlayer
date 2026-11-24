@@ -88,64 +88,16 @@ public sealed class SqliteLibraryRepositoryTests : IDisposable
     }
 
     [Fact]
-    public async Task ImportHistory_SkipsDuplicates_AndKeepsExistingTrackDetails()
+    public async Task GetPlays_ReturnsSinglePlays_NewestFirst()
     {
-        var at = new DateTimeOffset(2025, 5, 1, 10, 0, 0, TimeSpan.Zero);
-        await _repository.AddToHistoryAsync(s_trackA, at); // already known, with a real duration
-        var importedA = s_trackA with { Duration = TimeSpan.Zero };
+        var start = new DateTimeOffset(2026, 11, 1, 8, 0, 0, TimeSpan.Zero);
+        await _repository.AddToHistoryAsync(s_trackA, start.AddDays(-1)); // before "since"
+        await _repository.AddToHistoryAsync(s_trackA, start.AddHours(1));
+        await _repository.AddToHistoryAsync(s_trackB, start.AddHours(2));
 
-        var added = await _repository.ImportHistoryAsync(
-        [
-            new PlayRecord(importedA, at),              // same play: skipped
-            new PlayRecord(importedA, at.AddDays(1)),   // new play of a known track
-            new PlayRecord(s_trackB, at.AddDays(2)),
-            new PlayRecord(s_trackB, at.AddDays(2)),    // duplicate inside the import
-        ]);
+        var plays = await _repository.GetPlaysAsync(start, 10);
 
-        Assert.Equal(2, added);
-        var plays = await _repository.GetMostPlayedAsync(DateTimeOffset.MinValue, 10);
-        Assert.Equal(TimeSpan.FromMinutes(3), plays.Single(p => p.Track.Id == "a").Track.Duration);
-        Assert.Equal(2, plays.Single(p => p.Track.Id == "a").PlayCount);
-        Assert.Equal(1, plays.Single(p => p.Track.Id == "b").PlayCount);
-    }
-
-    [Fact]
-    public async Task ImportHistory_ReplacesPreviousImport_KeepsAppPlays()
-    {
-        var at = new DateTimeOffset(2025, 5, 1, 10, 0, 0, TimeSpan.Zero);
-        await _repository.AddToHistoryAsync(s_trackA, at);
-        await _repository.ImportHistoryAsync([new PlayRecord(s_trackB, at.AddDays(1)), new PlayRecord(s_trackB, at.AddDays(2))]);
-
-        var added = await _repository.ImportHistoryAsync([new PlayRecord(s_trackB, at.AddDays(3))]);
-
-        Assert.Equal(1, added);
-        Assert.Equal(1, await _repository.GetImportedPlayCountAsync());
-        var plays = await _repository.GetMostPlayedAsync(DateTimeOffset.MinValue, 10);
-        Assert.Equal(1, plays.Single(p => p.Track.Id == "a").PlayCount);
-        Assert.Equal(1, plays.Single(p => p.Track.Id == "b").PlayCount);
-    }
-
-    [Fact]
-    public async Task ClearImportedHistory_RemovesImportOnly()
-    {
-        var at = new DateTimeOffset(2025, 5, 1, 10, 0, 0, TimeSpan.Zero);
-        await _repository.AddToHistoryAsync(s_trackA, at);
-        await _repository.ImportHistoryAsync([new PlayRecord(s_trackB, at.AddDays(1))]);
-
-        await _repository.ClearImportedHistoryAsync();
-
-        Assert.Equal(0, await _repository.GetImportedPlayCountAsync());
-        Assert.Equal(["a"], (await _repository.GetMostPlayedAsync(DateTimeOffset.MinValue, 10)).Select(p => p.Track.Id));
-    }
-
-    [Fact]
-    public async Task RecentlyPlayed_IgnoresImportedHistory()
-    {
-        var at = new DateTimeOffset(2025, 5, 1, 10, 0, 0, TimeSpan.Zero);
-        await _repository.AddToHistoryAsync(s_trackA, at);
-        await _repository.ImportHistoryAsync([new PlayRecord(s_trackB, at.AddDays(1))]);
-
-        Assert.Equal(["a"], (await _repository.GetRecentlyPlayedAsync(10)).Select(t => t.Id));
+        Assert.Equal([("b", start.AddHours(2)), ("a", start.AddHours(1))], plays.Select(p => (p.Track.Id, p.PlayedAt)));
     }
 
     [Fact]
