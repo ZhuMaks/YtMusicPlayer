@@ -25,6 +25,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private readonly IDispatcherTimer _progressTimer;
     private CancellationTokenSource? _searchCts;
 
+    // Key under which the volume is remembered between app launches.
+    private const string VolumeKey = "player.volume";
+
     // While the user drags the progress slider, the timer must not move it.
     private bool _isSeeking;
 
@@ -42,6 +45,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         PositionText = TimeFormatter.Format(TimeSpan.Zero);
         DurationText = TimeFormatter.Format(TimeSpan.Zero);
         DurationSeconds = 1;
+
+        // Preferences = small key/value storage provided by MAUI on every platform.
+        // Setting Volume here also applies it to the player (see OnVolumeChanged).
+        Volume = Preferences.Default.Get(VolumeKey, 0.8);
 
         // Named handlers (not lambdas) so they can be unsubscribed in Dispose.
         _player.StateChanged += OnPlayerStateChanged;
@@ -91,6 +98,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [NotifyPropertyChangedFor(nameof(RepeatGlyph), nameof(RepeatOpacity))]
     public partial RepeatMode RepeatMode { get; set; }
 
+    /// <summary>Volume from 0.0 to 1.0, bound to the volume slider.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(VolumeGlyph))]
+    public partial double Volume { get; set; }
+
     [ObservableProperty]
     public partial double PositionSeconds { get; set; }
 
@@ -106,6 +118,13 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public bool HasCurrentTrack => CurrentTrack is not null;
 
     public string PlayPauseGlyph => IsPlaying ? "⏸" : "▶";
+
+    public string VolumeGlyph => Volume switch
+    {
+        0 => "🔇",
+        < 0.5 => "🔉",
+        _ => "🔊",
+    };
 
     public string RepeatGlyph => RepeatMode == RepeatMode.One ? "🔂" : "🔁";
 
@@ -195,6 +214,13 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         await _player.SeekAsync(TimeSpan.FromSeconds(PositionSeconds));
         _isSeeking = false;
+    }
+
+    // Generated partial method: runs whenever Volume changes.
+    partial void OnVolumeChanged(double value)
+    {
+        _player.Volume = value;
+        Preferences.Default.Set(VolumeKey, value);
     }
 
     // Generated partial method: runs whenever SelectedTrack changes.

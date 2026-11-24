@@ -78,6 +78,9 @@
           <Button Text="⏭" Style="{StaticResource PlayerButton}" Command="{Binding NextCommand}" />
           <Button Text="{Binding RepeatGlyph}" Style="{StaticResource PlayerButton}" Opacity="{Binding RepeatOpacity}"
                   Command="{Binding CycleRepeatCommand}" />
+          <Label Text="{Binding VolumeGlyph}" FontSize="16" VerticalOptions="Center" Margin="12,0,0,0" />
+          <Slider Minimum="0" Maximum="1" Value="{Binding Volume}" WidthRequest="110" VerticalOptions="Center"
+                  MinimumTrackColor="{StaticResource Primary}" ThumbColor="{StaticResource Primary}" />
         </HorizontalStackLayout>
 
         <Grid Grid.Row="1" Grid.ColumnSpan="3" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
