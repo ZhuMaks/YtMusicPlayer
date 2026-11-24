@@ -39,6 +39,8 @@ public sealed class PlayerService : IDisposable
 
         _player.StateChanged += OnPlayerStateChanged;
         _player.PlaybackEnded += OnPlaybackEnded;
+        _player.NextRequested += OnNextRequested;
+        _player.PreviousRequested += OnPreviousRequested;
     }
 
     /// <summary>Raised when <see cref="State"/> changes.</summary>
@@ -134,6 +136,8 @@ public sealed class PlayerService : IDisposable
     {
         _player.StateChanged -= OnPlayerStateChanged;
         _player.PlaybackEnded -= OnPlaybackEnded;
+        _player.NextRequested -= OnNextRequested;
+        _player.PreviousRequested -= OnPreviousRequested;
         _loadCts?.Cancel();
         _loadCts?.Dispose();
     }
@@ -247,6 +251,11 @@ public sealed class PlayerService : IDisposable
 
         _ = PlayCurrentAsync();
     }
+
+    // System media controls behave exactly like the app's own buttons.
+    private void OnNextRequested(object? sender, EventArgs e) => _ = NextAsync();
+
+    private void OnPreviousRequested(object? sender, EventArgs e) => _ = PreviousAsync();
 
     private void OnPlayerStateChanged(object? sender, PlaybackState state)
     {

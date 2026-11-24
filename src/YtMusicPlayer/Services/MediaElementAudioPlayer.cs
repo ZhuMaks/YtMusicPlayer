@@ -34,6 +34,20 @@ public sealed class MediaElementAudioPlayer : IAudioPlayer
 
     public event EventHandler? PlaybackEnded;
 
+    // MediaElement 11 exposes no next/previous commands for its notification, so these are
+    // never raised. Empty accessors avoid the "event is never used" warning.
+    public event EventHandler? NextRequested
+    {
+        add { }
+        remove { }
+    }
+
+    public event EventHandler? PreviousRequested
+    {
+        add { }
+        remove { }
+    }
+
     /// <summary>The underlying control; a page must add it to its layout once.</summary>
     public MediaElement View { get; }
 

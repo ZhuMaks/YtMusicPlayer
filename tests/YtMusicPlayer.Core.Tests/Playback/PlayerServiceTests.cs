@@ -129,6 +129,18 @@ public sealed class PlayerServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task SystemMediaKeys_SwitchTracks()
+    {
+        await _service.PlayAsync(s_tracks);
+
+        _player.PressSystemNext();
+        Assert.Equal("b", _player.PlayedTracks.Last().Id);
+
+        _player.PressSystemPrevious();
+        Assert.Equal("a", _player.PlayedTracks.Last().Id);
+    }
+
+    [Fact]
     public async Task ResolverFailure_RaisesPlaybackFailed_AndDoesNotThrow()
     {
         _resolver.FailingIds.Add("a");

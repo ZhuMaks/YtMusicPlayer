@@ -10,6 +10,10 @@ internal sealed class FakeAudioPlayer : IAudioPlayer
 
     public event EventHandler? PlaybackEnded;
 
+    public event EventHandler? NextRequested;
+
+    public event EventHandler? PreviousRequested;
+
     public List<Track> PlayedTracks { get; } = [];
 
     public PlaybackState State { get; private set; } = PlaybackState.Stopped;
@@ -42,6 +46,12 @@ internal sealed class FakeAudioPlayer : IAudioPlayer
 
     /// <summary>Simulates the current track playing to its end.</summary>
     public void FinishTrack() => PlaybackEnded?.Invoke(this, EventArgs.Empty);
+
+    /// <summary>Simulates the "next" media key.</summary>
+    public void PressSystemNext() => NextRequested?.Invoke(this, EventArgs.Empty);
+
+    /// <summary>Simulates the "previous" media key.</summary>
+    public void PressSystemPrevious() => PreviousRequested?.Invoke(this, EventArgs.Empty);
 
     private void SetState(PlaybackState state)
     {

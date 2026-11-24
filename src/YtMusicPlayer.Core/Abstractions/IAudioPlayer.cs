@@ -14,6 +14,15 @@ public interface IAudioPlayer
     /// <summary>Raised when the current stream finishes playing.</summary>
     event EventHandler? PlaybackEnded;
 
+    /// <summary>
+    /// Raised when the operating system asks for the next track
+    /// (media keys, Windows media flyout, Android notification, headset buttons).
+    /// </summary>
+    event EventHandler? NextRequested;
+
+    /// <summary>Raised when the operating system asks for the previous track.</summary>
+    event EventHandler? PreviousRequested;
+
     /// <summary>Current playback state.</summary>
     PlaybackState State { get; }
 

@@ -25,11 +25,23 @@ public sealed class WindowsAudioPlayer : IAudioPlayer, IDisposable
         _player.PlaybackSession.PlaybackStateChanged += OnPlaybackStateChanged;
         _player.MediaEnded += OnMediaEnded;
         _player.MediaFailed += OnMediaFailed;
+
+        // MediaPlayer handles play/pause in System Media Transport Controls by itself.
+        // Next/previous need the queue, so they are forwarded to PlayerService via events.
+        var commands = _player.CommandManager;
+        commands.NextBehavior.EnablingRule = MediaCommandEnablingRule.Always;
+        commands.PreviousBehavior.EnablingRule = MediaCommandEnablingRule.Always;
+        commands.NextReceived += OnNextReceived;
+        commands.PreviousReceived += OnPreviousReceived;
     }
 
     public event EventHandler<PlaybackState>? StateChanged;
 
     public event EventHandler? PlaybackEnded;
+
+    public event EventHandler? NextRequested;
+
+    public event EventHandler? PreviousRequested;
 
     public PlaybackState State => _failed ? PlaybackState.Failed : _player.PlaybackSession.PlaybackState switch
     {
@@ -102,6 +114,8 @@ public sealed class WindowsAudioPlayer : IAudioPlayer, IDisposable
         _player.PlaybackSession.PlaybackStateChanged -= OnPlaybackStateChanged;
         _player.MediaEnded -= OnMediaEnded;
         _player.MediaFailed -= OnMediaFailed;
+        _player.CommandManager.NextReceived -= OnNextReceived;
+        _player.CommandManager.PreviousReceived -= OnPreviousReceived;
         _player.Dispose();
     }
 
@@ -111,6 +125,18 @@ public sealed class WindowsAudioPlayer : IAudioPlayer, IDisposable
 
     private void OnMediaEnded(MediaPlayer sender, object args) =>
         MainThread.BeginInvokeOnMainThread(() => PlaybackEnded?.Invoke(this, EventArgs.Empty));
+
+    private void OnNextReceived(MediaPlaybackCommandManager sender, MediaPlaybackCommandManagerNextReceivedEventArgs args)
+    {
+        args.Handled = true;
+        MainThread.BeginInvokeOnMainThread(() => NextRequested?.Invoke(this, EventArgs.Empty));
+    }
+
+    private void OnPreviousReceived(MediaPlaybackCommandManager sender, MediaPlaybackCommandManagerPreviousReceivedEventArgs args)
+    {
+        args.Handled = true;
+        MainThread.BeginInvokeOnMainThread(() => PreviousRequested?.Invoke(this, EventArgs.Empty));
+    }
 
     private void OnMediaFailed(MediaPlayer sender, MediaPlayerFailedEventArgs args) =>
         MainThread.BeginInvokeOnMainThread(() =>
