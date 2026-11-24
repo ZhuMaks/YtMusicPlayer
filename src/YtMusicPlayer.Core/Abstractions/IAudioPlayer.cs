@@ -3,7 +3,7 @@ using YtMusicPlayer.Core.Models;
 namespace YtMusicPlayer.Core.Abstractions;
 
 /// <summary>
-/// Low-level audio output. Each platform (Windows, Android) provides its own implementation,
+/// Low-level audio output. Each platform provides its own implementation,
 /// so the rest of the app never depends on a specific audio library.
 /// </summary>
 public interface IAudioPlayer
@@ -26,8 +26,11 @@ public interface IAudioPlayer
     /// <summary>Volume from 0.0 (mute) to 1.0 (max).</summary>
     double Volume { get; set; }
 
-    /// <summary>Starts playing <paramref name="stream"/> from the beginning.</summary>
-    Task PlayAsync(AudioStreamInfo stream, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// Starts playing <paramref name="stream"/> from the beginning.
+    /// <paramref name="track"/> provides metadata for system media controls (title, artist, cover).
+    /// </summary>
+    Task PlayAsync(Track track, AudioStreamInfo stream, CancellationToken cancellationToken = default);
 
     /// <summary>Pauses playback.</summary>
     void Pause();
@@ -39,5 +42,5 @@ public interface IAudioPlayer
     void Stop();
 
     /// <summary>Moves to <paramref name="position"/> in the current stream.</summary>
-    void Seek(TimeSpan position);
+    Task SeekAsync(TimeSpan position, CancellationToken cancellationToken = default);
 }

@@ -1,0 +1,117 @@
+using YtMusicPlayer.Core.Abstractions;
+using YtMusicPlayer.Core.Models;
+using YtMusicPlayer.Core.Playback;
+using YtMusicPlayer.Core.Tests.Fakes;
+
+namespace YtMusicPlayer.Core.Tests.Playback;
+
+// xUnit creates a new instance per test and disposes it afterwards.
+public sealed class PlayerServiceTests : IDisposable
+{
+    private static readonly Track[] s_tracks =
+    [
+        new("a", "Track A", "Artist", TimeSpan.FromMinutes(3)),
+        new("b", "Track B", "Artist", TimeSpan.FromMinutes(3)),
+        new("c", "Track C", "Artist", TimeSpan.FromMinutes(3)),
+    ];
+
+    private readonly FakeAudioPlayer _player = new();
+    private readonly FakeStreamResolver _resolver = new();
+    private readonly PlayerService _service;
+
+    public PlayerServiceTests()
+    {
+        _service = new PlayerService(new PlaybackQueue(new Random(1)), _resolver, _player);
+    }
+
+    public void Dispose() => _service.Dispose();
+
+    [Fact]
+    public async Task PlayAsync_PlaysStartTrack()
+    {
+        await _service.PlayAsync(s_tracks, startIndex: 1);
+
+        Assert.Equal("b", _player.PlayedTracks.Single().Id);
+        Assert.Equal(PlaybackState.Playing, _service.State);
+    }
+
+    [Fact]
+    public async Task TrackEnd_AutoPlaysNextTrack()
+    {
+        await _service.PlayAsync(s_tracks);
+
+        _player.FinishTrack();
+
+        Assert.Equal(["a", "b"], _player.PlayedTracks.Select(t => t.Id));
+    }
+
+    [Fact]
+    public async Task TrackEnd_OnLastTrack_WithRepeatOff_Stops()
+    {
+        await _service.PlayAsync(s_tracks, startIndex: 2);
+
+        _player.FinishTrack();
+
+        Assert.Single(_player.PlayedTracks);
+        Assert.Equal(PlaybackState.Stopped, _service.State);
+    }
+
+    [Fact]
+    public async Task TrackEnd_WithRepeatOne_ReplaysWithoutResolvingAgain()
+    {
+        await _service.PlayAsync(s_tracks);
+        _service.Queue.RepeatMode = RepeatMode.One;
+
+        _player.FinishTrack();
+
+        Assert.Equal(["a", "a"], _player.PlayedTracks.Select(t => t.Id));
+        Assert.Equal(1, _resolver.CallCount);
+    }
+
+    [Fact]
+    public async Task TogglePlayPause_PausesAndResumes()
+    {
+        await _service.PlayAsync(s_tracks);
+
+        await _service.TogglePlayPauseAsync();
+        Assert.Equal(PlaybackState.Paused, _service.State);
+
+        await _service.TogglePlayPauseAsync();
+        Assert.Equal(PlaybackState.Playing, _service.State);
+    }
+
+    [Fact]
+    public async Task PreviousAsync_AfterThreeSeconds_RestartsCurrentTrack()
+    {
+        await _service.PlayAsync(s_tracks, startIndex: 1);
+        _player.Position = TimeSpan.FromSeconds(30);
+
+        await _service.PreviousAsync();
+
+        Assert.Equal(TimeSpan.Zero, _player.Position);
+        Assert.Equal("b", _service.Queue.Current?.Id);
+    }
+
+    [Fact]
+    public async Task PreviousAsync_AtTrackStart_GoesToPreviousTrack()
+    {
+        await _service.PlayAsync(s_tracks, startIndex: 1);
+
+        await _service.PreviousAsync();
+
+        Assert.Equal("a", _player.PlayedTracks.Last().Id);
+    }
+
+    [Fact]
+    public async Task ResolverFailure_RaisesPlaybackFailed_AndDoesNotThrow()
+    {
+        _resolver.FailingIds.Add("a");
+        PlaybackErrorEventArgs? error = null;
+        _service.PlaybackFailed += (_, e) => error = e;
+
+        await _service.PlayAsync(s_tracks);
+
+        Assert.Equal("a", error?.Track.Id);
+        Assert.Empty(_player.PlayedTracks);
+    }
+}
