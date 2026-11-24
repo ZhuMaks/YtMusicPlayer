@@ -1,17 +1,15 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using CommunityToolkit.Mvvm.Messaging;
 using YtMusicPlayer.Core.Abstractions;
 using YtMusicPlayer.Core.Models;
 using YtMusicPlayer.Core.Recommendations;
-using YtMusicPlayer.Messages;
 using YtMusicPlayer.Services;
 
 namespace YtMusicPlayer.ViewModels;
 
 /// <summary>ViewModel for the home page: personal mixes, "because you listened", artist radios, genre charts.</summary>
-public sealed partial class HomeViewModel : ObservableObject, IRecipient<LibraryUpdatedMessage>
+public sealed partial class HomeViewModel : ObservableObject
 {
     // The feed is rebuilt at most this often when the page re-appears (manual refresh always works).
     private static readonly TimeSpan s_autoRefreshInterval = TimeSpan.FromHours(3);
@@ -41,8 +39,6 @@ public sealed partial class HomeViewModel : ObservableObject, IRecipient<Library
         StatusText = string.Empty;
         Greeting = CreateGreeting();
 
-        // Listen for "the library changed a lot" (history import) from anywhere in the app.
-        WeakReferenceMessenger.Default.Register(this);
     }
 
     /// <summary>"Listen again": recently played tracks in a compact 4-row grid.</summary>
@@ -154,13 +150,6 @@ public sealed partial class HomeViewModel : ObservableObject, IRecipient<Library
         }
     }
 
-    /// <summary>History was imported: rebuild the feed next time it is shown (or now).</summary>
-    public void Receive(LibraryUpdatedMessage message)
-    {
-        _builtAt = null;
-        RefreshCommand.Execute(null);
-    }
-
     // As in YouTube Music: a quick pick starts a radio of that song.
     partial void OnSelectedQuickPickChanged(Track? value)
     {
@@ -202,7 +191,8 @@ public sealed partial class HomeViewModel : ObservableObject, IRecipient<Library
         }
 
         SelectedCard = null;
-        _ = _navigation.OpenPlaylistAsync(PlaylistRequest.FromPlaylist(value.Playlist));
+        // The card title is the localized one ("Ваш топ"), the playlist keeps the Core name.
+        _ = _navigation.OpenPlaylistAsync(PlaylistRequest.FromPlaylist(value.Playlist) with { Title = value.Title });
     }
 
     // The chart is fetched only now, when the user actually opens the genre.

@@ -12,6 +12,12 @@ public sealed record MixCard(Playlist Playlist, string Subtitle)
     {
         "mix:top" => "Ваш топ",
         "mix:forgotten" => "Давно не слухали",
+        "mix:onrepeat" => "На повторі",
+        "mix:liked" => "Улюблене та схоже",
+        "mix:daypart:Morning" => "Ранковий мікс",
+        "mix:daypart:Afternoon" => "Денний мікс",
+        "mix:daypart:Evening" => "Вечірній мікс",
+        "mix:daypart:Night" => "Нічний мікс",
         _ => Playlist.Title,
     };
 

@@ -201,6 +201,56 @@ public class RecommendationEngineTests
         Assert.Equal(["fresh1", "fresh2"], Assert.Single(shelf).Tracks.Select(t => t.Id).Order());
     }
 
+    [Fact]
+    public async Task OnRepeat_HasTracksPlayedTwiceInTwoWeeks()
+    {
+        for (var i = 0; i < 5; i++)
+        {
+            _library.Play(T($"rep{i}", $"Artist {i}"), 2, s_now.AddDays(-3));
+        }
+
+        _library.Play(T("once", "Other"), 1, s_now.AddDays(-3));
+        _library.Play(T("old", "Other"), 5, s_now.AddDays(-20));
+
+        var mixes = Section(await CreateEngine().BuildHomeFeedAsync(), FeedSectionKind.Mixes);
+
+        var onRepeat = Assert.Single(mixes, m => m.Id == "mix:onrepeat");
+        Assert.Equal(5, onRepeat.Tracks.Count);
+        Assert.All(onRepeat.Tracks, t => Assert.StartsWith("rep", t.Id, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task LikedMix_MixesLikesWithSimilarTracks()
+    {
+        foreach (var id in new[] { "l1", "l2", "l3" })
+        {
+            _library.Liked.Add(T(id, $"Artist {id}"));
+            _radio.Stations[id] = [T($"sim-{id}", "X")];
+        }
+
+        var mixes = Section(await CreateEngine().BuildHomeFeedAsync(), FeedSectionKind.Mixes);
+
+        var liked = Assert.Single(mixes, m => m.Id == "mix:liked");
+        Assert.Equal(["l1", "l2", "l3", "sim-l1", "sim-l2", "sim-l3"], liked.Tracks.Select(t => t.Id).Order());
+    }
+
+    [Fact]
+    public async Task DaypartMix_UsesPlaysFromTheSameTimeOfDay()
+    {
+        // s_now is 12:00 UTC -> afternoon.
+        var afternoon = T("noon", "Artist A");
+        var night = T("night", "Artist B");
+        _library.Play(afternoon, 5, new DateTimeOffset(2026, 11, 20, 14, 0, 0, TimeSpan.Zero));
+        _library.Play(night, 9, new DateTimeOffset(2026, 11, 20, 2, 0, 0, TimeSpan.Zero));
+
+        var mixes = Section(await CreateEngine().BuildHomeFeedAsync(), FeedSectionKind.Mixes);
+
+        var daypart = Assert.Single(mixes, m => m.Id.StartsWith("mix:daypart:", StringComparison.Ordinal));
+        Assert.Equal("mix:daypart:Afternoon", daypart.Id);
+        Assert.Contains(daypart.Tracks, t => t.Id == "noon");
+        Assert.DoesNotContain(daypart.Tracks, t => t.Id == "night");
+    }
+
     private async Task<List<string>> DailyMixOrderAsync() =>
         Section(await CreateEngine().BuildHomeFeedAsync(), FeedSectionKind.Mixes)[0].Tracks.Select(t => t.Id).ToList();
 

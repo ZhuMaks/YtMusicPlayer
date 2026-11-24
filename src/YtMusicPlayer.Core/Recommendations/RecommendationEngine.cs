@@ -11,8 +11,8 @@ namespace YtMusicPlayer.Core.Recommendations;
 /// How it works:
 /// <list type="number">
 /// <item>Every known track gets a score: plays in the last 30 days count fully, plays in the
-/// last year a quarter, older ones (e.g. an imported 10-year YouTube history) a twentieth;
-/// likes add a bonus. Fresh taste wins, old favourites still matter.</item>
+/// last year a quarter, older ones a twentieth; likes add a bonus. Fresh taste wins,
+/// old favourites still matter.</item>
 /// <item>Scores are summed per artist; the top artists become "taste clusters".</item>
 /// <item>Daily Mix N = the user's own tracks of artist N + radio from their best tracks,
 /// shuffled with a seed that changes once a day (stable during the day, new tomorrow).</item>
@@ -20,8 +20,10 @@ namespace YtMusicPlayer.Core.Recommendations;
 /// <item>"Because you listened to X" = radio from the latest played tracks (one per artist).</item>
 /// <item>New for you = never-played tracks from radios of the second-best tracks of top artists.</item>
 /// <item>Artist radio = radio from each top artist's best track.</item>
-/// <item>Your top tracks = most played of all time; Forgotten favourites = often played
-/// before, but not in the last 30 days.</item>
+/// <item>Your top tracks = most played; Forgotten favourites = often played before, but not in
+/// the last 30 days; On repeat = most played in the last two weeks.</item>
+/// <item>Liked mix = likes + radio from a few of them; time-of-day mix = what the user usually
+/// plays at this part of the day (morning, afternoon, evening, night) + similar tracks.</item>
 /// </list>
 /// </remarks>
 public sealed class RecommendationEngine
@@ -36,11 +38,15 @@ public sealed class RecommendationEngine
     private const double YearPlayWeight = 0.25;
     private const double AncientPlayWeight = 0.05;
     private const int NewForYouLength = 24;
+    private const int MinLikesForLikedMix = 3;
+    private const int MinPlaysForDaypartMix = 5;
     private const int MinTracksForTopMix = 5;
     private const int MinPlaysForFavourite = 3;
 
     private static readonly TimeSpan s_tasteWindow = TimeSpan.FromDays(30);
     private static readonly TimeSpan s_yearWindow = TimeSpan.FromDays(365);
+    private static readonly TimeSpan s_onRepeatWindow = TimeSpan.FromDays(14);
+    private static readonly TimeSpan s_daypartWindow = TimeSpan.FromDays(60);
 
     private readonly ILibraryRepository _library;
     private readonly IRadioService _radio;
@@ -107,6 +113,23 @@ public sealed class RecommendationEngine
         }
 
         mixes.AddRange(BuildHistoryMixes(recent, lastYear, everPlayed));
+
+        var onRepeat = await _library.GetMostPlayedAsync(now - s_onRepeatWindow, MixLength, cancellationToken).ConfigureAwait(false);
+        if (BuildOnRepeat(onRepeat) is { } onRepeatMix)
+        {
+            mixes.Add(onRepeatMix);
+        }
+
+        if (await BuildLikedMixAsync(liked, radios, day).ConfigureAwait(false) is { } likedMix)
+        {
+            mixes.Add(likedMix);
+        }
+
+        var daypartPlays = await _library.GetPlaysAsync(now - s_daypartWindow, 3000, cancellationToken).ConfigureAwait(false);
+        if (await BuildDaypartMixAsync(daypartPlays, now, radios, day).ConfigureAwait(false) is { } daypartMix)
+        {
+            mixes.Add(daypartMix);
+        }
 
         var newForYou = await BuildNewForYouAsync(artists.Select(a => a.Tracks).ToList(), everPlayed, liked, radios, day).ConfigureAwait(false);
 
@@ -227,6 +250,63 @@ public sealed class RecommendationEngine
             ? null
             : new Playlist("mix:discover", "Discover Mix", DailyShuffle(fresh, day, salt: 100), PlaylistSource.Generated, fresh[0].ThumbnailUrl);
     }
+
+    private static Playlist? BuildOnRepeat(IReadOnlyList<TrackPlayCount> lastTwoWeeks)
+    {
+        var tracks = lastTwoWeeks.Where(p => p.PlayCount >= 2).Select(p => p.Track).ToList();
+        return tracks.Count < MinTracksForTopMix
+            ? null
+            : new Playlist("mix:onrepeat", "On Repeat", tracks, PlaylistSource.Generated, tracks[0].ThumbnailUrl);
+    }
+
+    private static async Task<Playlist?> BuildLikedMixAsync(IReadOnlyList<Track> liked, RadioCache radios, int day)
+    {
+        if (liked.Count < MinLikesForLikedMix)
+        {
+            return null;
+        }
+
+        // Different likes seed the radio every day, so the mix changes daily.
+        var seeds = DailyShuffle([.. liked], day, salt: 300).Take(3).ToList();
+        var similar = Interleave(await radios.GetManyAsync(seeds).ConfigureAwait(false));
+
+        // Half familiar likes, half similar tracks.
+        var pool = Distinct(liked.Take(MixLength / 2).Concat(similar)).Take(MixLength).ToList();
+        return new Playlist("mix:liked", "Liked Mix", DailyShuffle(pool, day, salt: 301), PlaylistSource.Generated, seeds[0].ThumbnailUrl);
+    }
+
+    private async Task<Playlist?> BuildDaypartMixAsync(IReadOnlyList<PlayRecord> plays, DateTimeOffset now, RadioCache radios, int day)
+    {
+        var daypart = DaypartOf(TimeZoneInfo.ConvertTime(now, _time.LocalTimeZone).Hour);
+        var inDaypart = plays
+            .Where(p => DaypartOf(TimeZoneInfo.ConvertTime(p.PlayedAt, _time.LocalTimeZone).Hour) == daypart)
+            .ToList();
+
+        if (inDaypart.Count < MinPlaysForDaypartMix)
+        {
+            return null;
+        }
+
+        // The tracks most played at this time of day, then radio from the top two.
+        var favourites = inDaypart
+            .GroupBy(p => p.Track.Id, StringComparer.Ordinal)
+            .OrderByDescending(g => g.Count())
+            .Select(g => g.First().Track)
+            .ToList();
+        var similar = Interleave(await radios.GetManyAsync(favourites.Take(2)).ConfigureAwait(false));
+
+        var pool = Distinct(favourites.Take(MixLength / 2).Concat(similar)).Take(MixLength).ToList();
+        return new Playlist($"mix:daypart:{daypart}", $"{daypart} Mix", DailyShuffle(pool, day, salt: 400), PlaylistSource.Generated, favourites[0].ThumbnailUrl);
+    }
+
+    // 5-11 morning, 12-17 afternoon, 18-22 evening, 23-4 night.
+    private static string DaypartOf(int hour) => hour switch
+    {
+        >= 5 and < 12 => "Morning",
+        >= 12 and < 18 => "Afternoon",
+        >= 18 and < 23 => "Evening",
+        _ => "Night",
+    };
 
     private static async Task<Playlist?> BuildNewForYouAsync(
         IReadOnlyList<List<Track>> artistTracks,
