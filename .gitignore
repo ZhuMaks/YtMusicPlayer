@@ -27,6 +27,8 @@ coverage*.xml
 
 # Local secrets (OAuth client id/secret, API keys) - never commit
 appsettings.local.json
+*.local.json
+client_secret*.json
 **/secrets.json
 *.env
 

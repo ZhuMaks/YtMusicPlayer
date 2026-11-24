@@ -1,12 +1,18 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using YoutubeExplode;
 using YtMusicPlayer.Core.Abstractions;
+using YtMusicPlayer.YouTube.Api;
+using YtMusicPlayer.YouTube.Auth;
 
 namespace YtMusicPlayer.YouTube;
 
 /// <summary>Registers the YouTube implementations of Core interfaces.</summary>
 public static class ServiceCollectionExtensions
 {
+    // Key of the HttpClient used for Google APIs (keyed services, .NET 8+).
+    private const string GoogleHttpClientKey = "google";
+
     /// <summary>
     /// Adds YouTube search and stream resolving. The app calls this one method and never
     /// references YoutubeExplode directly, so the library can be replaced in one place.
@@ -16,6 +22,41 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<YoutubeClient>();
         services.AddSingleton<ITrackSearchService, YoutubeExplodeSearchService>();
         services.AddSingleton<IAudioStreamResolver, YoutubeExplodeStreamResolver>();
+        return services;
+    }
+
+    /// <summary>
+    /// Adds Google sign-in (<see cref="IAuthService"/>) and YouTube playlists (<see cref="IPlaylistProvider"/>).
+    /// The app must also register <see cref="ITokenStore"/> and <see cref="IExternalBrowser"/>.
+    /// </summary>
+    /// <param name="services">DI container.</param>
+    /// <param name="secrets">OAuth client, or null if not configured (sign-in is then unavailable).</param>
+    public static IServiceCollection AddGoogleAccountServices(this IServiceCollection services, GoogleClientSecrets? secrets)
+    {
+        services.TryAddSingleton(TimeProvider.System);
+
+        // One long-lived HttpClient. PooledConnectionLifetime makes it pick up DNS changes,
+        // the usual problem of HttpClient instances that live for the whole app lifetime.
+        services.AddKeyedSingleton(GoogleHttpClientKey, (_, _) => new HttpClient(
+            new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(15) })
+        {
+            Timeout = TimeSpan.FromSeconds(30),
+        });
+
+        services.AddSingleton<IAuthService>(sp =>
+        {
+            var time = sp.GetRequiredService<TimeProvider>();
+            var client = secrets is null
+                ? null
+                : new GoogleOAuthClient(sp.GetRequiredKeyedService<HttpClient>(GoogleHttpClientKey), secrets, time);
+
+            return new GoogleAuthService(client, sp.GetRequiredService<ITokenStore>(), sp.GetRequiredService<IExternalBrowser>(), time);
+        });
+
+        services.AddSingleton<IPlaylistProvider>(sp => new YouTubePlaylistProvider(
+            sp.GetRequiredKeyedService<HttpClient>(GoogleHttpClientKey),
+            sp.GetRequiredService<IAuthService>()));
+
         return services;
     }
 }
