@@ -20,7 +20,13 @@ public static class ServiceCollectionExtensions
     public static IServiceCollection AddYouTubeServices(this IServiceCollection services)
     {
         services.TryAddSingleton(TimeProvider.System);
-        services.AddSingleton<YoutubeClient>();
+
+        // Managed SocketsHttpHandler instead of the platform default: on Android the default is the
+        // Java-based AndroidMessageHandler, where even disposing a response does network I/O - and
+        // YoutubeExplode disposes responses on the calling (UI) thread, which Android forbids
+        // (NetworkOnMainThreadException). PooledConnectionLifetime picks up DNS changes.
+        services.AddSingleton(_ => new YoutubeClient(new HttpClient(
+            new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(15) })));
         services.AddSingleton<ITrackSearchService, YoutubeExplodeSearchService>();
         services.AddSingleton<IAudioStreamResolver, YoutubeExplodeStreamResolver>();
         services.AddSingleton<IRadioService, YoutubeExplodeRadioService>();
