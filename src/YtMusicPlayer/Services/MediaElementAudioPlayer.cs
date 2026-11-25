@@ -16,6 +16,10 @@ namespace YtMusicPlayer.Services;
 /// </remarks>
 public sealed class MediaElementAudioPlayer : IAudioPlayer
 {
+#if ANDROID
+    private bool _queueCommandsInstalled;
+#endif
+
     public MediaElementAudioPlayer()
     {
         View = new MediaElement
@@ -29,14 +33,25 @@ public sealed class MediaElementAudioPlayer : IAudioPlayer
         View.StateChanged += OnStateChanged;
         View.MediaEnded += OnMediaEnded;
         View.MediaFailed += OnMediaFailed;
+
+#if ANDROID
+        // A new handler (e.g. the window was recreated) comes with a new media session.
+        View.HandlerChanged += (_, _) => _queueCommandsInstalled = false;
+#endif
     }
 
     public event EventHandler<PlaybackState>? StateChanged;
 
     public event EventHandler? PlaybackEnded;
 
-    // MediaElement 11 exposes no next/previous commands for its notification, so these are
-    // never raised. Empty accessors avoid the "event is never used" warning.
+#if ANDROID
+    // Raised by the buttons of the system media controls (see QueueCommandsPlayer).
+    public event EventHandler? NextRequested;
+
+    public event EventHandler? PreviousRequested;
+#else
+    // Only the Android build wires the system media controls to these; empty accessors avoid the
+    // "event is never used" warning elsewhere.
     public event EventHandler? NextRequested
     {
         add { }
@@ -48,6 +63,7 @@ public sealed class MediaElementAudioPlayer : IAudioPlayer
         add { }
         remove { }
     }
+#endif
 
     /// <summary>The underlying control; a page must add it to its layout once.</summary>
     public MediaElement View { get; }
@@ -81,6 +97,14 @@ public sealed class MediaElementAudioPlayer : IAudioPlayer
             View.MetadataArtworkUrl = track.ThumbnailUrl ?? string.Empty;
             View.Source = MediaSource.FromUri(stream.Url);
             View.Play();
+
+#if ANDROID
+            // The session exists once the view is on screen; installed on the first track, kept after.
+            _queueCommandsInstalled = _queueCommandsInstalled || MediaSessionQueueCommands.TryInstall(
+                View,
+                () => NextRequested?.Invoke(this, EventArgs.Empty),
+                () => PreviousRequested?.Invoke(this, EventArgs.Empty));
+#endif
         });
     }
 
