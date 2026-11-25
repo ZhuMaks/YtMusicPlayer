@@ -1,0 +1,63 @@
+using System.IO.Compression;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace YtMusicPlayer.Core.Sync;
+
+/// <summary>Turns a <see cref="LibrarySnapshot"/> into the cloud file (gzip-compressed JSON) and back.</summary>
+/// <remarks>
+/// JSON with repeated property names compresses very well: gzip makes the file several times smaller,
+/// which matters on a phone with mobile data.
+/// </remarks>
+public static class LibrarySnapshotSerializer
+{
+    public static string ToJson(LibrarySnapshot snapshot) =>
+        JsonSerializer.Serialize(snapshot, SyncJsonContext.Default.LibrarySnapshot);
+
+    /// <exception cref="JsonException">The text is not a valid snapshot.</exception>
+    /// <exception cref="LibrarySyncException">The snapshot comes from a newer app version.</exception>
+    public static LibrarySnapshot FromJson(string json)
+    {
+        var snapshot = JsonSerializer.Deserialize(json, SyncJsonContext.Default.LibrarySnapshot)
+            ?? throw new JsonException("The library file is empty.");
+
+        if (snapshot.FormatVersion > LibrarySnapshot.CurrentFormatVersion)
+        {
+            throw new LibrarySyncException(
+                LibrarySyncError.UnsupportedFormat,
+                $"The library was synced by a newer version of the app (format {snapshot.FormatVersion}).");
+        }
+
+        return snapshot;
+    }
+
+    public static byte[] Compress(string json)
+    {
+        using var output = new MemoryStream();
+
+        // The gzip stream must be closed (written to the end) before the bytes are read.
+        using (var gzip = new GZipStream(output, CompressionLevel.Optimal, leaveOpen: true))
+        {
+            gzip.Write(Encoding.UTF8.GetBytes(json));
+        }
+
+        return output.ToArray();
+    }
+
+    /// <exception cref="InvalidDataException">The data is not gzip.</exception>
+    public static string Decompress(byte[] data)
+    {
+        using var input = new MemoryStream(data);
+        using var gzip = new GZipStream(input, CompressionMode.Decompress);
+        using var reader = new StreamReader(gzip, Encoding.UTF8);
+        return reader.ReadToEnd();
+    }
+}
+
+/// <summary>Source-generated JSON code for the snapshot (no reflection, safe for trimmed Android builds).</summary>
+[JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, UseStringEnumConverter = true)]
+[JsonSerializable(typeof(LibrarySnapshot))]
+internal sealed partial class SyncJsonContext : JsonSerializerContext
+{
+}
