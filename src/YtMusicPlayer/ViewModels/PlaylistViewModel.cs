@@ -1,20 +1,31 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using YtMusicPlayer.Core.Abstractions;
 using YtMusicPlayer.Core.Models;
+using YtMusicPlayer.Services;
 using YtMusicPlayer.Views;
 
 namespace YtMusicPlayer.ViewModels;
 
-/// <summary>ViewModel for one playlist / mix / chart: loads its tracks and plays them.</summary>
-public sealed partial class PlaylistViewModel : ObservableObject, IQueryAttributable
+/// <summary>
+/// ViewModel for one list of tracks: an own playlist (editable: reorder, remove, rename, delete)
+/// or a mix / chart / YouTube playlist (read-only: hide tracks for now, save as own playlist).
+/// </summary>
+public sealed partial class PlaylistViewModel : ObservableObject, IQueryAttributable, ITrackListHost
 {
     private readonly PlayerViewModel _player;
+    private readonly IPlaylistRepository _playlists;
+    private readonly IDialogService _dialogs;
+    private readonly INavigationService _navigation;
     private PlaylistRequest? _request;
 
-    public PlaylistViewModel(PlayerViewModel player)
+    public PlaylistViewModel(PlayerViewModel player, IPlaylistRepository playlists, IDialogService dialogs, INavigationService navigation)
     {
         _player = player;
+        _playlists = playlists;
+        _dialogs = dialogs;
+        _navigation = navigation;
         Title = string.Empty;
         StatusText = string.Empty;
     }
@@ -36,6 +47,18 @@ public sealed partial class PlaylistViewModel : ObservableObject, IQueryAttribut
     [ObservableProperty]
     public partial Track? SelectedTrack { get; set; }
 
+    /// <summary>True for the user's own playlists: tracks can be reordered and removed.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsReadOnlyList), nameof(KindText), nameof(RemoveActionText))]
+    public partial bool IsOwnPlaylist { get; set; }
+
+    public bool IsReadOnlyList => !IsOwnPlaylist;
+
+    public string KindText => IsOwnPlaylist ? "Мій плейлист · перетягуйте треки, щоб змінити порядок" : "Плейлист";
+
+    // ITrackListHost: what "remove" means in this list.
+    public string? RemoveActionText => IsOwnPlaylist ? "Видалити з плейлиста" : "Приховати з цього списку";
+
     /// <summary>Called by Shell with the navigation parameters (see ShellNavigationService).</summary>
     public void ApplyQueryAttributes(IDictionary<string, object> query)
     {
@@ -46,8 +69,29 @@ public sealed partial class PlaylistViewModel : ObservableObject, IQueryAttribut
             _request = request;
             Title = request.Title;
             ThumbnailUrl = request.ThumbnailUrl;
+            IsOwnPlaylist = request.OwnPlaylistId is not null;
             LoadCommand.Execute(null);
         }
+    }
+
+    public async Task RemoveAsync(Track track)
+    {
+        ArgumentNullException.ThrowIfNull(track);
+
+        if (_request?.OwnPlaylistId is { } playlistId)
+        {
+            await _playlists.RemoveTrackAsync(playlistId, track.Id);
+            _player.ShowInfo($"«{track.Title}» видалено з плейлиста");
+        }
+        else
+        {
+            // "Not now, not here": gone from this list and from the queue, nothing is stored.
+            _player.RemoveFromQueue(track.Id);
+            _player.ShowInfo($"«{track.Title}» приховано");
+        }
+
+        Tracks.Remove(track);
+        UpdateStatus();
     }
 
     [RelayCommand]
@@ -76,7 +120,7 @@ public sealed partial class PlaylistViewModel : ObservableObject, IQueryAttribut
                 ThumbnailUrl = tracks[0].ThumbnailUrl;
             }
 
-            StatusText = tracks.Count == 0 ? "У плейлисті немає доступних треків." : $"Треків: {tracks.Count}";
+            UpdateStatus();
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -103,6 +147,66 @@ public sealed partial class PlaylistViewModel : ObservableObject, IQueryAttribut
         return _player.PlayAsync(Tracks.ToList(), Random.Shared.Next(Tracks.Count));
     }
 
+    /// <summary>Saves a mix / chart / YouTube list as an own playlist, exactly as it is now.</summary>
+    [RelayCommand]
+    private async Task SaveAsPlaylistAsync()
+    {
+        if (Tracks.Count == 0)
+        {
+            return;
+        }
+
+        var name = await _dialogs.PromptAsync("Зберегти як плейлист", "Назва плейлиста", Title);
+        if (name is null)
+        {
+            return;
+        }
+
+        await _playlists.CreateAsync(name, Tracks.ToList());
+        _player.ShowInfo($"Плейлист «{name}» збережено в Бібліотеці");
+    }
+
+    [RelayCommand]
+    private async Task RenameAsync()
+    {
+        if (_request?.OwnPlaylistId is not { } playlistId)
+        {
+            return;
+        }
+
+        var name = await _dialogs.PromptAsync("Перейменувати плейлист", "Нова назва", Title);
+        if (name is null)
+        {
+            return;
+        }
+
+        await _playlists.RenameAsync(playlistId, name);
+        Title = name;
+    }
+
+    [RelayCommand]
+    private async Task DeleteAsync()
+    {
+        if (_request?.OwnPlaylistId is not { } playlistId
+            || !await _dialogs.ConfirmAsync("Видалити плейлист?", $"«{Title}» буде видалено. Треки лишаться в бібліотеці.", "Видалити"))
+        {
+            return;
+        }
+
+        await _playlists.DeleteAsync(playlistId);
+        await _navigation.GoBackAsync();
+    }
+
+    /// <summary>Stores the order after the user dragged a track (called by the page).</summary>
+    [RelayCommand]
+    private async Task SaveOrderAsync()
+    {
+        if (_request?.OwnPlaylistId is { } playlistId)
+        {
+            await _playlists.ReorderAsync(playlistId, Tracks.Select(t => t.Id).ToList());
+        }
+    }
+
     partial void OnSelectedTrackChanged(Track? value)
     {
         if (value is null)
@@ -113,4 +217,7 @@ public sealed partial class PlaylistViewModel : ObservableObject, IQueryAttribut
         _ = _player.PlayAsync(Tracks.ToList(), Tracks.IndexOf(value));
         SelectedTrack = null;
     }
+
+    private void UpdateStatus() =>
+        StatusText = Tracks.Count == 0 ? "У плейлисті немає треків." : $"Треків: {Tracks.Count}";
 }

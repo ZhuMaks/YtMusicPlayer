@@ -9,14 +9,14 @@
 
   <Grid RowDefinitions="Auto,*,Auto">
 
-    <!-- Header: cover, title, play buttons. -->
+    <!-- Header: cover, title, actions. -->
     <Grid Padding="28,20" ColumnDefinitions="180,*" ColumnSpacing="24">
       <Border WidthRequest="180" HeightRequest="180" StrokeThickness="0" StrokeShape="RoundRectangle 8"
               BackgroundColor="{StaticResource Surface}">
         <Image Source="{Binding ThumbnailUrl}" Aspect="AspectFill" />
       </Border>
       <VerticalStackLayout Grid.Column="1" VerticalOptions="End" Spacing="10">
-        <Label Text="Плейлист" Style="{StaticResource Caption}" />
+        <Label Text="{Binding KindText}" Style="{StaticResource Caption}" />
         <Label Text="{Binding Title}" FontSize="34" FontAttributes="Bold" LineBreakMode="TailTruncation" />
         <HorizontalStackLayout Spacing="8">
           <ActivityIndicator IsRunning="{Binding IsLoading}" IsVisible="{Binding IsLoading}"
@@ -26,16 +26,31 @@
         <HorizontalStackLayout Spacing="8">
           <Button Text="Відтворити" ImageSource="icon_play.png" Style="{StaticResource PrimaryButton}" Command="{Binding PlayAllCommand}" />
           <Button Text="Перемішати" ImageSource="icon_shuffle.png" Style="{StaticResource SecondaryButton}" Command="{Binding ShufflePlayCommand}" />
+
+          <!-- Mixes, charts, YouTube lists: keep a copy as an own playlist. -->
+          <Button Text="Зберегти" ImageSource="icon_add.png" Style="{StaticResource SecondaryButton}"
+                  IsVisible="{Binding IsReadOnlyList}" Command="{Binding SaveAsPlaylistCommand}"
+                  ToolTipProperties.Text="Зберегти як мій плейлист у поточному порядку" />
+
+          <!-- Own playlists: manage. -->
+          <Button Text="Перейменувати" Style="{StaticResource SecondaryButton}"
+                  IsVisible="{Binding IsOwnPlaylist}" Command="{Binding RenameCommand}" />
+          <Button Text="Видалити" Style="{StaticResource SecondaryButton}"
+                  IsVisible="{Binding IsOwnPlaylist}" Command="{Binding DeleteCommand}" />
         </HorizontalStackLayout>
       </VerticalStackLayout>
     </Grid>
 
-    <CollectionView Grid.Row="1"
+    <!-- CanReorderItems: drag and drop to change the order (own playlists only). -->
+    <CollectionView x:Name="TrackList"
+                    Grid.Row="1"
                     Margin="16,0"
                     ItemsSource="{Binding Tracks}"
                     ItemTemplate="{StaticResource TrackRowTemplate}"
                     SelectionMode="Single"
-                    SelectedItem="{Binding SelectedTrack}" />
+                    SelectedItem="{Binding SelectedTrack}"
+                    CanReorderItems="{Binding IsOwnPlaylist}"
+                    ReorderCompleted="OnReorderCompleted" />
 
     <controls:PlayerBarView x:Name="PlayerBar" Grid.Row="2" />
   </Grid>

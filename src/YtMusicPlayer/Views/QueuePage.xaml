@@ -16,7 +16,7 @@
         <Label Text="Зараз грає" Style="{StaticResource Caption}" />
         <Border StrokeThickness="0" StrokeShape="RoundRectangle 12" BackgroundColor="{StaticResource Surface}"
                 WidthRequest="320" HeightRequest="320" HorizontalOptions="Start">
-          <Image Source="{Binding CurrentCover}" Aspect="AspectFill" />
+          <Image Source="{Binding CurrentTrack.ThumbnailUrl, Converter={StaticResource UrlToImage}}" Aspect="AspectFill" />
         </Border>
         <Label Text="{Binding CurrentTrack.Title}" FontSize="24" FontAttributes="Bold" LineBreakMode="TailTruncation" />
         <Label Text="{Binding CurrentTrack.Artist}" Style="{StaticResource Secondary}" FontSize="16" />

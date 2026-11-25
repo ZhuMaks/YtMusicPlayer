@@ -10,10 +10,12 @@ namespace YtMusicPlayer.ViewModels;
 /// <param name="Title">Heading of the page.</param>
 /// <param name="ThumbnailUrl">Cover; if null, the first track's cover is used.</param>
 /// <param name="LoadTracks">Returns the tracks (already known or loaded from the network).</param>
+/// <param name="OwnPlaylistId">Id of an own playlist (editable), or null for mixes, charts and YouTube lists.</param>
 public sealed record PlaylistRequest(
     string Title,
     string? ThumbnailUrl,
-    Func<CancellationToken, Task<IReadOnlyList<Track>>> LoadTracks)
+    Func<CancellationToken, Task<IReadOnlyList<Track>>> LoadTracks,
+    string? OwnPlaylistId = null)
 {
     /// <summary>For lists whose tracks are already in memory (generated mixes).</summary>
     public static PlaylistRequest FromPlaylist(Playlist playlist)

@@ -14,6 +14,8 @@ public sealed class ShellNavigationService : INavigationService
             [PlaylistPage.PlaylistParameter] = request,
         });
 
+    public Task GoBackAsync() => Shell.Current.GoToAsync("..");
+
     public Task ToggleQueueAsync() =>
         Shell.Current.CurrentPage is QueuePage
             ? Shell.Current.GoToAsync("..")

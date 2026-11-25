@@ -7,12 +7,32 @@
              x:DataType="vm:LibraryViewModel"
              Title="Бібліотека">
 
-  <Grid RowDefinitions="Auto,Auto,Auto,Auto,*,Auto" Padding="0">
+  <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,*,Auto">
 
-    <Label Text="Нещодавно прослухані" Style="{StaticResource SectionTitle}" Margin="24,16,24,8" />
+    <!-- My playlists: own and saved mixes. -->
+    <Grid ColumnDefinitions="*,Auto" Margin="24,16,24,8">
+      <Label Text="Мої плейлисти" Style="{StaticResource SectionTitle}" VerticalOptions="Center" />
+      <Button Grid.Column="1" Text="Новий плейлист" ImageSource="icon_add.png"
+              Style="{StaticResource SecondaryButton}" Command="{Binding CreatePlaylistCommand}" />
+    </Grid>
+    <CollectionView Grid.Row="1"
+                    Margin="24,0"
+                    HeightRequest="200"
+                    ItemsSource="{Binding MyPlaylists}"
+                    ItemTemplate="{StaticResource PlaylistCardTemplate}"
+                    ItemsLayout="HorizontalList"
+                    SelectionMode="Single"
+                    SelectedItem="{Binding SelectedPlaylist}">
+      <CollectionView.EmptyView>
+        <Label Text="Створіть плейлист або збережіть мікс, що сподобався (кнопка «Зберегти» на сторінці міксу)."
+               Style="{StaticResource Secondary}" VerticalOptions="Center" />
+      </CollectionView.EmptyView>
+    </CollectionView>
+
+    <Label Grid.Row="2" Text="Нещодавно прослухані" Style="{StaticResource SectionTitle}" Margin="24,8,24,8" />
 
     <!-- Horizontal shelf of cover cards, as in Spotify / YouTube Music. -->
-    <CollectionView Grid.Row="1"
+    <CollectionView Grid.Row="3"
                     Margin="24,0"
                     HeightRequest="215"
                     ItemsSource="{Binding RecentlyPlayed}"
@@ -21,18 +41,18 @@
                     SelectionMode="Single"
                     SelectedItem="{Binding SelectedRecentTrack}" />
 
-    <Label Grid.Row="2" Text="Вподобані" Style="{StaticResource SectionTitle}" Margin="24,8,24,0" />
+    <Label Grid.Row="4" Text="Вподобані" Style="{StaticResource SectionTitle}" Margin="24,8,24,0" />
 
-    <Label Grid.Row="3" Text="{Binding StatusText}" IsVisible="{Binding HasStatus}"
+    <Label Grid.Row="5" Text="{Binding StatusText}" IsVisible="{Binding HasStatus}"
            Style="{StaticResource Secondary}" Margin="24,8" />
 
-    <CollectionView Grid.Row="4"
+    <CollectionView Grid.Row="6"
                     Margin="16,0"
                     ItemsSource="{Binding LikedTracks}"
                     ItemTemplate="{StaticResource TrackRowTemplate}"
                     SelectionMode="Single"
                     SelectedItem="{Binding SelectedLikedTrack}" />
 
-    <controls:PlayerBarView x:Name="PlayerBar" Grid.Row="5" />
+    <controls:PlayerBarView x:Name="PlayerBar" Grid.Row="7" />
   </Grid>
 </ContentPage>

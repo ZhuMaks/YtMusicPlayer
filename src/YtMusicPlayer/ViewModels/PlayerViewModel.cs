@@ -13,7 +13,7 @@ namespace YtMusicPlayer.ViewModels;
 /// State and commands of the player bar and the "Up next" page. One instance for the whole app
 /// (singleton), so every page shows the same player.
 /// </summary>
-public sealed partial class PlayerViewModel : ObservableObject, IDisposable
+public sealed partial class PlayerViewModel : ObservableObject, ITrackListHost, IDisposable
 {
     // Keys under which settings are remembered between app launches.
     private const string VolumeKey = "player.volume";
@@ -28,6 +28,7 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
     private readonly INavigationService _navigation;
     private readonly IDispatcher _dispatcher;
     private readonly IDispatcherTimer _progressTimer;
+    private readonly IDispatcherTimer _infoTimer;
 
     // While the user drags the progress slider, the timer must not move it.
     private bool _isSeeking;
@@ -68,6 +69,13 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
         _progressTimer.Interval = TimeSpan.FromMilliseconds(500);
         _progressTimer.Tick += OnProgressTick;
         _progressTimer.Start();
+
+        // Hides the short confirmation message ("Added to ...") after a few seconds.
+        _infoTimer = _dispatcher.CreateTimer();
+        _infoTimer.Interval = TimeSpan.FromSeconds(3);
+        _infoTimer.IsRepeating = false;
+        _infoTimer.Tick += (_, _) => InfoText = string.Empty;
+        InfoText = string.Empty;
     }
 
     /// <summary>Raised after the user likes or unlikes a track (the library page refreshes).</summary>
@@ -81,12 +89,6 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
     [NotifyPropertyChangedFor(nameof(HasCurrentTrack))]
     public partial Track? CurrentTrack { get; set; }
 
-    /// <summary>
-    /// Cover of the current track. A new ImageSource object is created for every track: re-using
-    /// one Image and only changing its URL sometimes leaves the old picture on screen on Windows.
-    /// </summary>
-    [ObservableProperty]
-    public partial ImageSource? CurrentCover { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(PlayPauseIcon), nameof(PlayPauseIconLight))]
@@ -138,6 +140,16 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
 
     public bool HasError => ErrorText.Length > 0;
 
+    /// <summary>Short confirmation shown in the player bar for a few seconds.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasInfo))]
+    public partial string InfoText { get; set; }
+
+    public bool HasInfo => InfoText.Length > 0;
+
+    // ITrackListHost: on the "Up next" page the "..." menu takes a track out of the queue.
+    public string? RemoveActionText => "Прибрати з черги";
+
     // Icons are file names of SVGs from Resources/Images (compiled to PNG by MauiImage).
     public string PlayPauseIcon => IsPlaying ? "icon_pause_dark.png" : "icon_play_dark.png";
 
@@ -168,6 +180,38 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
         return _autoplay.StartRadioAsync(seed);
     }
 
+    /// <summary>Shows a short confirmation in the player bar.</summary>
+    public void ShowInfo(string message)
+    {
+        InfoText = message;
+        _infoTimer.Stop();
+        _infoTimer.Start();
+    }
+
+    /// <summary>Plays the track right after the current one.</summary>
+    public void PlayNext(Track track)
+    {
+        _player.Queue.PlayNext(track);
+        ShowInfo($"«{track.Title}» зіграє наступним");
+    }
+
+    /// <summary>Adds the track to the end of the queue.</summary>
+    public void AddToQueue(Track track)
+    {
+        _player.Queue.EnqueueRange(new[] { track });
+        ShowInfo($"«{track.Title}» додано в чергу");
+    }
+
+    /// <summary>Takes the track out of the upcoming queue (it can still appear in other lists).</summary>
+    public void RemoveFromQueue(string trackId) => _player.Queue.RemoveUpcoming(trackId);
+
+    public Task RemoveAsync(Track track)
+    {
+        ArgumentNullException.ThrowIfNull(track);
+        RemoveFromQueue(track.Id);
+        return Task.CompletedTask;
+    }
+
     /// <summary>Turns shuffle on (used by "Shuffle play" buttons).</summary>
     public void EnableShuffle()
     {
@@ -179,6 +223,7 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
     {
         _progressTimer.Stop();
         _progressTimer.Tick -= OnProgressTick;
+        _infoTimer.Stop();
         _player.StateChanged -= OnPlayerStateChanged;
         _player.Queue.CurrentChanged -= OnQueueCurrentChanged;
         _player.Queue.Changed -= OnQueueChanged;
@@ -299,9 +344,6 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
     private void OnQueueCurrentChanged(object? sender, Track? track) => OnUi(() =>
     {
         CurrentTrack = track;
-        CurrentCover = Uri.TryCreate(track?.ThumbnailUrl, UriKind.Absolute, out var cover)
-            ? ImageSource.FromUri(cover)
-            : null;
         ErrorText = string.Empty;
         _ = OnTrackStartedAsync(track);
     });

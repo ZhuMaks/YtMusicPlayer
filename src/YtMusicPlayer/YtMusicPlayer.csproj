@@ -26,6 +26,10 @@
          so the warning is noise. -->
     <NoWarn>$(NoWarn);WMC1006</NoWarn>
 
+    <!-- Compile bindings that use an explicit Source (e.g. the app-wide "Player" in Templates.xaml)
+         at build time too: faster at run time, and binding mistakes become build errors (XC0025). -->
+    <MauiEnableXamlCBindingWithSourceCompilation>true</MauiEnableXamlCBindingWithSourceCompilation>
+
     <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">26.0</SupportedOSPlatformVersion>
     <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</SupportedOSPlatformVersion>
     <TargetPlatformMinVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</TargetPlatformMinVersion>

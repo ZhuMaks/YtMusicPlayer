@@ -13,4 +13,7 @@ public interface INavigationService
 
     /// <summary>Opens the "Up next" page, or closes it when it is already open.</summary>
     Task ToggleQueueAsync();
+
+    /// <summary>Goes back to the previous page.</summary>
+    Task GoBackAsync();
 }

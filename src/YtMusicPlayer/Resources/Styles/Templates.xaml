@@ -3,25 +3,54 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
                     xmlns:models="clr-namespace:YtMusicPlayer.Core.Models;assembly=YtMusicPlayer.Core"
                     xmlns:converters="clr-namespace:YtMusicPlayer.Converters"
-                    xmlns:vm="clr-namespace:YtMusicPlayer.ViewModels">
+                    xmlns:vm="clr-namespace:YtMusicPlayer.ViewModels"
+                    xmlns:services="clr-namespace:YtMusicPlayer.Services">
 
   <converters:TimeSpanToTextConverter x:Key="TimeText" />
   <converters:IsNotNullConverter x:Key="IsNotNull" />
+  <converters:IsCurrentTrackConverter x:Key="IsCurrentTrack" />
+  <converters:UrlToImageSourceConverter x:Key="UrlToImage" />
 
-  <!-- One row of a track list. Shared by search results, liked tracks and (later) playlists. -->
+  <!--
+    One row of a track list (search, playlists, liked, up next).
+    "Player" and "TrackMenu" are app-wide objects put into Application.Resources by App:
+    the row compares its track with the playing one (accent title + equalizer icon) and the
+    "..." button opens the track menu. Every list page therefore gets both for free.
+  -->
   <DataTemplate x:Key="TrackRowTemplate" x:DataType="models:Track">
-    <Grid ColumnDefinitions="56,*,Auto" ColumnSpacing="12" Padding="8">
-      <Border WidthRequest="56" HeightRequest="56" StrokeThickness="0" StrokeShape="RoundRectangle 6">
+    <Grid ColumnDefinitions="56,*,Auto,Auto" ColumnSpacing="12" Padding="8">
+      <Border WidthRequest="56" HeightRequest="56" StrokeThickness="0" StrokeShape="RoundRectangle 6"
+              BackgroundColor="{StaticResource Surface}">
         <Image Source="{Binding ThumbnailUrl}" Aspect="AspectFill" />
       </Border>
       <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
-        <Label Text="{Binding Title}" FontAttributes="Bold" LineBreakMode="TailTruncation" />
+        <Label Text="{Binding Title}" FontAttributes="Bold" LineBreakMode="TailTruncation">
+          <Label.TextColor>
+            <MultiBinding Converter="{StaticResource IsCurrentTrack}" ConverterParameter="color">
+              <Binding Path="Id" />
+              <Binding Path="CurrentTrack.Id" Source="{StaticResource Player}" x:DataType="vm:PlayerViewModel" />
+            </MultiBinding>
+          </Label.TextColor>
+        </Label>
         <Label Text="{Binding Artist}" Style="{StaticResource Secondary}" LineBreakMode="TailTruncation" />
       </VerticalStackLayout>
-      <Label Grid.Column="2"
-             Text="{Binding Duration, Converter={StaticResource TimeText}}"
-             Style="{StaticResource Secondary}"
-             VerticalOptions="Center" />
+      <Grid Grid.Column="2" VerticalOptions="Center" MinimumWidthRequest="44">
+        <Label Text="{Binding Duration, Converter={StaticResource TimeText}}" Style="{StaticResource Secondary}"
+               HorizontalOptions="End" VerticalOptions="Center" />
+        <!-- Equalizer icon covers the duration of the playing track. -->
+        <Image Source="icon_equalizer.png" WidthRequest="20" HeightRequest="20" HorizontalOptions="End"
+               BackgroundColor="{StaticResource Background}">
+          <Image.IsVisible>
+            <MultiBinding Converter="{StaticResource IsCurrentTrack}">
+              <Binding Path="Id" />
+              <Binding Path="CurrentTrack.Id" Source="{StaticResource Player}" x:DataType="vm:PlayerViewModel" />
+            </MultiBinding>
+          </Image.IsVisible>
+        </Image>
+      </Grid>
+      <ImageButton Grid.Column="3" Source="icon_more.png" Style="{StaticResource IconButton}"
+                   Command="{Binding ShowCommand, Source={StaticResource TrackMenu}, x:DataType=services:TrackMenu}"
+                   CommandParameter="{Binding .}" ToolTipProperties.Text="Більше" />
     </Grid>
   </DataTemplate>
 
@@ -33,7 +62,14 @@
         <Image Source="{Binding ThumbnailUrl}" Aspect="AspectFill" />
       </Border>
       <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
-        <Label Text="{Binding Title}" FontAttributes="Bold" LineBreakMode="TailTruncation" />
+        <Label Text="{Binding Title}" FontAttributes="Bold" LineBreakMode="TailTruncation">
+          <Label.TextColor>
+            <MultiBinding Converter="{StaticResource IsCurrentTrack}" ConverterParameter="color">
+              <Binding Path="Id" />
+              <Binding Path="CurrentTrack.Id" Source="{StaticResource Player}" x:DataType="vm:PlayerViewModel" />
+            </MultiBinding>
+          </Label.TextColor>
+        </Label>
         <Label Text="{Binding Artist}" Style="{StaticResource Secondary}" FontSize="12" LineBreakMode="TailTruncation" />
       </VerticalStackLayout>
     </Grid>
@@ -72,6 +108,22 @@
       </Border>
       <Label Text="{Binding Subtitle}" Style="{StaticResource Secondary}" FontSize="12"
              WidthRequest="170" HorizontalOptions="Start" MaxLines="2" LineBreakMode="WordWrap" />
+    </VerticalStackLayout>
+  </DataTemplate>
+
+  <!-- An own playlist as a cover card (library shelf). -->
+  <DataTemplate x:Key="PlaylistCardTemplate" x:DataType="models:PlaylistInfo">
+    <VerticalStackLayout WidthRequest="150" Spacing="6" Padding="0,0,12,0">
+      <Border WidthRequest="140" HeightRequest="140" StrokeThickness="0" StrokeShape="RoundRectangle 8"
+              BackgroundColor="{StaticResource SurfaceRaised}">
+        <Grid>
+          <Label Text="♫" FontSize="40" HorizontalOptions="Center" VerticalOptions="Center"
+                 TextColor="{StaticResource TextSecondary}" />
+          <Image Source="{Binding ThumbnailUrl}" Aspect="AspectFill" />
+        </Grid>
+      </Border>
+      <Label Text="{Binding Title}" FontAttributes="Bold" LineBreakMode="TailTruncation" WidthRequest="140" HorizontalOptions="Start" />
+      <Label Text="{Binding TrackCount, StringFormat='Треків: {0}'}" Style="{StaticResource Secondary}" FontSize="12" />
     </VerticalStackLayout>
   </DataTemplate>
 
