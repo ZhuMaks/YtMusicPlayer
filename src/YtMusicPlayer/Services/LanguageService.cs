@@ -14,8 +14,11 @@ public sealed class LanguageService : ILanguageService
 {
     private const string LanguageKey = "app.language";
 
-    // Captured before the app changes it, so "same as the system" can be restored.
-    private static readonly CultureInfo s_systemCulture = CultureInfo.CurrentUICulture;
+    // The system language, captured at startup before the app changes the culture, so "same as the
+    // system" can be restored. Set explicitly in ApplySavedLanguage, not by a field initializer:
+    // .NET may run a static initializer lazily, on first use of the field - by then the culture
+    // would already be the saved one.
+    private static CultureInfo s_systemCulture = CultureInfo.InvariantCulture;
 
     // Built on every read: "System default" itself is translated.
     public IReadOnlyList<LanguageOption> Languages => new LanguageOption[]
@@ -30,7 +33,11 @@ public sealed class LanguageService : ILanguageService
     public string CurrentCode => Preferences.Default.Get(LanguageKey, string.Empty);
 
     /// <summary>Applies the remembered language. Called at startup, before any UI is created.</summary>
-    public static void ApplySavedLanguage() => Apply(Preferences.Default.Get(LanguageKey, string.Empty));
+    public static void ApplySavedLanguage()
+    {
+        s_systemCulture = CultureInfo.CurrentUICulture;
+        Apply(Preferences.Default.Get(LanguageKey, string.Empty));
+    }
 
     public async Task SetLanguageAsync(string code)
     {
