@@ -16,7 +16,7 @@ namespace YtMusicPlayer.Data;
 internal static class LibraryDatabaseMigrator
 {
     /// <summary>Version of the schema described by <see cref="LibraryDbContext"/>.</summary>
-    public const int CurrentVersion = 3;
+    public const int CurrentVersion = 4;
 
     public static void Migrate(LibraryDbContext db)
     {
@@ -42,6 +42,12 @@ internal static class LibraryDatabaseMigrator
             {
                 UpgradeTo3(db);
                 SetVersion(connection, 3);
+            }
+
+            if (version < 4)
+            {
+                UpgradeTo4(db);
+                SetVersion(connection, 4);
             }
         }
         finally
@@ -88,6 +94,34 @@ internal static class LibraryDatabaseMigrator
             """);
         db.Database.ExecuteSqlRaw("DROP INDEX IF EXISTS IX_History_Source;");
         db.Database.ExecuteSqlRaw("ALTER TABLE History DROP COLUMN Source;");
+
+        transaction.Commit();
+    }
+
+    // v4: own playlists. The SQL matches what EF would create from the model
+    // (same table, column, key and index names), so old and new databases are identical.
+    private static void UpgradeTo4(LibraryDbContext db)
+    {
+        using var transaction = db.Database.BeginTransaction();
+
+        db.Database.ExecuteSqlRaw("""
+            CREATE TABLE IF NOT EXISTS "Playlists" (
+                "Id" TEXT NOT NULL CONSTRAINT "PK_Playlists" PRIMARY KEY,
+                "Name" TEXT NOT NULL,
+                "CreatedAtUtc" TEXT NOT NULL,
+                "UpdatedAtUtc" TEXT NOT NULL);
+            """);
+        db.Database.ExecuteSqlRaw("""
+            CREATE TABLE IF NOT EXISTS "PlaylistTracks" (
+                "Id" INTEGER NOT NULL CONSTRAINT "PK_PlaylistTracks" PRIMARY KEY AUTOINCREMENT,
+                "PlaylistId" TEXT NOT NULL,
+                "TrackId" TEXT NOT NULL,
+                "Position" INTEGER NOT NULL,
+                CONSTRAINT "FK_PlaylistTracks_Playlists_PlaylistId" FOREIGN KEY ("PlaylistId") REFERENCES "Playlists" ("Id") ON DELETE CASCADE,
+                CONSTRAINT "FK_PlaylistTracks_Tracks_TrackId" FOREIGN KEY ("TrackId") REFERENCES "Tracks" ("Id") ON DELETE CASCADE);
+            """);
+        db.Database.ExecuteSqlRaw("""CREATE INDEX IF NOT EXISTS "IX_PlaylistTracks_PlaylistId_Position" ON "PlaylistTracks" ("PlaylistId", "Position");""");
+        db.Database.ExecuteSqlRaw("""CREATE INDEX IF NOT EXISTS "IX_PlaylistTracks_TrackId" ON "PlaylistTracks" ("TrackId");""");
 
         transaction.Commit();
     }

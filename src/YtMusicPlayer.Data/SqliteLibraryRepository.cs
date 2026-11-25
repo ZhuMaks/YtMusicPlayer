@@ -135,16 +135,6 @@ public sealed class SqliteLibraryRepository(IDbContextFactory<LibraryDbContext> 
             .ToList();
     }
 
-    private static async Task UpsertTrackAsync(LibraryDbContext db, Track track, CancellationToken cancellationToken)
-    {
-        var entity = await db.Tracks.FindAsync([track.Id], cancellationToken);
-        if (entity is null)
-        {
-            db.Tracks.Add(TrackEntity.FromModel(track));
-        }
-        else
-        {
-            entity.UpdateFrom(track);
-        }
-    }
+    private static Task UpsertTrackAsync(LibraryDbContext db, Track track, CancellationToken cancellationToken) =>
+        TrackStore.UpsertAsync(db, [track], cancellationToken);
 }

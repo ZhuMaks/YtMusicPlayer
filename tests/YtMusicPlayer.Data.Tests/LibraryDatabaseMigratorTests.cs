@@ -51,7 +51,12 @@ public sealed class LibraryDatabaseMigratorTests : IDisposable
         }
 
         var repository = new SqliteLibraryRepository(_factory);
-        Assert.Equal(3, Scalar("PRAGMA user_version;"));
+        Assert.Equal(LibraryDatabaseMigrator.CurrentVersion, Scalar("PRAGMA user_version;"));
+
+        // Tables added by later versions work in the upgraded database.
+        var playlists = new SqlitePlaylistRepository(_factory, TimeProvider.System);
+        var id = await playlists.CreateAsync("Saved", [new Core.Models.Track("app", "App", "A", TimeSpan.FromMinutes(3))]);
+        Assert.Single((await playlists.GetAsync(id))!.Tracks);
 
         // Only the play from the app is left; the imported tracks are gone completely.
         var plays = await repository.GetMostPlayedAsync(DateTimeOffset.MinValue, 10);

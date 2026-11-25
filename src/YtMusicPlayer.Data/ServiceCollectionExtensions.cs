@@ -12,6 +12,7 @@ public static class ServiceCollectionExtensions
     {
         services.AddDbContextFactory<LibraryDbContext>(options => options.UseSqlite($"Data Source={databasePath}"));
         services.AddSingleton<ILibraryRepository, SqliteLibraryRepository>();
+        services.AddSingleton<IPlaylistRepository, SqlitePlaylistRepository>();
         return services;
     }
 

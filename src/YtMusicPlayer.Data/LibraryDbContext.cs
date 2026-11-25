@@ -12,6 +12,10 @@ public sealed class LibraryDbContext(DbContextOptions<LibraryDbContext> options)
 
     public DbSet<HistoryEntryEntity> History => Set<HistoryEntryEntity>();
 
+    public DbSet<PlaylistEntity> Playlists => Set<PlaylistEntity>();
+
+    public DbSet<PlaylistTrackEntity> PlaylistTracks => Set<PlaylistTrackEntity>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
@@ -33,6 +37,21 @@ public sealed class LibraryDbContext(DbContextOptions<LibraryDbContext> options)
             history.HasKey(h => h.Id);
             history.HasOne(h => h.Track).WithMany().HasForeignKey(h => h.TrackId);
             history.HasIndex(h => h.PlayedAtUtc);
+        });
+
+        // Keep in sync with LibraryDatabaseMigrator.UpgradeTo4, which creates the same tables
+        // in databases from older app versions.
+        modelBuilder.Entity<PlaylistEntity>(playlist =>
+        {
+            playlist.HasKey(p => p.Id);
+            playlist.HasMany(p => p.Tracks).WithOne().HasForeignKey(t => t.PlaylistId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<PlaylistTrackEntity>(entry =>
+        {
+            entry.HasKey(e => e.Id);
+            entry.HasOne(e => e.Track).WithMany().HasForeignKey(e => e.TrackId);
+            entry.HasIndex(e => new { e.PlaylistId, e.Position });
         });
     }
 }
