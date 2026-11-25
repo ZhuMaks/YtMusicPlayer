@@ -47,6 +47,8 @@ public sealed class WindowsAudioPlayer : IAudioPlayer, IDisposable
 
     public event EventHandler? PreviousRequested;
 
+    public string? ErrorMessage { get; private set; }
+
     public PlaybackState State => _failed ? PlaybackState.Failed : _player.PlaybackSession.PlaybackState switch
     {
         MediaPlaybackState.Opening or MediaPlaybackState.Buffering => PlaybackState.Loading,
@@ -92,6 +94,7 @@ public sealed class WindowsAudioPlayer : IAudioPlayer, IDisposable
         item.ApplyDisplayProperties(display);
 
         _failed = false;
+        ErrorMessage = null;
         _player.Source = item;
         _player.Play();
         return Task.CompletedTask;
@@ -154,6 +157,7 @@ public sealed class WindowsAudioPlayer : IAudioPlayer, IDisposable
         OnUi(() =>
         {
             _failed = true;
+            ErrorMessage = $"{args.Error}: {args.ErrorMessage}";
             StateChanged?.Invoke(this, PlaybackState.Failed);
         });
 

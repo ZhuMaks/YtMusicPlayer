@@ -18,6 +18,8 @@ internal sealed class FakeAudioPlayer : IAudioPlayer
 
     public PlaybackState State { get; private set; } = PlaybackState.Stopped;
 
+    public string? ErrorMessage { get; set; }
+
     public TimeSpan Position { get; set; }
 
     public TimeSpan? Duration => PlayedTracks.LastOrDefault()?.Duration;

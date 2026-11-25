@@ -28,6 +28,7 @@ public sealed class MediaElementAudioPlayer : IAudioPlayer
 
         View.StateChanged += OnStateChanged;
         View.MediaEnded += OnMediaEnded;
+        View.MediaFailed += OnMediaFailed;
     }
 
     public event EventHandler<PlaybackState>? StateChanged;
@@ -53,6 +54,8 @@ public sealed class MediaElementAudioPlayer : IAudioPlayer
 
     public PlaybackState State => Map(View.CurrentState);
 
+    public string? ErrorMessage { get; private set; }
+
     public TimeSpan Position => View.Position;
 
     public TimeSpan? Duration => View.Duration > TimeSpan.Zero ? View.Duration : null;
@@ -70,6 +73,8 @@ public sealed class MediaElementAudioPlayer : IAudioPlayer
 
         return MainThread.InvokeOnMainThreadAsync(() =>
         {
+            ErrorMessage = null;
+
             // Metadata is shown in system media controls (Android notification, Windows SMTC).
             View.MetadataTitle = track.Title;
             View.MetadataArtist = track.Artist;
@@ -99,6 +104,13 @@ public sealed class MediaElementAudioPlayer : IAudioPlayer
 
     private void OnStateChanged(object? sender, MediaStateChangedEventArgs e) =>
         StateChanged?.Invoke(this, Map(e.NewState));
+
+    // The state change only says "Failed"; the reason (codec, HTTP error, ...) is only here.
+    private void OnMediaFailed(object? sender, MediaFailedEventArgs e)
+    {
+        ErrorMessage = e.ErrorMessage;
+        System.Diagnostics.Debug.WriteLine($"[Player] MediaElement failed: {e.ErrorMessage}");
+    }
 
     private void OnMediaEnded(object? sender, EventArgs e) =>
         PlaybackEnded?.Invoke(this, EventArgs.Empty);

@@ -375,7 +375,8 @@ public sealed class PlayerService : IDisposable
 
         if (state == PlaybackState.Failed && _queue.Current is { } failedTrack)
         {
-            PlaybackFailed?.Invoke(this, new PlaybackErrorEventArgs(failedTrack, new InvalidOperationException("The audio stream stopped working.")));
+            var reason = _player.ErrorMessage ?? "The audio stream stopped working.";
+            PlaybackFailed?.Invoke(this, new PlaybackErrorEventArgs(failedTrack, new InvalidOperationException(reason)));
         }
 
         StateChanged?.Invoke(this, state);

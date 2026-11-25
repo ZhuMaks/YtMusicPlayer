@@ -435,6 +435,9 @@ public sealed partial class PlayerViewModel : ObservableObject, ITrackListHost, 
 
     private void OnPlaybackFailed(object? sender, PlaybackErrorEventArgs e) => OnUi(() =>
     {
+        // The UI shows a friendly line; the log keeps the real reason for debugging.
+        System.Diagnostics.Debug.WriteLine($"[Player] Playback of {e.Track.Id} failed: {e.Error}");
+
         // YouTube regularly changes its protection; until the YouTube library catches up some
         // tracks cannot be streamed. That is not the user's fault, so say it plainly.
         var reason = e.Error.Message.Contains("cipher", StringComparison.OrdinalIgnoreCase)
@@ -444,6 +447,12 @@ public sealed partial class PlayerViewModel : ObservableObject, ITrackListHost, 
         var message = e.SkippedToNext
             ? Loc.Format(AppResources.Player_TrackFailedSkippedFormat, e.Track.Title, reason)
             : Loc.Format(AppResources.Player_TrackFailedFormat, e.Track.Title, reason);
+
+#if DEBUG
+        // Developer builds also show the technical reason, so a failure can be understood
+        // without digging through the log (on a phone there is often no log at hand).
+        message += $" [{e.Error.Message}]";
+#endif
 
         if (e.SkippedToNext)
         {

@@ -26,6 +26,12 @@ public interface IAudioPlayer
     /// <summary>Current playback state.</summary>
     PlaybackState State { get; }
 
+    /// <summary>
+    /// Why playback last went to <see cref="PlaybackState.Failed"/>, as the platform player
+    /// reported it (codec, network or HTTP error); null if it gave no reason.
+    /// </summary>
+    string? ErrorMessage { get; }
+
     /// <summary>Current position in the stream.</summary>
     TimeSpan Position { get; }
 
