@@ -2,7 +2,9 @@ using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using YtMusicPlayer.Core.Abstractions;
 using YtMusicPlayer.Core.Models;
+using YtMusicPlayer.Localization;
 using YtMusicPlayer.Messages;
+using YtMusicPlayer.Resources.Strings;
 using YtMusicPlayer.ViewModels;
 
 namespace YtMusicPlayer.Services;
@@ -13,15 +15,6 @@ namespace YtMusicPlayer.Services;
 /// </summary>
 public sealed partial class TrackMenu
 {
-    private const string PlayNextAction = "Відтворити наступним";
-    private const string AddToQueueAction = "Додати в чергу";
-    private const string AddToPlaylistAction = "Додати до плейлиста…";
-    private const string RadioAction = "Радіо за цим треком";
-    private const string NewPlaylistAction = "＋ Новий плейлист";
-
-    // Explicit arrays rather than collection expressions typed as interfaces: the Windows interop
-    // generator needs concrete types to stay trimming-safe (CsWinRT1032).
-    private static readonly string[] s_actions = [PlayNextAction, AddToQueueAction, AddToPlaylistAction, RadioAction];
 
     private readonly PlayerViewModel _player;
     private readonly IPlaylistRepository _playlists;
@@ -40,56 +33,71 @@ public sealed partial class TrackMenu
         // The page that is on screen decides whether (and how) a track can be taken out of its list.
         var host = Shell.Current?.CurrentPage?.BindingContext as ITrackListHost;
 
-        var choice = await _dialogs.ChooseAsync(
-            track.Title,
-            s_actions,
-            host?.RemoveActionText);
-
-        switch (choice)
+        // Texts are read now (not kept in constants), so the menu follows the current language.
+        // Explicit array rather than a collection expression typed as an interface: the Windows
+        // interop generator needs concrete types to stay trimming-safe (CsWinRT1032).
+        var actions = new[]
         {
-            case PlayNextAction:
-                _player.PlayNext(track);
-                break;
-            case AddToQueueAction:
-                _player.AddToQueue(track);
-                break;
-            case AddToPlaylistAction:
-                await AddToPlaylistAsync(track);
-                break;
-            case RadioAction:
-                await _player.StartRadioAsync(track);
-                break;
-            case not null when host is not null && choice == host.RemoveActionText:
-                await host.RemoveAsync(track);
-                break;
+            AppResources.Menu_PlayNext,
+            AppResources.Menu_AddToQueue,
+            AppResources.Menu_AddToPlaylist,
+            AppResources.Player_RadioFromTrack,
+        };
+
+        var choice = await _dialogs.ChooseAsync(track.Title, actions, host?.RemoveActionText);
+        if (choice is null)
+        {
+            return;
+        }
+
+        if (choice == AppResources.Menu_PlayNext)
+        {
+            _player.PlayNext(track);
+        }
+        else if (choice == AppResources.Menu_AddToQueue)
+        {
+            _player.AddToQueue(track);
+        }
+        else if (choice == AppResources.Menu_AddToPlaylist)
+        {
+            await AddToPlaylistAsync(track);
+        }
+        else if (choice == AppResources.Player_RadioFromTrack)
+        {
+            await _player.StartRadioAsync(track);
+        }
+        else if (host is not null && choice == host.RemoveActionText)
+        {
+            await host.RemoveAsync(track);
         }
     }
 
     private async Task AddToPlaylistAsync(Track track)
     {
         var own = await _playlists.GetPlaylistsAsync();
-        var choice = await _dialogs.ChooseAsync("Додати до плейлиста", own.Select(p => p.Title).Prepend(NewPlaylistAction).ToArray());
+        var newPlaylist = AppResources.Menu_NewPlaylistOption;
+        var choice = await _dialogs.ChooseAsync(AppResources.Menu_AddToPlaylistTitle, own.Select(p => p.Title).Prepend(newPlaylist).ToArray());
         if (choice is null)
         {
             return;
         }
 
-        if (choice == NewPlaylistAction)
+        if (choice == newPlaylist)
         {
-            var name = await _dialogs.PromptAsync("Новий плейлист", "Назва плейлиста");
+            var name = await _dialogs.PromptAsync(AppResources.Common_NewPlaylist, AppResources.Common_PlaylistName);
             if (name is null)
             {
                 return;
             }
 
             await _playlists.CreateAsync(name, new[] { track });
-            _player.ShowInfo($"Створено плейлист «{name}»");
+            _player.ShowInfo(Loc.Format(AppResources.Menu_PlaylistCreatedFormat, name));
         }
         else
         {
             var playlist = own.First(p => p.Title == choice);
             var added = await _playlists.AddTracksAsync(playlist.Id, new[] { track });
-            _player.ShowInfo(added > 0 ? $"Додано до «{playlist.Title}»" : $"Трек уже є в «{playlist.Title}»");
+            _player.ShowInfo(Loc.Format(added > 0 ? AppResources.Menu_AddedToFormat : AppResources.Menu_AlreadyInFormat, playlist.Title));
         }
 
         WeakReferenceMessenger.Default.Send(new PlaylistsChangedMessage());

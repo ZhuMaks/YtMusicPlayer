@@ -3,28 +3,35 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:YtMusicPlayer.ViewModels"
              xmlns:controls="clr-namespace:YtMusicPlayer.Controls"
+             xmlns:loc="clr-namespace:YtMusicPlayer.Localization"
              x:Class="YtMusicPlayer.Views.AccountPage"
              x:DataType="vm:AccountViewModel"
-             Title="Акаунт">
+             Title="{loc:Tr Nav_Account}">
 
   <!-- Sidebar, back button and player bar around the page (Controls/AppFrame.xaml). -->
   <controls:AppFrame>
-    <Grid RowDefinitions="Auto,Auto,Auto,*">
+    <Grid RowDefinitions="Auto,Auto,Auto,Auto,*">
+
+      <!-- Android has no sidebar: settings are reached from here. -->
+      <Button Text="{loc:Tr Nav_Settings}" ImageSource="icon_settings.png" Style="{StaticResource SecondaryButton}"
+              HorizontalOptions="End" Margin="24,12,24,0"
+              IsVisible="{OnPlatform Android=True, Default=False}"
+              Clicked="OnSettingsClicked" />
 
       <!-- Signed out: invitation to sign in. -->
-      <VerticalStackLayout Padding="24,16" Spacing="12" IsVisible="{Binding IsSignedOut}">
-        <Label Text="Увійдіть через Google, щоб слухати свої плейлисти з YouTube."
+      <VerticalStackLayout Grid.Row="1" Padding="24,16" Spacing="12" IsVisible="{Binding IsSignedOut}">
+        <Label Text="{loc:Tr Account_SignInInvite}"
                Style="{StaticResource SectionTitle}" />
-        <Label Text="Застосунок отримує доступ лише на читання і не може нічого змінити у вашому акаунті."
+        <Label Text="{loc:Tr Account_ReadOnlyNote}"
                Style="{StaticResource Secondary}" />
-        <Button Text="Увійти через Google" Style="{StaticResource PrimaryButton}"
+        <Button Text="{loc:Tr Account_SignIn}" Style="{StaticResource PrimaryButton}"
                 HorizontalOptions="Start"
                 IsEnabled="{Binding IsConfigured}"
                 Command="{Binding SignInCommand}" />
       </VerticalStackLayout>
 
       <!-- Signed in: profile. -->
-      <Grid Padding="24,16" ColumnDefinitions="64,*,Auto" ColumnSpacing="16" IsVisible="{Binding IsSignedIn}">
+      <Grid Grid.Row="1" Padding="24,16" ColumnDefinitions="64,*,Auto" ColumnSpacing="16" IsVisible="{Binding IsSignedIn}">
         <Border WidthRequest="64" HeightRequest="64" StrokeThickness="0" StrokeShape="Ellipse"
                 BackgroundColor="{StaticResource Surface}">
           <Image Source="{Binding UserPictureUrl}" Aspect="AspectFill" />
@@ -34,21 +41,21 @@
           <Label Text="{Binding UserEmail}" Style="{StaticResource Secondary}" LineBreakMode="TailTruncation" />
         </VerticalStackLayout>
         <HorizontalStackLayout Grid.Column="2" Spacing="8" VerticalOptions="Center">
-          <Button Text="Оновити" ImageSource="icon_refresh.png" Style="{StaticResource SecondaryButton}" Command="{Binding RefreshCommand}" />
-          <Button Text="Вийти" Style="{StaticResource SecondaryButton}" Command="{Binding SignOutCommand}" />
+          <Button Text="{loc:Tr Common_Refresh}" ImageSource="icon_refresh.png" Style="{StaticResource SecondaryButton}" Command="{Binding RefreshCommand}" />
+          <Button Text="{loc:Tr Account_SignOut}" Style="{StaticResource SecondaryButton}" Command="{Binding SignOutCommand}" />
         </HorizontalStackLayout>
       </Grid>
 
-      <HorizontalStackLayout Grid.Row="1" Spacing="8" Margin="24,0,24,8" IsVisible="{Binding HasStatus}">
+      <HorizontalStackLayout Grid.Row="2" Spacing="8" Margin="24,0,24,8" IsVisible="{Binding HasStatus}">
         <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}"
                            Color="{StaticResource Primary}" HeightRequest="18" WidthRequest="18" />
         <Label Text="{Binding StatusText}" Style="{StaticResource Secondary}" VerticalOptions="Center" />
       </HorizontalStackLayout>
 
-      <Label Grid.Row="2" Text="Плейлисти YouTube" Style="{StaticResource SectionTitle}"
+      <Label Grid.Row="3" Text="{loc:Tr Account_YouTubePlaylists}" Style="{StaticResource SectionTitle}"
              Margin="24,8" IsVisible="{Binding IsSignedIn}" />
 
-      <CollectionView Grid.Row="3"
+      <CollectionView Grid.Row="4"
                       Margin="16,0"
                       IsVisible="{Binding IsSignedIn}"
                       ItemsSource="{Binding Playlists}"

@@ -4,12 +4,14 @@
                     xmlns:models="clr-namespace:YtMusicPlayer.Core.Models;assembly=YtMusicPlayer.Core"
                     xmlns:converters="clr-namespace:YtMusicPlayer.Converters"
                     xmlns:vm="clr-namespace:YtMusicPlayer.ViewModels"
-                    xmlns:services="clr-namespace:YtMusicPlayer.Services">
+                    xmlns:services="clr-namespace:YtMusicPlayer.Services"
+                    xmlns:loc="clr-namespace:YtMusicPlayer.Localization">
 
   <converters:TimeSpanToTextConverter x:Key="TimeText" />
   <converters:IsNotNullConverter x:Key="IsNotNull" />
   <converters:IsCurrentTrackConverter x:Key="IsCurrentTrack" />
   <converters:UrlToImageSourceConverter x:Key="UrlToImage" />
+  <loc:LocalizedFormatConverter x:Key="LocalizedFormat" />
 
   <!--
     One row of a track list (search, playlists, liked, up next).
@@ -62,7 +64,7 @@
                VerticalOptions="Center" />
         <ImageButton Grid.Column="4" Source="icon_more.png" Style="{StaticResource IconButton}"
                      Command="{Binding ShowCommand, Source={StaticResource TrackMenu}, x:DataType=services:TrackMenu}"
-                     CommandParameter="{Binding .}" ToolTipProperties.Text="Більше" />
+                     CommandParameter="{Binding .}" ToolTipProperties.Text="{loc:Tr Common_More}" />
       </Grid>
     </Border>
   </DataTemplate>
@@ -150,7 +152,7 @@
         </Grid>
       </Border>
       <Label Text="{Binding Title}" FontAttributes="Bold" LineBreakMode="TailTruncation" WidthRequest="140" HorizontalOptions="Start" />
-      <Label Text="{Binding TrackCount, StringFormat='Треків: {0}'}" Style="{StaticResource Secondary}" FontSize="12" />
+      <Label Text="{Binding TrackCount, Converter={StaticResource LocalizedFormat}, ConverterParameter=Common_TrackCountFormat}" Style="{StaticResource Secondary}" FontSize="12" />
     </VerticalStackLayout>
   </DataTemplate>
 
@@ -167,7 +169,7 @@
       </Border>
       <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
         <Label Text="{Binding Title}" FontAttributes="Bold" LineBreakMode="TailTruncation" />
-        <Label Text="{Binding TrackCount, StringFormat='Треків: {0}'}"
+        <Label Text="{Binding TrackCount, Converter={StaticResource LocalizedFormat}, ConverterParameter=Common_TrackCountFormat}"
                IsVisible="{Binding TrackCount, Converter={StaticResource IsNotNull}}"
                Style="{StaticResource Secondary}" />
       </VerticalStackLayout>

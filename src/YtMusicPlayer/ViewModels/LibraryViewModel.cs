@@ -4,7 +4,9 @@ using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using YtMusicPlayer.Core.Abstractions;
 using YtMusicPlayer.Core.Models;
+using YtMusicPlayer.Localization;
 using YtMusicPlayer.Messages;
+using YtMusicPlayer.Resources.Strings;
 using YtMusicPlayer.Services;
 
 namespace YtMusicPlayer.ViewModels;
@@ -70,14 +72,14 @@ public sealed partial class LibraryViewModel : ObservableObject, ITrackListHost,
     public partial bool HasRecent { get; set; }
 
     // ITrackListHost: the list on this page is "Liked".
-    public string? RemoveActionText => "Прибрати з вподобаних";
+    public string? RemoveActionText => AppResources.Library_RemoveFromLiked;
 
     public async Task RemoveAsync(Track track)
     {
         ArgumentNullException.ThrowIfNull(track);
         await _library.SetLikedAsync(track, isLiked: false);
         LikedTracks.Remove(track);
-        _player.ShowInfo($"«{track.Title}» прибрано з вподобаних");
+        _player.ShowInfo(Loc.Format(AppResources.Library_RemovedFromLikedFormat, track.Title));
     }
 
     public void Receive(PlaylistsChangedMessage message) => LoadCommand.Execute(null);
@@ -101,19 +103,19 @@ public sealed partial class LibraryViewModel : ObservableObject, ITrackListHost,
             Replace(LikedTracks, liked);
 
             StatusText = liked.Count == 0
-                ? "Тут з'являться треки, які ви вподобаєте (♡ у плеєрі)."
+                ? AppResources.Library_LikedEmpty
                 : string.Empty;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            StatusText = $"Не вдалося завантажити бібліотеку: {ex.Message}";
+            StatusText = Loc.Format(AppResources.Library_LoadErrorFormat, ex.Message);
         }
     }
 
     [RelayCommand]
     private async Task CreatePlaylistAsync()
     {
-        var name = await _dialogs.PromptAsync("Новий плейлист", "Назва плейлиста");
+        var name = await _dialogs.PromptAsync(AppResources.Common_NewPlaylist, AppResources.Common_PlaylistName);
         if (name is null)
         {
             return;

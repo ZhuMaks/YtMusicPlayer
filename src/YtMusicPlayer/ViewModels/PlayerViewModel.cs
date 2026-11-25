@@ -6,7 +6,9 @@ using YtMusicPlayer.Converters;
 using YtMusicPlayer.Core.Abstractions;
 using YtMusicPlayer.Core.Models;
 using YtMusicPlayer.Core.Playback;
+using YtMusicPlayer.Localization;
 using YtMusicPlayer.Messages;
+using YtMusicPlayer.Resources.Strings;
 using YtMusicPlayer.Services;
 
 namespace YtMusicPlayer.ViewModels;
@@ -160,7 +162,7 @@ public sealed partial class PlayerViewModel : ObservableObject, ITrackListHost, 
     public bool HasInfo => InfoText.Length > 0;
 
     // ITrackListHost: on the "Up next" page the "..." menu takes a track out of the queue.
-    public string? RemoveActionText => "Прибрати з черги";
+    public string? RemoveActionText => AppResources.Player_RemoveFromQueue;
 
     // Icons are file names of SVGs from Resources/Images (compiled to PNG by MauiImage).
     public string PlayPauseIcon => IsPlaying ? "icon_pause_dark.png" : "icon_play_dark.png";
@@ -204,14 +206,14 @@ public sealed partial class PlayerViewModel : ObservableObject, ITrackListHost, 
     public void PlayNext(Track track)
     {
         _player.Queue.PlayNext(track);
-        ShowInfo($"«{track.Title}» зіграє наступним");
+        ShowInfo(Loc.Format(AppResources.Player_PlaysNextFormat, track.Title));
     }
 
     /// <summary>Adds the track to the end of the queue.</summary>
     public void AddToQueue(Track track)
     {
         _player.Queue.EnqueueRange(new[] { track });
-        ShowInfo($"«{track.Title}» додано в чергу");
+        ShowInfo(Loc.Format(AppResources.Player_AddedToQueueFormat, track.Title));
     }
 
     /// <summary>Takes the track out of the upcoming queue (it can still appear in other lists).</summary>
@@ -305,7 +307,10 @@ public sealed partial class PlayerViewModel : ObservableObject, ITrackListHost, 
             return;
         }
 
-        var name = await _dialogs.PromptAsync("Зберегти як плейлист", "Назва плейлиста", $"Мікс: {current.Title}");
+        var name = await _dialogs.PromptAsync(
+            AppResources.Common_SaveAsPlaylist,
+            AppResources.Common_PlaylistName,
+            Loc.Format(AppResources.Player_QueueDefaultNameFormat, current.Title));
         if (name is null)
         {
             return;
@@ -314,7 +319,7 @@ public sealed partial class PlayerViewModel : ObservableObject, ITrackListHost, 
         var tracks = _player.Queue.Upcoming.Prepend(current).ToList();
         await _playlists.CreateAsync(name, tracks);
         WeakReferenceMessenger.Default.Send(new PlaylistsChangedMessage());
-        ShowInfo($"Плейлист «{name}» збережено ({tracks.Count} треків)");
+        ShowInfo(Loc.Format(AppResources.Player_QueueSavedFormat, name, tracks.Count));
     }
 
     /// <summary>
@@ -342,7 +347,7 @@ public sealed partial class PlayerViewModel : ObservableObject, ITrackListHost, 
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             IsLiked = !IsLiked;
-            ErrorText = $"Не вдалося зберегти вподобання: {ex.Message}";
+            ErrorText = Loc.Format(AppResources.Player_LikeFailedFormat, ex.Message);
         }
     }
 
@@ -416,7 +421,7 @@ public sealed partial class PlayerViewModel : ObservableObject, ITrackListHost, 
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            ErrorText = $"Помилка бібліотеки: {ex.Message}";
+            ErrorText = Loc.Format(AppResources.Player_LibraryErrorFormat, ex.Message);
         }
     }
 
@@ -428,12 +433,12 @@ public sealed partial class PlayerViewModel : ObservableObject, ITrackListHost, 
         // YouTube regularly changes its protection; until the YouTube library catches up some
         // tracks cannot be streamed. That is not the user's fault, so say it plainly.
         var reason = e.Error.Message.Contains("cipher", StringComparison.OrdinalIgnoreCase)
-            ? "YouTube зараз не віддає цей трек"
-            : "трек недоступний";
+            ? AppResources.Player_YouTubeBlocked
+            : AppResources.Player_TrackUnavailable;
 
         var message = e.SkippedToNext
-            ? $"«{e.Track.Title}»: {reason} — граю наступний"
-            : $"«{e.Track.Title}»: {reason}";
+            ? Loc.Format(AppResources.Player_TrackFailedSkippedFormat, e.Track.Title, reason)
+            : Loc.Format(AppResources.Player_TrackFailedFormat, e.Track.Title, reason);
 
         if (e.SkippedToNext)
         {
@@ -446,7 +451,7 @@ public sealed partial class PlayerViewModel : ObservableObject, ITrackListHost, 
     });
 
     private void OnRadioFailed(object? sender, Exception e) =>
-        OnUi(() => ErrorText = $"Не вдалося підібрати схожі треки: {e.Message}");
+        OnUi(() => ErrorText = Loc.Format(AppResources.Player_RadioFailedFormat, e.Message));
 
     private void OnProgressTick(object? sender, EventArgs e)
     {

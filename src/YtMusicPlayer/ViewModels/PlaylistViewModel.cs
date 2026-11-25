@@ -4,7 +4,9 @@ using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using YtMusicPlayer.Core.Abstractions;
 using YtMusicPlayer.Core.Models;
+using YtMusicPlayer.Localization;
 using YtMusicPlayer.Messages;
+using YtMusicPlayer.Resources.Strings;
 using YtMusicPlayer.Services;
 using YtMusicPlayer.Views;
 
@@ -56,10 +58,10 @@ public sealed partial class PlaylistViewModel : ObservableObject, IQueryAttribut
 
     public bool IsReadOnlyList => !IsOwnPlaylist;
 
-    public string KindText => IsOwnPlaylist ? "Мій плейлист · перетягуйте треки, щоб змінити порядок" : "Плейлист";
+    public string KindText => IsOwnPlaylist ? AppResources.Playlist_KindOwn : AppResources.Playlist_Kind;
 
     // ITrackListHost: what "remove" means in this list.
-    public string? RemoveActionText => IsOwnPlaylist ? "Видалити з плейлиста" : "Приховати з цього списку";
+    public string? RemoveActionText => IsOwnPlaylist ? AppResources.Playlist_RemoveFromPlaylist : AppResources.Playlist_HideHere;
 
     /// <summary>Called by Shell with the navigation parameters (see ShellNavigationService).</summary>
     public void ApplyQueryAttributes(IDictionary<string, object> query)
@@ -84,13 +86,13 @@ public sealed partial class PlaylistViewModel : ObservableObject, IQueryAttribut
         {
             await _playlists.RemoveTrackAsync(playlistId, track.Id);
             NotifyPlaylistsChanged();
-            _player.ShowInfo($"«{track.Title}» видалено з плейлиста");
+            _player.ShowInfo(Loc.Format(AppResources.Playlist_RemovedFormat, track.Title));
         }
         else
         {
             // "Not now, not here": gone from this list and from the queue, nothing is stored.
             _player.RemoveFromQueue(track.Id);
-            _player.ShowInfo($"«{track.Title}» приховано");
+            _player.ShowInfo(Loc.Format(AppResources.Playlist_HiddenFormat, track.Title));
         }
 
         Tracks.Remove(track);
@@ -106,7 +108,7 @@ public sealed partial class PlaylistViewModel : ObservableObject, IQueryAttribut
         }
 
         IsLoading = true;
-        StatusText = "Завантажую треки…";
+        StatusText = AppResources.Playlist_Loading;
         try
         {
             var tracks = await _request.LoadTracks(CancellationToken.None);
@@ -127,7 +129,7 @@ public sealed partial class PlaylistViewModel : ObservableObject, IQueryAttribut
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            StatusText = $"Не вдалося завантажити: {ex.Message}";
+            StatusText = Loc.Format(AppResources.Playlist_LoadErrorFormat, ex.Message);
         }
         finally
         {
@@ -159,7 +161,7 @@ public sealed partial class PlaylistViewModel : ObservableObject, IQueryAttribut
             return;
         }
 
-        var name = await _dialogs.PromptAsync("Зберегти як плейлист", "Назва плейлиста", Title);
+        var name = await _dialogs.PromptAsync(AppResources.Common_SaveAsPlaylist, AppResources.Common_PlaylistName, Title);
         if (name is null)
         {
             return;
@@ -167,7 +169,7 @@ public sealed partial class PlaylistViewModel : ObservableObject, IQueryAttribut
 
         await _playlists.CreateAsync(name, Tracks.ToList());
         NotifyPlaylistsChanged();
-        _player.ShowInfo($"Плейлист «{name}» збережено в Бібліотеці");
+        _player.ShowInfo(Loc.Format(AppResources.Playlist_SavedFormat, name));
     }
 
     [RelayCommand]
@@ -178,7 +180,7 @@ public sealed partial class PlaylistViewModel : ObservableObject, IQueryAttribut
             return;
         }
 
-        var name = await _dialogs.PromptAsync("Перейменувати плейлист", "Нова назва", Title);
+        var name = await _dialogs.PromptAsync(AppResources.Playlist_RenameTitle, AppResources.Playlist_NewName, Title);
         if (name is null)
         {
             return;
@@ -193,7 +195,10 @@ public sealed partial class PlaylistViewModel : ObservableObject, IQueryAttribut
     private async Task DeleteAsync()
     {
         if (_request?.OwnPlaylistId is not { } playlistId
-            || !await _dialogs.ConfirmAsync("Видалити плейлист?", $"«{Title}» буде видалено. Треки лишаться в бібліотеці.", "Видалити"))
+            || !await _dialogs.ConfirmAsync(
+                AppResources.Playlist_DeleteTitle,
+                Loc.Format(AppResources.Playlist_DeleteMessageFormat, Title),
+                AppResources.Playlist_Delete))
         {
             return;
         }
@@ -229,5 +234,5 @@ public sealed partial class PlaylistViewModel : ObservableObject, IQueryAttribut
     }
 
     private void UpdateStatus() =>
-        StatusText = Tracks.Count == 0 ? "У плейлисті немає треків." : $"Треків: {Tracks.Count}";
+        StatusText = Tracks.Count == 0 ? AppResources.Playlist_Empty : Loc.Format(AppResources.Common_TrackCountFormat, Tracks.Count);
 }

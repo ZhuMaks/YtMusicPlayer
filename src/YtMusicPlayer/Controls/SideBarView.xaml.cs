@@ -1,5 +1,7 @@
 using System.ComponentModel;
+using YtMusicPlayer.Resources.Strings;
 using YtMusicPlayer.ViewModels;
+using YtMusicPlayer.Views;
 
 namespace YtMusicPlayer.Controls;
 
@@ -30,6 +32,7 @@ public partial class SideBarView : ContentView
             (SearchTab, "search", SearchTab.Text),
             (LibraryTab, "library", LibraryTab.Text),
             (AccountTab, "account", AccountTab.Text),
+            (SettingsTab, SettingsPage.Route, SettingsTab.Text),
         ];
 
         // Each page has its own sidebar (AppFrame), all showing one app-wide SidebarViewModel.
@@ -102,7 +105,7 @@ public partial class SideBarView : ContentView
             ShowText(button, text, expanded);
         }
 
-        ShowText(NewPlaylistButton, "Новий плейлист", expanded);
+        ShowText(NewPlaylistButton, AppResources.Common_NewPlaylist, expanded);
     }
 
     // Without text the icon must sit exactly in the middle: no padding, no icon-to-text gap.
@@ -130,7 +133,9 @@ public partial class SideBarView : ContentView
         }
 
         // The location looks like "//home/playlist": its first segment is the section.
-        var section = shell.CurrentState.Location.OriginalString.TrimStart('/').Split('/')[0];
+        // Settings is opened on top of any section ("//home/settings") and highlights itself.
+        var segments = shell.CurrentState.Location.OriginalString.TrimStart('/').Split('/');
+        var section = segments[^1] == SettingsPage.Route ? SettingsPage.Route : segments[0];
         foreach (var (button, route, _) in _sections)
         {
             button.Style = (Style)Resources[route == section ? "ActiveNavItem" : "NavItem"];
@@ -139,9 +144,22 @@ public partial class SideBarView : ContentView
 
     // An absolute route ("//home") opens the section at its start page, closing pages opened inside
     // it - so clicking the section you are in brings you back to its start.
+    // Settings is not a section: it is pushed on top of the current one (once).
     private async void OnSectionClicked(object? sender, EventArgs e)
     {
-        if (sender is Button { CommandParameter: string route } && Shell.Current is { } shell)
+        if (sender is not Button { CommandParameter: string route } || Shell.Current is not { } shell)
+        {
+            return;
+        }
+
+        if (route == SettingsPage.Route)
+        {
+            if (shell.CurrentPage is not SettingsPage)
+            {
+                await shell.GoToAsync(SettingsPage.Route);
+            }
+        }
+        else
         {
             await shell.GoToAsync($"//{route}", animate: false);
         }

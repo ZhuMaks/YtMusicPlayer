@@ -1,15 +1,19 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
 using YtMusicPlayer.Core.Abstractions;
 using YtMusicPlayer.Core.Models;
 using YtMusicPlayer.Core.Recommendations;
+using YtMusicPlayer.Localization;
+using YtMusicPlayer.Messages;
+using YtMusicPlayer.Resources.Strings;
 using YtMusicPlayer.Services;
 
 namespace YtMusicPlayer.ViewModels;
 
 /// <summary>ViewModel for the home page: personal mixes, "because you listened", artist radios, genre charts.</summary>
-public sealed partial class HomeViewModel : ObservableObject
+public sealed partial class HomeViewModel : ObservableObject, IRecipient<LanguageChangedMessage>
 {
     // The feed is rebuilt at most this often when the page re-appears (manual refresh always works).
     private static readonly TimeSpan s_autoRefreshInterval = TimeSpan.FromHours(3);
@@ -38,7 +42,14 @@ public sealed partial class HomeViewModel : ObservableObject
         _navigation = navigation;
         StatusText = string.Empty;
         Greeting = CreateGreeting();
+        WeakReferenceMessenger.Default.Register(this);
+    }
 
+    // Card subtitles, greeting and status were built in the old language: rebuild on next appearing.
+    public void Receive(LanguageChangedMessage message)
+    {
+        Greeting = CreateGreeting();
+        _builtAt = null;
     }
 
     /// <summary>"Listen again": recently played tracks in a compact 4-row grid.</summary>
@@ -119,7 +130,7 @@ public sealed partial class HomeViewModel : ObservableObject
         }
 
         IsLoading = true;
-        StatusText = "Готую ваші мікси…";
+        StatusText = AppResources.Home_Preparing;
 
         try
         {
@@ -137,12 +148,12 @@ public sealed partial class HomeViewModel : ObservableObject
             _builtAt = DateTimeOffset.UtcNow;
 
             StatusText = feed.Count == 0
-                ? "Послухайте кілька треків або вподобайте їх (♡) — і тут з'являться ваші мікси. А поки загляньте в жанри нижче."
+                ? AppResources.Home_EmptyFeed
                 : string.Empty;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            StatusText = $"Не вдалося зібрати рекомендації: {ex.Message}";
+            StatusText = Loc.Format(AppResources.Home_FeedErrorFormat, ex.Message);
         }
         finally
         {
@@ -191,7 +202,7 @@ public sealed partial class HomeViewModel : ObservableObject
         }
 
         SelectedCard = null;
-        // The card title is the localized one ("Ваш топ"), the playlist keeps the Core name.
+        // The card title is the localized one ("Your top"), the playlist keeps the Core name.
         _ = _navigation.OpenPlaylistAsync(PlaylistRequest.FromPlaylist(value.Playlist) with { Title = value.Title });
     }
 
@@ -199,15 +210,15 @@ public sealed partial class HomeViewModel : ObservableObject
     [RelayCommand]
     private Task OpenGenreAsync(GenreTile tile) =>
         _navigation.OpenPlaylistAsync(new PlaylistRequest(
-            $"Тренди: {tile.Name}",
+            Loc.Format(AppResources.Home_TrendsFormat, tile.Name),
             ThumbnailUrl: null,
             ct => _charts.GetTopTracksAsync(tile.Query, ChartLength, ct)));
 
     private static string CreateGreeting() => DateTime.Now.Hour switch
     {
-        >= 5 and < 12 => "Доброго ранку",
-        >= 12 and < 18 => "Доброго дня",
-        _ => "Доброго вечора",
+        >= 5 and < 12 => AppResources.Home_GoodMorning,
+        >= 12 and < 18 => AppResources.Home_GoodAfternoon,
+        _ => AppResources.Home_GoodEvening,
     };
 
     private static bool Fill(ObservableCollection<MixCard> target, IReadOnlyList<FeedSection> feed, FeedSectionKind kind)

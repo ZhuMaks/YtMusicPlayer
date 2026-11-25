@@ -3,9 +3,10 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:YtMusicPlayer.ViewModels"
              xmlns:controls="clr-namespace:YtMusicPlayer.Controls"
+             xmlns:loc="clr-namespace:YtMusicPlayer.Localization"
              x:Class="YtMusicPlayer.Views.SearchPage"
              x:DataType="vm:SearchViewModel"
-             Title="Пошук">
+             Title="{loc:Tr Nav_Search}">
 
   <!-- Sidebar, back button and player bar around the page (Controls/AppFrame.xaml). -->
   <controls:AppFrame>
@@ -16,7 +17,7 @@
         <!-- A rounded box around the native search field, like the search bar of YouTube Music. -->
         <Border StrokeThickness="1" Stroke="{StaticResource Divider}" StrokeShape="RoundRectangle 8"
                 BackgroundColor="{StaticResource Surface}" Padding="4,2" MaximumWidthRequest="720">
-          <SearchBar Placeholder="Шукати пісні, виконавців, ключові слова"
+          <SearchBar Placeholder="{loc:Tr Search_Placeholder}"
                      Text="{Binding SearchQuery}"
                      SearchCommand="{Binding SearchCommand}" />
         </Border>
@@ -38,8 +39,8 @@
       <ScrollView Grid.Row="1" IsVisible="{Binding ShowHistory}">
         <VerticalStackLayout Padding="24,4,24,16" Spacing="2">
           <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,8">
-            <Label Text="Нещодавні пошуки" Style="{StaticResource SectionTitle}" VerticalOptions="Center" />
-            <Button Grid.Column="1" Text="Очистити" Style="{StaticResource SecondaryButton}"
+            <Label Text="{loc:Tr Search_Recent}" Style="{StaticResource SectionTitle}" VerticalOptions="Center" />
+            <Button Grid.Column="1" Text="{loc:Tr Common_Clear}" Style="{StaticResource SecondaryButton}"
                     HeightRequest="32" FontSize="12" Padding="14,0" Command="{Binding ClearHistoryCommand}" />
           </Grid>
           <VerticalStackLayout BindableLayout.ItemsSource="{Binding RecentSearches}" Spacing="2">
@@ -57,7 +58,7 @@
                     <ImageButton Grid.Column="2" Source="icon_close.png" Style="{StaticResource IconButton}"
                                  WidthRequest="32" HeightRequest="32" Padding="7"
                                  Command="{Binding RemoveRecentCommand, Source={RelativeSource AncestorType={x:Type vm:SearchViewModel}}, x:DataType=vm:SearchViewModel}"
-                                 CommandParameter="{Binding .}" ToolTipProperties.Text="Прибрати з історії" />
+                                 CommandParameter="{Binding .}" ToolTipProperties.Text="{loc:Tr Search_RemoveFromHistory}" />
                   </Grid>
                 </Border>
               </DataTemplate>

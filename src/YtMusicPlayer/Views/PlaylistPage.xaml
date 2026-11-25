@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:YtMusicPlayer.ViewModels"
              xmlns:controls="clr-namespace:YtMusicPlayer.Controls"
+             xmlns:loc="clr-namespace:YtMusicPlayer.Localization"
              x:Class="YtMusicPlayer.Views.PlaylistPage"
              x:DataType="vm:PlaylistViewModel"
              Title="{Binding Title}">
@@ -37,18 +38,18 @@
                 <Label Text="{Binding StatusText}" Style="{StaticResource Secondary}" VerticalOptions="Center" />
               </HorizontalStackLayout>
               <HorizontalStackLayout Spacing="8">
-                <Button Text="Відтворити" ImageSource="icon_play.png" Style="{StaticResource PrimaryButton}" Command="{Binding PlayAllCommand}" />
-                <Button Text="Перемішати" ImageSource="icon_shuffle.png" Style="{StaticResource SecondaryButton}" Command="{Binding ShufflePlayCommand}" />
+                <Button Text="{loc:Tr Playlist_Play}" ImageSource="icon_play.png" Style="{StaticResource PrimaryButton}" Command="{Binding PlayAllCommand}" />
+                <Button Text="{loc:Tr Player_Shuffle}" ImageSource="icon_shuffle.png" Style="{StaticResource SecondaryButton}" Command="{Binding ShufflePlayCommand}" />
 
                 <!-- Mixes, charts, YouTube lists: keep a copy as an own playlist. -->
-                <Button Text="Зберегти" ImageSource="icon_add.png" Style="{StaticResource SecondaryButton}"
+                <Button Text="{loc:Tr Common_Save}" ImageSource="icon_add.png" Style="{StaticResource SecondaryButton}"
                         IsVisible="{Binding IsReadOnlyList}" Command="{Binding SaveAsPlaylistCommand}"
-                        ToolTipProperties.Text="Зберегти як мій плейлист у поточному порядку" />
+                        ToolTipProperties.Text="{loc:Tr Playlist_SaveTooltip}" />
 
                 <!-- Own playlists: manage. -->
-                <Button Text="Перейменувати" Style="{StaticResource SecondaryButton}"
+                <Button Text="{loc:Tr Playlist_Rename}" Style="{StaticResource SecondaryButton}"
                         IsVisible="{Binding IsOwnPlaylist}" Command="{Binding RenameCommand}" />
-                <Button Text="Видалити" Style="{StaticResource SecondaryButton}"
+                <Button Text="{loc:Tr Playlist_Delete}" Style="{StaticResource SecondaryButton}"
                         IsVisible="{Binding IsOwnPlaylist}" Command="{Binding DeleteCommand}" />
               </HorizontalStackLayout>
             </VerticalStackLayout>

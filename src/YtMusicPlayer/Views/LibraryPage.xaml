@@ -3,9 +3,10 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:YtMusicPlayer.ViewModels"
              xmlns:controls="clr-namespace:YtMusicPlayer.Controls"
+             xmlns:loc="clr-namespace:YtMusicPlayer.Localization"
              x:Class="YtMusicPlayer.Views.LibraryPage"
              x:DataType="vm:LibraryViewModel"
-             Title="Бібліотека">
+             Title="{loc:Tr Nav_Library}">
 
   <!-- Sidebar, back button and player bar around the page (Controls/AppFrame.xaml). -->
   <controls:AppFrame>
@@ -23,11 +24,11 @@
 
           <!-- My playlists: own and saved mixes. -->
           <Grid ColumnDefinitions="*,Auto">
-            <Label Text="Мої плейлисти" Style="{StaticResource SectionTitle}" VerticalOptions="Center" />
-            <Button Grid.Column="1" Text="Новий плейлист" ImageSource="icon_add.png"
+            <Label Text="{loc:Tr Sidebar_MyPlaylists}" Style="{StaticResource SectionTitle}" VerticalOptions="Center" />
+            <Button Grid.Column="1" Text="{loc:Tr Common_NewPlaylist}" ImageSource="icon_add.png"
                     Style="{StaticResource SecondaryButton}" Command="{Binding CreatePlaylistCommand}" />
           </Grid>
-          <Label Text="Створіть плейлист або збережіть мікс, що сподобався (кнопка «Зберегти» на сторінці міксу)."
+          <Label Text="{loc:Tr Library_NoPlaylistsHint}"
                  Style="{StaticResource Secondary}" IsVisible="{Binding HasNoPlaylists}" />
           <CollectionView HeightRequest="200"
                           IsVisible="{Binding HasPlaylists}"
@@ -38,7 +39,7 @@
                           SelectedItem="{Binding SelectedPlaylist}" />
 
           <VerticalStackLayout Spacing="10" IsVisible="{Binding HasRecent}" Margin="0,12,0,0">
-            <Label Text="Нещодавно прослухані" Style="{StaticResource SectionTitle}" />
+            <Label Text="{loc:Tr Library_RecentlyPlayed}" Style="{StaticResource SectionTitle}" />
             <CollectionView HeightRequest="215"
                             ItemsSource="{Binding RecentlyPlayed}"
                             ItemTemplate="{StaticResource TrackCardTemplate}"
@@ -47,7 +48,7 @@
                             SelectedItem="{Binding SelectedRecentTrack}" />
           </VerticalStackLayout>
 
-          <Label Text="Вподобані" Style="{StaticResource SectionTitle}" Margin="0,12,0,0" />
+          <Label Text="{loc:Tr Library_Liked}" Style="{StaticResource SectionTitle}" Margin="0,12,0,0" />
           <Label Text="{Binding StatusText}" IsVisible="{Binding HasStatus}" Style="{StaticResource Secondary}" />
         </VerticalStackLayout>
       </CollectionView.Header>

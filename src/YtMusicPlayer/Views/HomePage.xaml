@@ -3,9 +3,10 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:YtMusicPlayer.ViewModels"
              xmlns:controls="clr-namespace:YtMusicPlayer.Controls"
+             xmlns:loc="clr-namespace:YtMusicPlayer.Localization"
              x:Class="YtMusicPlayer.Views.HomePage"
              x:DataType="vm:HomeViewModel"
-             Title="Головна">
+             Title="{loc:Tr Nav_Home}">
 
   <ContentPage.Resources>
     <!-- One definition for all card shelves on this page. -->
@@ -28,7 +29,7 @@
           <Grid ColumnDefinitions="*,Auto">
             <Label Text="{Binding Greeting}" Style="{StaticResource Headline}" VerticalOptions="Center" />
             <ImageButton Grid.Column="1" Source="icon_refresh.png" Style="{StaticResource IconButton}"
-                         VerticalOptions="Center" Command="{Binding RefreshCommand}" ToolTipProperties.Text="Оновити добірки" />
+                         VerticalOptions="Center" Command="{Binding RefreshCommand}" ToolTipProperties.Text="{loc:Tr Home_RefreshTooltip}" />
           </Grid>
 
           <!-- Genre chips (YouTube Music's mood chips): a click opens that genre's trending tracks. -->
@@ -53,7 +54,7 @@
 
           <!-- Listen again: 4-row grid that fills the width and scrolls sideways. -->
           <VerticalStackLayout Spacing="10" IsVisible="{Binding HasQuickPicks}" Margin="0,10,0,0">
-            <Label Text="Слухати знову" Style="{StaticResource SectionTitle}" />
+            <Label Text="{loc:Tr Home_ListenAgain}" Style="{StaticResource SectionTitle}" />
             <CollectionView HeightRequest="192" ItemsSource="{Binding QuickPicks}"
                             ItemTemplate="{StaticResource QuickPickTemplate}"
                             SelectionMode="Single" SelectedItem="{Binding SelectedQuickPick}">
@@ -64,26 +65,26 @@
           </VerticalStackLayout>
 
           <VerticalStackLayout Spacing="10" IsVisible="{Binding HasMixes}" Margin="0,14,0,0">
-            <Label Text="Ваші мікси" Style="{StaticResource SectionTitle}" />
+            <Label Text="{loc:Tr Home_YourMixes}" Style="{StaticResource SectionTitle}" />
             <CollectionView Style="{StaticResource Shelf}" ItemsSource="{Binding Mixes}" SelectedItem="{Binding SelectedCard}" />
           </VerticalStackLayout>
 
           <VerticalStackLayout Spacing="10" IsVisible="{Binding HasBecauseYouListened}" Margin="0,14,0,0">
-            <Label Text="Тому що ви слухали" Style="{StaticResource SectionTitle}" />
+            <Label Text="{loc:Tr Home_BecauseYouListened}" Style="{StaticResource SectionTitle}" />
             <CollectionView Style="{StaticResource Shelf}" ItemsSource="{Binding BecauseYouListened}" SelectedItem="{Binding SelectedCard}" />
           </VerticalStackLayout>
 
           <!-- New for you: never-played tracks in the user's taste; a tap starts a radio. -->
           <VerticalStackLayout Spacing="10" IsVisible="{Binding HasNewForYou}" Margin="0,14,0,0">
-            <Label Text="Нове для вас" Style="{StaticResource SectionTitle}" />
-            <Label Text="Треки, яких ви ще не слухали, схожі на ваших улюблених виконавців" Style="{StaticResource Secondary}" FontSize="13" Margin="0,-6,0,0" />
+            <Label Text="{loc:Tr Home_NewForYou}" Style="{StaticResource SectionTitle}" />
+            <Label Text="{loc:Tr Home_NewForYouHint}" Style="{StaticResource Secondary}" FontSize="13" Margin="0,-6,0,0" />
             <CollectionView HeightRequest="215" ItemsSource="{Binding NewForYou}"
                             ItemTemplate="{StaticResource TrackCardTemplate}" ItemsLayout="HorizontalList"
                             SelectionMode="Single" SelectedItem="{Binding SelectedNewTrack}" />
           </VerticalStackLayout>
 
           <VerticalStackLayout Spacing="10" IsVisible="{Binding HasArtistRadios}" Margin="0,14,0,0">
-            <Label Text="Радіо улюблених виконавців" Style="{StaticResource SectionTitle}" />
+            <Label Text="{loc:Tr Home_ArtistRadios}" Style="{StaticResource SectionTitle}" />
             <CollectionView Style="{StaticResource Shelf}" ItemsSource="{Binding ArtistRadios}" SelectedItem="{Binding SelectedCard}" />
           </VerticalStackLayout>
         </VerticalStackLayout>

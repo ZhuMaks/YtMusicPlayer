@@ -10,6 +10,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:YtMusicPlayer.ViewModels"
              xmlns:models="clr-namespace:YtMusicPlayer.Core.Models;assembly=YtMusicPlayer.Core"
+             xmlns:loc="clr-namespace:YtMusicPlayer.Localization"
              x:Class="YtMusicPlayer.Controls.SideBarView"
              x:DataType="vm:SidebarViewModel"
              IsVisible="{OnPlatform WinUI=True, Default=False}">
@@ -59,12 +60,12 @@
     </Style>
   </ContentView.Resources>
 
-  <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,*" Padding="12,12,12,8" BackgroundColor="{StaticResource SidebarBackground}">
+  <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,*,Auto" Padding="12,12,12,8" BackgroundColor="{StaticResource SidebarBackground}">
 
     <!-- Collapse / expand + app name. The menu button keeps its place in both modes. -->
     <Grid ColumnDefinitions="48,*" ColumnSpacing="8" Margin="0,0,0,12">
       <ImageButton Source="icon_menu.png" Style="{StaticResource IconButton}"
-                   Command="{Binding ToggleExpandedCommand}" ToolTipProperties.Text="Згорнути / розгорнути панель" />
+                   Command="{Binding ToggleExpandedCommand}" ToolTipProperties.Text="{loc:Tr Sidebar_Toggle}" />
       <Label x:Name="AppName" Grid.Column="1" VerticalOptions="Center" FontSize="18" FontAttributes="Bold">
         <Label.FormattedText>
           <FormattedString>
@@ -76,22 +77,22 @@
     </Grid>
 
     <VerticalStackLayout Grid.Row="1" Spacing="4">
-      <Button x:Name="HomeTab" Text="Головна" ImageSource="tab_home.png" Style="{StaticResource NavItem}"
+      <Button x:Name="HomeTab" Text="{loc:Tr Nav_Home}" ImageSource="tab_home.png" Style="{StaticResource NavItem}"
               Clicked="OnSectionClicked" CommandParameter="home" />
-      <Button x:Name="SearchTab" Text="Пошук" ImageSource="tab_search.png" Style="{StaticResource NavItem}"
+      <Button x:Name="SearchTab" Text="{loc:Tr Nav_Search}" ImageSource="tab_search.png" Style="{StaticResource NavItem}"
               Clicked="OnSectionClicked" CommandParameter="search" />
-      <Button x:Name="LibraryTab" Text="Бібліотека" ImageSource="tab_library.png" Style="{StaticResource NavItem}"
+      <Button x:Name="LibraryTab" Text="{loc:Tr Nav_Library}" ImageSource="tab_library.png" Style="{StaticResource NavItem}"
               Clicked="OnSectionClicked" CommandParameter="library" />
-      <Button x:Name="AccountTab" Text="Акаунт" ImageSource="tab_account.png" Style="{StaticResource NavItem}"
+      <Button x:Name="AccountTab" Text="{loc:Tr Nav_Account}" ImageSource="tab_account.png" Style="{StaticResource NavItem}"
               Clicked="OnSectionClicked" CommandParameter="account" />
     </VerticalStackLayout>
 
     <BoxView Grid.Row="2" HeightRequest="1" Color="{StaticResource Divider}" Margin="4,14" />
 
-    <Button x:Name="NewPlaylistButton" Grid.Row="3" Text="Новий плейлист" ImageSource="icon_add.png" Style="{StaticResource SecondaryButton}"
+    <Button x:Name="NewPlaylistButton" Grid.Row="3" Text="{loc:Tr Common_NewPlaylist}" ImageSource="icon_add.png" Style="{StaticResource SecondaryButton}"
             HeightRequest="38" HorizontalOptions="Fill" Command="{Binding CreatePlaylistCommand}" />
 
-    <Label x:Name="PlaylistsCaption" Grid.Row="4" Text="Мої плейлисти" Style="{StaticResource Caption}" Margin="6,16,6,6" />
+    <Label x:Name="PlaylistsCaption" Grid.Row="4" Text="{loc:Tr Sidebar_MyPlaylists}" Style="{StaticResource Caption}" Margin="6,16,6,6" />
 
     <CollectionView x:Name="PlaylistList" Grid.Row="5"
                     ItemsSource="{Binding Playlists}"
@@ -101,14 +102,19 @@
         <DataTemplate x:DataType="models:PlaylistInfo">
           <VerticalStackLayout Padding="8,7" Spacing="1">
             <Label Text="{Binding Title}" FontSize="14" LineBreakMode="TailTruncation" />
-            <Label Text="{Binding TrackCount, StringFormat='Треків: {0}'}" Style="{StaticResource Secondary}" FontSize="12" />
+            <Label Text="{Binding TrackCount, Converter={StaticResource LocalizedFormat}, ConverterParameter=Common_TrackCountFormat}" Style="{StaticResource Secondary}" FontSize="12" />
           </VerticalStackLayout>
         </DataTemplate>
       </CollectionView.ItemTemplate>
       <CollectionView.EmptyView>
-        <Label Text="Збережіть мікс або створіть свій плейлист." Style="{StaticResource Secondary}"
+        <Label Text="{loc:Tr Sidebar_Empty}" Style="{StaticResource Secondary}"
                FontSize="12" Margin="6,0" />
       </CollectionView.EmptyView>
     </CollectionView>
+
+    <!-- Settings at the bottom, as in most desktop apps. -->
+    <Button x:Name="SettingsTab" Grid.Row="6" Text="{loc:Tr Nav_Settings}" ImageSource="icon_settings.png"
+            Style="{StaticResource NavItem}" Margin="0,8,0,0"
+            Clicked="OnSectionClicked" CommandParameter="settings" />
   </Grid>
 </ContentView>

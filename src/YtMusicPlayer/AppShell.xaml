@@ -2,16 +2,17 @@
 <Shell xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
        xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
        xmlns:views="clr-namespace:YtMusicPlayer.Views"
+       xmlns:loc="clr-namespace:YtMusicPlayer.Localization"
        x:Class="YtMusicPlayer.AppShell"
        Shell.FlyoutBehavior="Disabled"
        Title="YtMusicPlayer">
 
   <!-- Bottom tabs on Android, top tabs on Windows. Pages are created through DI. -->
   <TabBar>
-    <ShellContent Title="Головна" Icon="tab_home.png" ContentTemplate="{DataTemplate views:HomePage}" Route="home" />
-    <ShellContent Title="Пошук" Icon="tab_search.png" ContentTemplate="{DataTemplate views:SearchPage}" Route="search" />
-    <ShellContent Title="Бібліотека" Icon="tab_library.png" ContentTemplate="{DataTemplate views:LibraryPage}" Route="library" />
-    <ShellContent Title="Акаунт" Icon="tab_account.png" ContentTemplate="{DataTemplate views:AccountPage}" Route="account" />
+    <ShellContent Title="{loc:Tr Nav_Home}" Icon="tab_home.png" ContentTemplate="{DataTemplate views:HomePage}" Route="home" />
+    <ShellContent Title="{loc:Tr Nav_Search}" Icon="tab_search.png" ContentTemplate="{DataTemplate views:SearchPage}" Route="search" />
+    <ShellContent Title="{loc:Tr Nav_Library}" Icon="tab_library.png" ContentTemplate="{DataTemplate views:LibraryPage}" Route="library" />
+    <ShellContent Title="{loc:Tr Nav_Account}" Icon="tab_account.png" ContentTemplate="{DataTemplate views:AccountPage}" Route="account" />
   </TabBar>
 
 </Shell>

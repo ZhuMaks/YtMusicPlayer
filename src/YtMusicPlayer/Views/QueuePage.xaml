@@ -4,9 +4,10 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:YtMusicPlayer.ViewModels"
              xmlns:controls="clr-namespace:YtMusicPlayer.Controls"
+             xmlns:loc="clr-namespace:YtMusicPlayer.Localization"
              x:Class="YtMusicPlayer.Views.QueuePage"
              x:DataType="vm:PlayerViewModel"
-             Title="Зараз грає">
+             Title="{loc:Tr Queue_NowPlaying}">
 
   <!-- Sidebar, back button and player bar around the page (Controls/AppFrame.xaml). -->
   <controls:AppFrame>
@@ -15,7 +16,7 @@
 
         <!-- Left: the current track, big. -->
         <VerticalStackLayout Spacing="14" VerticalOptions="Start">
-          <Label Text="Зараз грає" Style="{StaticResource Caption}" />
+          <Label Text="{loc:Tr Queue_NowPlaying}" Style="{StaticResource Caption}" />
           <Border StrokeThickness="0" StrokeShape="RoundRectangle 12" BackgroundColor="{StaticResource Surface}"
                   WidthRequest="320" HeightRequest="320" HorizontalOptions="Start">
             <Image Source="{Binding CurrentTrack.ThumbnailUrl, Converter={StaticResource UrlToImage}}" Aspect="AspectFill" />
@@ -23,26 +24,26 @@
           <Label Text="{Binding CurrentTrack.Title}" FontSize="24" FontAttributes="Bold" LineBreakMode="TailTruncation" />
           <Label Text="{Binding CurrentTrack.Artist}" Style="{StaticResource Secondary}" FontSize="16" />
           <HorizontalStackLayout Spacing="10">
-            <Button Text="Радіо за цим треком" ImageSource="icon_radio.png" Style="{StaticResource PrimaryButton}"
+            <Button Text="{loc:Tr Player_RadioFromTrack}" ImageSource="icon_radio.png" Style="{StaticResource PrimaryButton}"
                     Command="{Binding StartRadioFromCurrentCommand}" />
             <!-- Keep this radio / queue (in the order arranged below) as an own playlist. -->
-            <Button Text="Зберегти" ImageSource="icon_add.png" Style="{StaticResource SecondaryButton}"
+            <Button Text="{loc:Tr Common_Save}" ImageSource="icon_add.png" Style="{StaticResource SecondaryButton}"
                     Command="{Binding SaveQueueAsPlaylistCommand}"
-                    ToolTipProperties.Text="Зберегти поточний трек і чергу як мій плейлист" />
+                    ToolTipProperties.Text="{loc:Tr Queue_SaveTooltip}" />
             <ImageButton Source="{Binding LikeIcon}" Style="{StaticResource IconButton}" WidthRequest="44" HeightRequest="44"
-                         Command="{Binding ToggleLikeCommand}" ToolTipProperties.Text="Вподобати" />
+                         Command="{Binding ToggleLikeCommand}" ToolTipProperties.Text="{loc:Tr Player_Like}" />
           </HorizontalStackLayout>
         </VerticalStackLayout>
 
         <!-- Right: what plays next. -->
         <Grid Grid.Column="1" RowDefinitions="Auto,Auto,*" RowSpacing="10">
           <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
-            <Label Text="Далі в черзі" Style="{StaticResource SectionTitle}" VerticalOptions="Center" />
-            <Label Grid.Column="1" Text="Автовідтворення" Style="{StaticResource Secondary}" VerticalOptions="Center" />
+            <Label Text="{loc:Tr Player_UpNext}" Style="{StaticResource SectionTitle}" VerticalOptions="Center" />
+            <Label Grid.Column="1" Text="{loc:Tr Queue_Autoplay}" Style="{StaticResource Secondary}" VerticalOptions="Center" />
             <Switch Grid.Column="2" IsToggled="{Binding IsAutoplayEnabled}" VerticalOptions="Center" />
           </Grid>
           <Label Grid.Row="1" Style="{StaticResource Secondary}" FontSize="12"
-                 Text="Перетягуйте треки, щоб змінити порядок. Коли черга закінчується, далі гратимуть схожі треки — як на YouTube." />
+                 Text="{loc:Tr Queue_Hint}" />
           <!-- Drag and drop changes the play order; the page passes it on to the queue. -->
           <CollectionView Grid.Row="2"
                           CanReorderItems="True"
@@ -52,7 +53,7 @@
                           SelectionMode="Single"
                           SelectedItem="{Binding SelectedUpNext}">
             <CollectionView.EmptyView>
-              <Label Text="Черга порожня. Увімкніть автовідтворення або радіо за треком."
+              <Label Text="{loc:Tr Queue_Empty}"
                      Style="{StaticResource Secondary}" Margin="8,16" />
             </CollectionView.EmptyView>
           </CollectionView>

@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Messaging;
 using YtMusicPlayer.Core.Abstractions;
 using YtMusicPlayer.Core.Models;
 using YtMusicPlayer.Messages;
+using YtMusicPlayer.Resources.Strings;
 using YtMusicPlayer.Services;
 
 namespace YtMusicPlayer.ViewModels;
@@ -52,7 +53,7 @@ public sealed partial class SidebarViewModel : ObservableObject, IRecipient<Play
     [RelayCommand]
     private async Task CreatePlaylistAsync()
     {
-        var name = await _dialogs.PromptAsync("Новий плейлист", "Назва плейлиста");
+        var name = await _dialogs.PromptAsync(AppResources.Common_NewPlaylist, AppResources.Common_PlaylistName);
         if (name is null)
         {
             return;

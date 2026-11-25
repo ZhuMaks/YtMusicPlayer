@@ -3,6 +3,8 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using YtMusicPlayer.Core.Abstractions;
 using YtMusicPlayer.Core.Models;
+using YtMusicPlayer.Localization;
+using YtMusicPlayer.Resources.Strings;
 using YtMusicPlayer.Services;
 using YtMusicPlayer.YouTube.Api;
 using YtMusicPlayer.YouTube.Auth;
@@ -82,7 +84,7 @@ public sealed partial class AccountViewModel : ObservableObject, IDisposable
 
         if (!_auth.IsConfigured)
         {
-            StatusText = "Вхід через Google не налаштовано: додайте файл google-client.local.json (інструкція в README).";
+            StatusText = AppResources.Account_NotConfigured;
             return;
         }
 
@@ -98,7 +100,7 @@ public sealed partial class AccountViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private Task SignInAsync() => RunBusyAsync(async () =>
     {
-        StatusText = "Завершіть вхід у браузері, що відкрився…";
+        StatusText = AppResources.Account_FinishInBrowser;
         await _auth.SignInAsync();
         await LoadPlaylistsAsync();
     });
@@ -130,7 +132,7 @@ public sealed partial class AccountViewModel : ObservableObject, IDisposable
 
     private async Task LoadPlaylistsAsync()
     {
-        StatusText = "Завантажую плейлисти з YouTube…";
+        StatusText = AppResources.Account_LoadingPlaylists;
         var items = await _playlists.GetPlaylistsAsync();
 
         Playlists.Clear();
@@ -138,7 +140,7 @@ public sealed partial class AccountViewModel : ObservableObject, IDisposable
         {
             // The provider uses English for the built-in list; the UI shows its own name.
             Playlists.Add(item.Id == YouTubePlaylistProvider.LikedVideosPlaylistId
-                ? item with { Title = "Вподобані на YouTube" }
+                ? item with { Title = AppResources.Account_LikedOnYouTube }
                 : item);
         }
 
@@ -160,19 +162,19 @@ public sealed partial class AccountViewModel : ObservableObject, IDisposable
         }
         catch (OperationCanceledException)
         {
-            StatusText = "Час на вхід вичерпано. Спробуйте ще раз.";
+            StatusText = AppResources.Account_SignInTimeout;
         }
         catch (GoogleAuthException ex) when (ex.Error == "access_denied")
         {
-            StatusText = "Вхід скасовано.";
+            StatusText = AppResources.Account_SignInCancelled;
         }
         catch (GoogleAuthException ex) when (ex.IsInvalidGrant)
         {
-            StatusText = "Сесія завершилась. Увійдіть ще раз.";
+            StatusText = AppResources.Account_SessionExpired;
         }
         catch (Exception ex)
         {
-            StatusText = $"Помилка: {ex.Message}";
+            StatusText = Loc.Format(AppResources.Common_ErrorFormat, ex.Message);
         }
         finally
         {

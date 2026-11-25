@@ -1,23 +1,25 @@
 using YtMusicPlayer.Core.Models;
+using YtMusicPlayer.Localization;
+using YtMusicPlayer.Resources.Strings;
 
 namespace YtMusicPlayer.ViewModels;
 
 /// <summary>Display data for a mix/radio card on the home page.</summary>
 /// <param name="Playlist">The generated playlist behind the card.</param>
-/// <param name="Subtitle">"Artist A, Artist B та інші".</param>
+/// <param name="Subtitle">"Artist A, Artist B and others".</param>
 public sealed record MixCard(Playlist Playlist, string Subtitle)
 {
     /// <summary>Title in the UI language (Core names some mixes in English).</summary>
     public string Title => Playlist.Id switch
     {
-        "mix:top" => "Ваш топ",
-        "mix:forgotten" => "Давно не слухали",
-        "mix:onrepeat" => "На повторі",
-        "mix:liked" => "Улюблене та схоже",
-        "mix:daypart:Morning" => "Ранковий мікс",
-        "mix:daypart:Afternoon" => "Денний мікс",
-        "mix:daypart:Evening" => "Вечірній мікс",
-        "mix:daypart:Night" => "Нічний мікс",
+        "mix:top" => AppResources.Mix_Top,
+        "mix:forgotten" => AppResources.Mix_Forgotten,
+        "mix:onrepeat" => AppResources.Mix_OnRepeat,
+        "mix:liked" => AppResources.Mix_Liked,
+        "mix:daypart:Morning" => AppResources.Mix_Morning,
+        "mix:daypart:Afternoon" => AppResources.Mix_Afternoon,
+        "mix:daypart:Evening" => AppResources.Mix_Evening,
+        "mix:daypart:Night" => AppResources.Mix_Night,
         _ => Playlist.Title,
     };
 
@@ -38,7 +40,7 @@ public sealed record MixCard(Playlist Playlist, string Subtitle)
         {
             0 => string.Empty,
             <= 2 => string.Join(", ", artists),
-            _ => $"{artists[0]}, {artists[1]} та інші",
+            _ => Loc.Format(AppResources.Mix_ArtistsAndOthersFormat, artists[0], artists[1]),
         };
 
         return new MixCard(playlist, subtitle);

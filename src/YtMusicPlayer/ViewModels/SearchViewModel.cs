@@ -1,18 +1,21 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
 using YtMusicPlayer.Core.Abstractions;
 using YtMusicPlayer.Core.Models;
 using YtMusicPlayer.Core.Search;
+using YtMusicPlayer.Localization;
+using YtMusicPlayer.Messages;
+using YtMusicPlayer.Resources.Strings;
 
 namespace YtMusicPlayer.ViewModels;
 
 /// <summary>ViewModel for the search page: query, results, status.</summary>
-public sealed partial class SearchViewModel : ObservableObject, IDisposable
+public sealed partial class SearchViewModel : ObservableObject, IRecipient<LanguageChangedMessage>, IDisposable
 {
     // Saved as lines in Preferences (a query never contains a line break).
     private const string HistoryKey = "search.history";
-    private const string DefaultStatus = "Введіть запит, щоб знайти музику.";
 
     private readonly ITrackSearchService _search;
     private readonly PlayerViewModel _player;
@@ -24,11 +27,18 @@ public sealed partial class SearchViewModel : ObservableObject, IDisposable
         _search = search;
         _player = player;
         SearchQuery = string.Empty;
-        StatusText = DefaultStatus;
+        StatusText = AppResources.Search_Prompt;
 
         _history = new RecentSearches(Preferences.Default.Get(HistoryKey, string.Empty).Split('\n'));
         RefreshHistory();
+        WeakReferenceMessenger.Default.Register(this);
     }
+
+    // The status line is built in C#: say it again in the new language.
+    public void Receive(LanguageChangedMessage message) =>
+        StatusText = Results.Count == 0
+            ? AppResources.Search_Prompt
+            : Loc.Format(AppResources.Search_FoundFormat, Results.Count);
 
     /// <summary>Recent queries, shown while the search box is empty.</summary>
     public ObservableCollection<string> RecentSearches { get; } = [];
@@ -79,7 +89,7 @@ public sealed partial class SearchViewModel : ObservableObject, IDisposable
         var query = SearchQuery.Trim();
 
         IsSearching = true;
-        StatusText = $"Шукаю «{query}»…";
+        StatusText = Loc.Format(AppResources.Search_SearchingFormat, query);
         try
         {
             var tracks = await _search.SearchAsync(query, token);
@@ -90,7 +100,7 @@ public sealed partial class SearchViewModel : ObservableObject, IDisposable
                 Results.Add(track);
             }
 
-            StatusText = tracks.Count == 0 ? "Нічого не знайдено." : $"Знайдено треків: {tracks.Count}";
+            StatusText = tracks.Count == 0 ? AppResources.Search_NothingFound : Loc.Format(AppResources.Search_FoundFormat, tracks.Count);
             if (tracks.Count > 0)
             {
                 _history.Add(query);
@@ -103,7 +113,7 @@ public sealed partial class SearchViewModel : ObservableObject, IDisposable
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            StatusText = $"Помилка пошуку: {ex.Message}";
+            StatusText = Loc.Format(AppResources.Search_ErrorFormat, ex.Message);
         }
         finally
         {
@@ -140,7 +150,7 @@ public sealed partial class SearchViewModel : ObservableObject, IDisposable
         {
             _searchCts?.Cancel();
             Results.Clear();
-            StatusText = DefaultStatus;
+            StatusText = AppResources.Search_Prompt;
         }
     }
 
