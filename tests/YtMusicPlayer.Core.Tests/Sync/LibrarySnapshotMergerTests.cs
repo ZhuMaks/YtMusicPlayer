@@ -140,6 +140,26 @@ public class LibrarySnapshotMergerTests
     }
 
     [Fact]
+    public void Sessions_NewerPerDevice_AndTheirTracksAreKept()
+    {
+        var local = new LibrarySnapshot
+        {
+            Tracks = [TrackOf("a"), TrackOf("b")],
+            Sessions = [new("pc", "PC", ["a"], TimeSpan.FromSeconds(10), At(1)), new("phone", "Phone", ["b"], TimeSpan.Zero, At(9))],
+        };
+        var remote = new LibrarySnapshot
+        {
+            Tracks = [TrackOf("c")],
+            Sessions = [new("pc", "PC", ["c"], TimeSpan.FromSeconds(42), At(5))],
+        };
+
+        var merged = LibrarySnapshotMerger.Merge(local, remote);
+
+        Assert.Equal([("pc", "c"), ("phone", "b")], merged.Sessions.Select(s => (s.DeviceId, s.TrackIds[0])));
+        Assert.Equal(["b", "c"], merged.Tracks.Select(t => t.Id)); // "a" belonged only to the replaced session
+    }
+
+    [Fact]
     public void Result_DoesNotDependOnWhichSideIsLocal()
     {
         var tracks = new[] { TrackOf("a"), TrackOf("b"), TrackOf("c") };

@@ -12,12 +12,14 @@ public partial class App : Application
 {
     private readonly IServiceProvider _services;
     private readonly LibrarySyncService _sync;
+    private readonly PlaybackSessionRecorder _sessions;
 
     // App is created by the DI container (UseMauiApp<App>), so it can receive dependencies.
-    public App(IServiceProvider services, PlayerViewModel player, TrackMenu trackMenu, SidebarViewModel sidebar, LibrarySyncService sync)
+    public App(IServiceProvider services, PlayerViewModel player, TrackMenu trackMenu, SidebarViewModel sidebar, LibrarySyncService sync, PlaybackSessionRecorder sessions)
     {
         _services = services;
         _sync = sync;
+        _sessions = sessions;
         InitializeComponent();
         UserAppTheme = AppTheme.Dark;
 
@@ -31,6 +33,7 @@ public partial class App : Application
         // Library sync runs in the background for the whole app lifetime (the database exists by now).
         _sync.LibraryUpdated += OnLibrarySynced;
         _sync.Start();
+        _sessions.Start();
     }
 
     protected override Window CreateWindow(IActivationState? activationState)
@@ -44,8 +47,23 @@ public partial class App : Application
         // Back in the app: fetch what changed on other devices. Leaving it (a phone may then stop the
         // app at any time): send this device's changes right away.
         window.Resumed += (_, _) => _sync.RequestSync();
-        window.Stopped += (_, _) => _ = _sync.SyncAsync();
+        window.Stopped += (_, _) => _ = SaveAndSyncAsync();
         return window;
+    }
+
+    // The position at the moment the app is left, so another device can continue from there.
+    private async Task SaveAndSyncAsync()
+    {
+        try
+        {
+            await _sessions.SaveAsync();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            System.Diagnostics.Debug.WriteLine($"[App] Saving the playback session failed: {ex}");
+        }
+
+        await _sync.SyncAsync();
     }
 
     // Sync raises this on a background thread; the UI is updated on the main thread.
@@ -59,6 +77,7 @@ public partial class App : Application
     {
         _sync.LibraryUpdated -= OnLibrarySynced;
         _sync.Dispose();
+        _sessions.Dispose();
         _services.GetRequiredService<PlayerViewModel>().Dispose();
         _services.GetRequiredService<PlayerService>().Dispose();
         if (_services.GetRequiredService<IAudioPlayer>() is IDisposable audioPlayer)

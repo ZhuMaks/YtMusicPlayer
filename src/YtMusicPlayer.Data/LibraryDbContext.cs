@@ -24,6 +24,8 @@ public sealed class LibraryDbContext(DbContextOptions<LibraryDbContext> options)
 
     public DbSet<SettingEntity> Settings => Set<SettingEntity>();
 
+    public DbSet<PlaybackSessionEntity> PlaybackSessions => Set<PlaybackSessionEntity>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
@@ -83,6 +85,13 @@ public sealed class LibraryDbContext(DbContextOptions<LibraryDbContext> options)
         modelBuilder.Entity<SettingEntity>(setting =>
         {
             setting.HasKey(s => s.Key);
+        });
+
+        // Keep in sync with LibraryDatabaseMigrator.UpgradeTo8.
+        modelBuilder.Entity<PlaybackSessionEntity>(session =>
+        {
+            session.HasKey(s => s.DeviceId);
+            session.Ignore(s => s.TrackIdList);
         });
     }
 }

@@ -84,12 +84,15 @@ Tokens are kept in the OS secure storage. The app requests read-only access to Y
 
 ## Library sync
 
-Likes, own playlists and the latest listening history are synced between all devices signed in
-to the same Google account. Each device works with its local SQLite database (so the app works
-offline) and exchanges one gzip-compressed JSON file in the app's hidden
+Everything except per-device preferences (volume, language) is shared by all devices signed in to
+the same Google account: likes, own playlists, the whole listening history, search history, the
+autoplay setting, and what each device was playing, so the home page offers *Continue from <device>*
+at the position where the other device stopped. Each device works with its local SQLite database
+(so the app works offline) and exchanges gzip-compressed JSON files in the app's hidden
 [appDataFolder](https://developers.google.com/workspace/drive/api/guides/appdata) on Google Drive:
-download → merge → upload if something changed. The `drive.appdata` permission only gives access
-to that folder, not to the user's files.
+`library.json.gz` and one `history-yyyy-MM.json.gz` per month. Each device remembers the version of
+every file and skips files that changed on neither side, so a normal sync transfers only what
+changed. The `drive.appdata` permission only gives access to that folder, not to the user's files.
 
 Merging is "last writer wins" per item: every like and playlist carries the time of its last
 change, and deletions leave a *tombstone* with the time of deletion, so a deleted item is not

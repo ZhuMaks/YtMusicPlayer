@@ -99,6 +99,22 @@ public sealed class SqliteLibrarySyncRepositoryTests : IDisposable
     }
 
     [Fact]
+    public async Task PlaybackSession_ReachesTheOtherDevice_WithItsTracks()
+    {
+        var at = new DateTimeOffset(2026, 11, 26, 10, 0, 0, TimeSpan.Zero);
+        await _pc.Sessions.SaveAsync(new PlaybackSession("pc", "My PC", [s_b, s_a], TimeSpan.FromSeconds(135), at));
+
+        Assert.True(await _phone.Sync.MergeAsync(await _pc.Sync.ExportAsync()));
+
+        var session = Assert.Single(await _phone.Sessions.GetAllAsync());
+        Assert.Equal(("pc", "My PC"), (session.DeviceId, session.DeviceName));
+        Assert.Equal([s_b, s_a], session.Tracks);
+        Assert.Equal(TimeSpan.FromSeconds(135), session.Position);
+        Assert.Equal(at, session.UpdatedAt);
+        Assert.False(await _phone.Sync.MergeAsync(await _pc.Sync.ExportAsync()));
+    }
+
+    [Fact]
     public async Task DeletionsOnOneDevice_ReachTheOther()
     {
         await _pc.Library.SetLikedAsync(s_a, true);
@@ -160,7 +176,10 @@ public sealed class SqliteLibrarySyncRepositoryTests : IDisposable
             Library = new SqliteLibraryRepository(factory, Changes);
             Playlists = new SqlitePlaylistRepository(factory, TimeProvider.System, Changes);
             Sync = new SqliteLibrarySyncRepository(factory);
+            Sessions = new SqlitePlaybackSessionRepository(factory, Changes);
         }
+
+        public SqlitePlaybackSessionRepository Sessions { get; }
 
         public LibraryChangeNotifier Changes { get; } = new();
 

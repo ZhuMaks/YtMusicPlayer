@@ -14,7 +14,8 @@ namespace YtMusicPlayer.Core.Sync;
 /// A deletion wins over versions older than it.</item>
 /// <item>History plays are only ever added, so both histories are simply joined.</item>
 /// <item>Search queries: like likes (the later of "searched" and "removed" wins), the newest
-/// <see cref="RecentSearches.MaxCount"/> are kept. Settings: the later change wins.</item>
+/// <see cref="RecentSearches.MaxCount"/> are kept. Settings and each device's playback session:
+/// the later change wins.</item>
 /// </list>
 /// <para>Except for track metadata (where the cloud copy wins), the result does not depend on which
 /// side is "local": every device ends up with the same library, whatever the order of syncs.</para>
@@ -79,6 +80,13 @@ public static class LibrarySnapshotMerger
             .OrderBy(s => s.Key, StringComparer.Ordinal)
             .ToList();
 
+        var sessions = local.Sessions
+            .Concat(remote.Sessions)
+            .GroupBy(s => s.DeviceId, StringComparer.Ordinal)
+            .Select(g => g.Aggregate(PickNewer))
+            .OrderBy(s => s.DeviceId, StringComparer.Ordinal)
+            .ToList();
+
         var history = local.History
             .Concat(remote.History)
             .DistinctBy(p => (p.TrackId, p.PlayedAtUtc))
@@ -88,7 +96,7 @@ public static class LibrarySnapshotMerger
 
         return new LibrarySnapshot
         {
-            Tracks = MergeTracks(local.Tracks, remote.Tracks, likes, playlists, history),
+            Tracks = MergeTracks(local.Tracks, remote.Tracks, likes, playlists, history, sessions),
             Likes = likes.OrderBy(l => l.TrackId, StringComparer.Ordinal).ToList(),
             Playlists = playlists.OrderBy(p => p.Id, StringComparer.Ordinal).ToList(),
             History = history,
@@ -102,6 +110,7 @@ public static class LibrarySnapshotMerger
                 .Take(RecentSearches.MaxCount)
                 .ToList(),
             Settings = settings,
+            Sessions = sessions,
         };
     }
 
@@ -134,6 +143,14 @@ public static class LibrarySnapshotMerger
         return byTime != 0 ? (byTime > 0 ? a : b) : (string.CompareOrdinal(a.Value, b.Value) >= 0 ? a : b);
     }
 
+    private static SyncedSession PickNewer(SyncedSession a, SyncedSession b)
+    {
+        var byTime = a.UpdatedAtUtc.CompareTo(b.UpdatedAtUtc);
+        return byTime != 0
+            ? (byTime > 0 ? a : b)
+            : (string.CompareOrdinal(string.Join(',', a.TrackIds), string.Join(',', b.TrackIds)) >= 0 ? a : b);
+    }
+
     private static string Fingerprint(SyncedPlaylist playlist) =>
         playlist.Name + "\u001f" + string.Join('\u001f', playlist.TrackIds);
 
@@ -143,11 +160,13 @@ public static class LibrarySnapshotMerger
         IReadOnlyList<Track> remote,
         List<SyncedLike> likes,
         List<SyncedPlaylist> playlists,
-        List<SyncedPlay> history)
+        List<SyncedPlay> history,
+        List<SyncedSession> sessions)
     {
         var used = likes.Select(l => l.TrackId)
             .Concat(playlists.SelectMany(p => p.TrackIds))
             .Concat(history.Select(p => p.TrackId))
+            .Concat(sessions.SelectMany(s => s.TrackIds))
             .ToHashSet(StringComparer.Ordinal);
 
         var tracks = new Dictionary<string, Track>(StringComparer.Ordinal);

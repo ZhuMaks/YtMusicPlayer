@@ -32,6 +32,23 @@
                          VerticalOptions="Center" Command="{Binding RefreshCommand}" ToolTipProperties.Text="{loc:Tr Home_RefreshTooltip}" />
           </Grid>
 
+          <!-- Continue what another device of the same account was playing (library sync). -->
+          <Border IsVisible="{Binding HasContinue}" BackgroundColor="{StaticResource Surface}"
+                  StrokeThickness="0" StrokeShape="RoundRectangle 12" Padding="12" Margin="0,4,0,0">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+              <Border StrokeThickness="0" StrokeShape="RoundRectangle 6" WidthRequest="56" HeightRequest="56" VerticalOptions="Center">
+                <Image Source="{Binding ContinueThumbnail}" Aspect="AspectFill" />
+              </Border>
+              <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                <Label Text="{Binding ContinueCaption}" Style="{StaticResource Secondary}" FontSize="12" LineBreakMode="TailTruncation" />
+                <Label Text="{Binding ContinueTitle}" FontAttributes="Bold" FontSize="15" LineBreakMode="TailTruncation" />
+                <Label Text="{Binding ContinueDetail}" Style="{StaticResource Secondary}" FontSize="12" LineBreakMode="TailTruncation" />
+              </VerticalStackLayout>
+              <Button Grid.Column="2" Text="{loc:Tr Home_Continue}" Style="{StaticResource PrimaryButton}"
+                      VerticalOptions="Center" Command="{Binding ContinueListeningCommand}" />
+            </Grid>
+          </Border>
+
           <!-- Genre chips (YouTube Music's mood chips): a click opens that genre's trending tracks. -->
           <ScrollView Orientation="Horizontal" HorizontalScrollBarVisibility="Never" Margin="0,4,0,0">
             <HorizontalStackLayout BindableLayout.ItemsSource="{Binding Genres}">

@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
+using YtMusicPlayer.Converters;
 using YtMusicPlayer.Core.Abstractions;
 using YtMusicPlayer.Core.Models;
 using YtMusicPlayer.Core.Recommendations;
@@ -13,10 +14,13 @@ using YtMusicPlayer.Services;
 namespace YtMusicPlayer.ViewModels;
 
 /// <summary>ViewModel for the home page: personal mixes, "because you listened", artist radios, genre charts.</summary>
-public sealed partial class HomeViewModel : ObservableObject, IRecipient<LanguageChangedMessage>
+public sealed partial class HomeViewModel : ObservableObject, IRecipient<LanguageChangedMessage>, IRecipient<LibrarySyncedMessage>
 {
     // The feed is rebuilt at most this often when the page re-appears (manual refresh always works).
     private static readonly TimeSpan s_autoRefreshInterval = TimeSpan.FromHours(3);
+
+    // Older sessions of other devices are not offered any more.
+    private static readonly TimeSpan s_continueMaxAge = TimeSpan.FromDays(7);
 
     private const int ChartLength = 50;
     private const int QuickPickCount = 15;
@@ -26,6 +30,9 @@ public sealed partial class HomeViewModel : ObservableObject, IRecipient<Languag
     private readonly ILibraryRepository _library;
     private readonly PlayerViewModel _player;
     private readonly INavigationService _navigation;
+    private readonly IPlaybackSessionRepository _sessions;
+    private readonly IDeviceIdentity _device;
+    private readonly TimeProvider _time;
     private DateTimeOffset? _builtAt;
 
     public HomeViewModel(
@@ -33,17 +40,44 @@ public sealed partial class HomeViewModel : ObservableObject, IRecipient<Languag
         IChartService charts,
         ILibraryRepository library,
         PlayerViewModel player,
-        INavigationService navigation)
+        INavigationService navigation,
+        IPlaybackSessionRepository sessions,
+        IDeviceIdentity device,
+        TimeProvider time)
     {
         _engine = engine;
         _charts = charts;
         _library = library;
         _player = player;
         _navigation = navigation;
+        _sessions = sessions;
+        _device = device;
+        _time = time;
         StatusText = string.Empty;
         Greeting = CreateGreeting();
-        WeakReferenceMessenger.Default.Register(this);
+        WeakReferenceMessenger.Default.Register<LanguageChangedMessage>(this);
+        WeakReferenceMessenger.Default.Register<LibrarySyncedMessage>(this);
     }
+
+    // Another device may have played something since.
+    public void Receive(LibrarySyncedMessage message) => _ = LoadContinueAsync();
+
+    /// <summary>What another device played more recently than this one, or null.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasContinue), nameof(ContinueCaption), nameof(ContinueTitle), nameof(ContinueDetail), nameof(ContinueThumbnail))]
+    public partial PlaybackSession? ContinueSession { get; set; }
+
+    public bool HasContinue => ContinueSession is { Tracks.Count: > 0 };
+
+    public string ContinueCaption => ContinueSession is { } session ? Loc.Format(AppResources.Home_ContinueFromFormat, session.DeviceName) : string.Empty;
+
+    public string ContinueTitle => ContinueSession?.Tracks.FirstOrDefault()?.Title ?? string.Empty;
+
+    public string ContinueDetail => ContinueSession is { Tracks: [var track, ..] } session
+        ? Loc.Format(AppResources.Home_StoppedAtFormat, track.Artist, TimeFormatter.Format(session.Position))
+        : string.Empty;
+
+    public string? ContinueThumbnail => ContinueSession?.Tracks.FirstOrDefault()?.ThumbnailUrl;
 
     // Card subtitles, greeting and status were built in the old language: rebuild on next appearing.
     public void Receive(LanguageChangedMessage message)
@@ -112,6 +146,8 @@ public sealed partial class HomeViewModel : ObservableObject, IRecipient<Languag
     [RelayCommand]
     private async Task AppearingAsync()
     {
+        _ = LoadContinueAsync();
+
         if (_builtAt is { } builtAt && DateTimeOffset.UtcNow - builtAt < s_autoRefreshInterval)
         {
             return;
@@ -119,6 +155,39 @@ public sealed partial class HomeViewModel : ObservableObject, IRecipient<Languag
 
         Greeting = CreateGreeting();
         await RefreshAsync();
+    }
+
+    [RelayCommand]
+    private Task ContinueListeningAsync()
+    {
+        if (ContinueSession is not { } session)
+        {
+            return Task.CompletedTask;
+        }
+
+        // Playing here makes this device's session the newest one, so the card would hide anyway.
+        ContinueSession = null;
+        return _player.ResumeAsync(session);
+    }
+
+    // Newest session of another device, if it is newer than this device's own and not too old.
+    private async Task LoadContinueAsync()
+    {
+        try
+        {
+            var sessions = await _sessions.GetAllAsync();
+            var own = sessions.FirstOrDefault(s => s.DeviceId == _device.Id);
+            var now = _time.GetUtcNow();
+
+            ContinueSession = sessions
+                .Where(s => s.DeviceId != _device.Id && s.Tracks.Count > 0)
+                .Where(s => now - s.UpdatedAt < s_continueMaxAge && (own is null || s.UpdatedAt > own.UpdatedAt))
+                .MaxBy(s => s.UpdatedAt);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            System.Diagnostics.Debug.WriteLine($"[Home] Loading playback sessions failed: {ex}");
+        }
     }
 
     [RelayCommand]

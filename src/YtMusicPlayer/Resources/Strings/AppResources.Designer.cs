@@ -384,6 +384,24 @@ namespace YtMusicPlayer.Resources.Strings {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Continue.
+        /// </summary>
+        internal static string Home_Continue {
+            get {
+                return ResourceManager.GetString("Home_Continue", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Continue from {0}.
+        /// </summary>
+        internal static string Home_ContinueFromFormat {
+            get {
+                return ResourceManager.GetString("Home_ContinueFromFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Listen to a few tracks or like them (♡), and your mixes will appear here. Meanwhile, try the genres above..
         /// </summary>
         internal static string Home_EmptyFeed {
@@ -470,6 +488,15 @@ namespace YtMusicPlayer.Resources.Strings {
         internal static string Home_RefreshTooltip {
             get {
                 return ResourceManager.GetString("Home_RefreshTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} · stopped at {1}.
+        /// </summary>
+        internal static string Home_StoppedAtFormat {
+            get {
+                return ResourceManager.GetString("Home_StoppedAtFormat", resourceCulture);
             }
         }
         

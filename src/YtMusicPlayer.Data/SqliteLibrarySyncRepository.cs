@@ -125,6 +125,7 @@ public sealed class SqliteLibrarySyncRepository(IDbContextFactory<LibraryDbConte
         changed |= await ApplyPlaylistsAsync(db, tracks, merged.Playlists, cancellationToken);
         changed |= await ApplySearchesAsync(db, merged.SearchHistory, cancellationToken);
         changed |= await ApplySettingsAsync(db, merged.Settings, cancellationToken);
+        changed |= await ApplySessionsAsync(db, merged.Sessions, cancellationToken);
         await ApplyTombstonesAsync(db, merged.Tombstones, cancellationToken);
         changed |= await AddMissingPlaysAsync(db, tracks, remote.History, cancellationToken) > 0;
 
@@ -158,6 +159,7 @@ public sealed class SqliteLibrarySyncRepository(IDbContextFactory<LibraryDbConte
         var tombstones = await db.SyncTombstones.AsNoTracking().ToListAsync(cancellationToken);
         var searches = await db.SearchHistory.AsNoTracking().ToListAsync(cancellationToken);
         var settings = await db.Settings.AsNoTracking().ToListAsync(cancellationToken);
+        var sessions = await db.PlaybackSessions.AsNoTracking().ToListAsync(cancellationToken);
 
         var snapshot = new LibrarySnapshot
         {
@@ -189,12 +191,17 @@ public sealed class SqliteLibrarySyncRepository(IDbContextFactory<LibraryDbConte
                 .Select(s => new SyncedSetting(s.Key, s.Value, Utc(s.UpdatedAtUtc)))
                 .OrderBy(s => s.Key, StringComparer.Ordinal)
                 .ToList(),
+            Sessions = sessions
+                .Select(s => new SyncedSession(s.DeviceId, s.DeviceName, s.TrackIdList, s.Position, Utc(s.UpdatedAtUtc)))
+                .OrderBy(s => s.DeviceId, StringComparer.Ordinal)
+                .ToList(),
         };
 
         // Only the tracks the snapshot refers to.
         var used = snapshot.Likes.Select(l => l.TrackId)
             .Concat(snapshot.Playlists.SelectMany(p => p.TrackIds))
             .Concat(snapshot.History.Select(h => h.TrackId))
+            .Concat(snapshot.Sessions.SelectMany(s => s.TrackIds))
             .ToHashSet(StringComparer.Ordinal);
         var allTracks = await db.Tracks.AsNoTracking().ToListAsync(cancellationToken);
 
@@ -380,6 +387,34 @@ public sealed class SqliteLibrarySyncRepository(IDbContextFactory<LibraryDbConte
         foreach (var merged in wanted.Values)
         {
             db.Settings.Add(new SettingEntity { Key = merged.Key, Value = merged.Value, UpdatedAtUtc = merged.UpdatedAtUtc });
+            changed = true;
+        }
+
+        return changed;
+    }
+
+    private static async Task<bool> ApplySessionsAsync(LibraryDbContext db, IReadOnlyList<SyncedSession> sessions, CancellationToken cancellationToken)
+    {
+        var changed = false;
+        var rows = await db.PlaybackSessions.ToDictionaryAsync(s => s.DeviceId, StringComparer.Ordinal, cancellationToken);
+
+        foreach (var merged in sessions)
+        {
+            var trackIds = string.Join(',', merged.TrackIds);
+            if (!rows.TryGetValue(merged.DeviceId, out var row))
+            {
+                row = new PlaybackSessionEntity { DeviceId = merged.DeviceId, DeviceName = merged.DeviceName, TrackIds = trackIds };
+                db.PlaybackSessions.Add(row);
+            }
+            else if (row.DeviceName == merged.DeviceName && row.TrackIds == trackIds && row.Position == merged.Position && row.UpdatedAtUtc == merged.UpdatedAtUtc)
+            {
+                continue;
+            }
+
+            row.DeviceName = merged.DeviceName;
+            row.TrackIds = trackIds;
+            row.Position = merged.Position;
+            row.UpdatedAtUtc = merged.UpdatedAtUtc;
             changed = true;
         }
 

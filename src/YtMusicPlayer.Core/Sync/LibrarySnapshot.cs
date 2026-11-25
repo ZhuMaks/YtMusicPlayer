@@ -24,6 +24,9 @@ public sealed record SyncedSearch(string Query, DateTime SearchedAtUtc);
 /// <summary>An app setting that follows the user to every device (e.g. autoplay).</summary>
 public sealed record SyncedSetting(string Key, string Value, DateTime UpdatedAtUtc);
 
+/// <summary>What a device was playing (see <see cref="Models.PlaybackSession"/>); one per device.</summary>
+public sealed record SyncedSession(string DeviceId, string DeviceName, IReadOnlyList<string> TrackIds, TimeSpan Position, DateTime UpdatedAtUtc);
+
 /// <summary>One play from the listening history.</summary>
 public sealed record SyncedPlay(string TrackId, DateTime PlayedAtUtc);
 
@@ -65,6 +68,9 @@ public sealed record LibrarySnapshot
 
     /// <summary>Synced settings, by key.</summary>
     public IReadOnlyList<SyncedSetting> Settings { get; init; } = [];
+
+    /// <summary>The playback session of every device, by device id.</summary>
+    public IReadOnlyList<SyncedSession> Sessions { get; init; } = [];
 
     public static LibrarySnapshot Empty { get; } = new();
 }

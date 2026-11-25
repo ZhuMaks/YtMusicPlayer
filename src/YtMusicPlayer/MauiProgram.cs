@@ -116,6 +116,10 @@ public static class MauiProgram
 
         // Library sync between devices (Core logic; local side from Data, cloud side from the Google project).
         services.AddSingleton<LibrarySyncService>();
+
+        // "Continue on another device": this device's id and what it is playing.
+        services.AddSingleton<IDeviceIdentity, DeviceIdentity>();
+        services.AddSingleton<PlaybackSessionRecorder>();
     }
 
     // PlayerViewModel is shared by every page; SearchViewModel keeps results while switching tabs.

@@ -92,6 +92,17 @@ public sealed class PlayerService : IDisposable
         return PlayCurrentAsync();
     }
 
+    /// <summary>
+    /// Replaces the queue and plays the first track from <paramref name="position"/>
+    /// (continue where another device stopped).
+    /// </summary>
+    public Task ResumeAsync(IEnumerable<Track> tracks, TimeSpan position)
+    {
+        _queue.Load(tracks);
+        _recoveredTrackId = null;
+        return PlayCurrentAsync(position > TimeSpan.Zero ? position : null);
+    }
+
     /// <summary>Pauses, resumes or restarts playback depending on the current state.</summary>
     public Task TogglePlayPauseAsync()
     {

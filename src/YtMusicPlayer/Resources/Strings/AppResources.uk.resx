@@ -168,4 +168,7 @@
   <data name="Sync_Now" xml:space="preserve"><value>Синхронізувати зараз</value></data>
   <data name="Sync_SignInAgain" xml:space="preserve"><value>Увійти ще раз</value></data>
   <data name="Sync_SignIn" xml:space="preserve"><value>Увійти</value></data>
+  <data name="Home_ContinueFromFormat" xml:space="preserve"><value>Продовжити з пристрою {0}</value></data>
+  <data name="Home_StoppedAtFormat" xml:space="preserve"><value>{0} · зупинено на {1}</value></data>
+  <data name="Home_Continue" xml:space="preserve"><value>Продовжити</value></data>
 </root>

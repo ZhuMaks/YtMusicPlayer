@@ -207,6 +207,14 @@ public sealed partial class PlayerViewModel : ObservableObject, ITrackListHost, 
         return _autoplay.StartRadioAsync(seed);
     }
 
+    /// <summary>Continues what another device was playing, from where it stopped.</summary>
+    public Task ResumeAsync(PlaybackSession session)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        ErrorText = string.Empty;
+        return _player.ResumeAsync(session.Tracks, session.Position);
+    }
+
     /// <summary>Re-reads whether the current track is liked (sync may have changed it on another device).</summary>
     public async Task RefreshLikeAsync()
     {

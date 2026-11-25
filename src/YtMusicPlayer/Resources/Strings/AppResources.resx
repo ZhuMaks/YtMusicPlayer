@@ -168,4 +168,7 @@
   <data name="Sync_Now" xml:space="preserve"><value>Sync now</value></data>
   <data name="Sync_SignInAgain" xml:space="preserve"><value>Sign in again</value></data>
   <data name="Sync_SignIn" xml:space="preserve"><value>Sign in</value></data>
+  <data name="Home_ContinueFromFormat" xml:space="preserve"><value>Continue from {0}</value></data>
+  <data name="Home_StoppedAtFormat" xml:space="preserve"><value>{0} · stopped at {1}</value></data>
+  <data name="Home_Continue" xml:space="preserve"><value>Continue</value></data>
 </root>
