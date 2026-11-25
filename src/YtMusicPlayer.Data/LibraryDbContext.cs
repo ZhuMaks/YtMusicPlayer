@@ -18,6 +18,8 @@ public sealed class LibraryDbContext(DbContextOptions<LibraryDbContext> options)
 
     public DbSet<SyncTombstoneEntity> SyncTombstones => Set<SyncTombstoneEntity>();
 
+    public DbSet<SyncFileStateEntity> SyncFileStates => Set<SyncFileStateEntity>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
@@ -60,6 +62,12 @@ public sealed class LibraryDbContext(DbContextOptions<LibraryDbContext> options)
         modelBuilder.Entity<SyncTombstoneEntity>(tombstone =>
         {
             tombstone.HasKey(t => new { t.Kind, t.ItemId });
+        });
+
+        // Keep in sync with LibraryDatabaseMigrator.UpgradeTo6.
+        modelBuilder.Entity<SyncFileStateEntity>(state =>
+        {
+            state.HasKey(s => new { s.AccountId, s.Name });
         });
     }
 }

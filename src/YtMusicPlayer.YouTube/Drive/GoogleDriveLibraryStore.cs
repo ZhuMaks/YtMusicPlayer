@@ -21,16 +21,14 @@ namespace YtMusicPlayer.YouTube.Drive;
 /// </remarks>
 public sealed class GoogleDriveLibraryStore : IRemoteLibraryStore
 {
-    public const string FileName = "library.json.gz";
-
     private static readonly Uri s_filesEndpoint = new("https://www.googleapis.com/drive/v3/files");
     private static readonly Uri s_uploadEndpoint = new("https://www.googleapis.com/upload/drive/v3/files");
 
     private readonly HttpClient _http;
     private readonly IAuthService _auth;
 
-    // The file's id does not change, so it is looked up once (until the file disappears).
-    private string? _fileId;
+    // Drive addresses files by id, the app by name: the ids from the last listing.
+    private Dictionary<string, string> _fileIds = new(StringComparer.Ordinal);
 
     public GoogleDriveLibraryStore(HttpClient http, IAuthService auth)
     {
@@ -38,63 +36,89 @@ public sealed class GoogleDriveLibraryStore : IRemoteLibraryStore
         _auth = auth;
     }
 
-    public async Task<byte[]?> DownloadAsync(CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<RemoteFileInfo>> ListAsync(CancellationToken cancellationToken = default)
     {
-        // Two attempts: a remembered id may belong to a file that was deleted and created again.
-        for (var attempt = 0; attempt < 2; attempt++)
+        var files = new Dictionary<string, (string Id, long Version)>(StringComparer.Ordinal);
+        string? pageToken = null;
+        do
         {
-            var fileId = _fileId ?? await FindFileAsync(cancellationToken).ConfigureAwait(false);
-            if (fileId is null)
-            {
-                return null;
-            }
+            // Oldest first: if two devices ever created the same file at the same moment, all of them use the same one.
+            var query = "?spaces=appDataFolder&fields=nextPageToken,files(id,name,version)&orderBy=createdTime&pageSize=1000"
+                + (pageToken is null ? string.Empty : "&pageToken=" + Uri.EscapeDataString(pageToken));
 
-            using var request = await CreateRequestAsync(HttpMethod.Get, FileUri(s_filesEndpoint, fileId, "alt=media"), cancellationToken).ConfigureAwait(false);
+            using var request = await CreateRequestAsync(HttpMethod.Get, new Uri(s_filesEndpoint + query), cancellationToken).ConfigureAwait(false);
             using var response = await _http.SendAsync(request, cancellationToken).ConfigureAwait(false);
-            if (response.StatusCode == HttpStatusCode.NotFound)
+            await EnsureSuccessAsync(response, cancellationToken).ConfigureAwait(false);
+
+            var page = await response.Content.ReadFromJsonAsync(GoogleJsonContext.Default.DriveFileList, cancellationToken).ConfigureAwait(false);
+            foreach (var file in page?.Files ?? [])
             {
-                _fileId = null;
-                continue;
+                if (!string.IsNullOrEmpty(file.Id) && !string.IsNullOrEmpty(file.Name))
+                {
+                    files.TryAdd(file.Name, (file.Id, ParseVersion(file.Version)));
+                }
             }
 
-            await EnsureSuccessAsync(response, cancellationToken).ConfigureAwait(false);
-            _fileId = fileId;
-            return await response.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false);
+            pageToken = page?.NextPageToken;
         }
+        while (pageToken is not null);
 
-        return null;
+        _fileIds = files.ToDictionary(f => f.Key, f => f.Value.Id, StringComparer.Ordinal);
+        return files.Select(f => new RemoteFileInfo(f.Key, f.Value.Version)).ToList();
     }
 
-    public async Task UploadAsync(byte[] content, CancellationToken cancellationToken = default)
+    public async Task<byte[]?> DownloadAsync(string name, CancellationToken cancellationToken = default)
     {
+        var fileId = await FindIdAsync(name, cancellationToken).ConfigureAwait(false);
+        if (fileId is null)
+        {
+            return null;
+        }
+
+        using var request = await CreateRequestAsync(HttpMethod.Get, FileUri(s_filesEndpoint, fileId, "alt=media"), cancellationToken).ConfigureAwait(false);
+        using var response = await _http.SendAsync(request, cancellationToken).ConfigureAwait(false);
+        if (response.StatusCode == HttpStatusCode.NotFound)
+        {
+            // Deleted since the listing.
+            _fileIds.Remove(name);
+            return null;
+        }
+
+        await EnsureSuccessAsync(response, cancellationToken).ConfigureAwait(false);
+        return await response.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<long> UploadAsync(string name, byte[] content, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(name);
         ArgumentNullException.ThrowIfNull(content);
 
-        var fileId = _fileId ?? await FindFileAsync(cancellationToken).ConfigureAwait(false);
+        var fileId = await FindIdAsync(name, cancellationToken).ConfigureAwait(false);
         if (fileId is not null)
         {
             // Simple upload: replaces the content of the existing file.
-            using var request = await CreateRequestAsync(HttpMethod.Patch, FileUri(s_uploadEndpoint, fileId, "uploadType=media"), cancellationToken).ConfigureAwait(false);
+            using var request = await CreateRequestAsync(HttpMethod.Patch, FileUri(s_uploadEndpoint, fileId, "uploadType=media&fields=version"), cancellationToken).ConfigureAwait(false);
             request.Content = GzipContent(content);
             using var response = await _http.SendAsync(request, cancellationToken).ConfigureAwait(false);
             if (response.StatusCode != HttpStatusCode.NotFound)
             {
                 await EnsureSuccessAsync(response, cancellationToken).ConfigureAwait(false);
-                _fileId = fileId;
-                return;
+                return await ReadVersionAsync(response, cancellationToken).ConfigureAwait(false);
             }
 
             // Deleted in the meantime: create it again below.
+            _fileIds.Remove(name);
         }
 
-        _fileId = await CreateFileAsync(content, cancellationToken).ConfigureAwait(false);
+        return await CreateFileAsync(name, content, cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task<string> CreateFileAsync(byte[] content, CancellationToken cancellationToken)
+    private async Task<long> CreateFileAsync(string name, byte[] content, CancellationToken cancellationToken)
     {
-        var metadata = JsonSerializer.Serialize(new DriveFileMetadata(FileName, ["appDataFolder"]), GoogleJsonContext.Default.DriveFileMetadata);
+        var metadata = JsonSerializer.Serialize(new DriveFileMetadata(name, ["appDataFolder"]), GoogleJsonContext.Default.DriveFileMetadata);
 
         // Multipart upload: metadata (name, folder) and content in one request.
-        using var request = await CreateRequestAsync(HttpMethod.Post, new Uri(s_uploadEndpoint + "?uploadType=multipart&fields=id"), cancellationToken).ConfigureAwait(false);
+        using var request = await CreateRequestAsync(HttpMethod.Post, new Uri(s_uploadEndpoint + "?uploadType=multipart&fields=id,version"), cancellationToken).ConfigureAwait(false);
         request.Content = new MultipartContent("related")
         {
             new StringContent(metadata, Encoding.UTF8, "application/json"),
@@ -105,22 +129,34 @@ public sealed class GoogleDriveLibraryStore : IRemoteLibraryStore
         await EnsureSuccessAsync(response, cancellationToken).ConfigureAwait(false);
 
         var file = await response.Content.ReadFromJsonAsync(GoogleJsonContext.Default.DriveFile, cancellationToken).ConfigureAwait(false);
-        return file?.Id ?? throw new LibrarySyncException(LibrarySyncError.Other, "Google Drive did not return the id of the new file.");
+        if (string.IsNullOrEmpty(file?.Id))
+        {
+            throw new LibrarySyncException(LibrarySyncError.Other, "Google Drive did not return the id of the new file.");
+        }
+
+        _fileIds[name] = file.Id;
+        return ParseVersion(file.Version);
     }
 
-    private async Task<string?> FindFileAsync(CancellationToken cancellationToken)
+    // The id from the last listing; lists again if the file is not known yet.
+    private async Task<string?> FindIdAsync(string name, CancellationToken cancellationToken)
     {
-        // Oldest first: if two devices ever created the file at the same moment, all of them use the same one.
-        var query = Uri.EscapeDataString($"name = '{FileName}'");
-        var uri = new Uri(s_filesEndpoint + $"?spaces=appDataFolder&q={query}&fields=files(id)&orderBy=createdTime");
+        if (!_fileIds.ContainsKey(name))
+        {
+            await ListAsync(cancellationToken).ConfigureAwait(false);
+        }
 
-        using var request = await CreateRequestAsync(HttpMethod.Get, uri, cancellationToken).ConfigureAwait(false);
-        using var response = await _http.SendAsync(request, cancellationToken).ConfigureAwait(false);
-        await EnsureSuccessAsync(response, cancellationToken).ConfigureAwait(false);
-
-        var list = await response.Content.ReadFromJsonAsync(GoogleJsonContext.Default.DriveFileList, cancellationToken).ConfigureAwait(false);
-        return list?.Files?.Select(f => f.Id).FirstOrDefault(id => !string.IsNullOrEmpty(id));
+        return _fileIds.GetValueOrDefault(name);
     }
+
+    private static async Task<long> ReadVersionAsync(HttpResponseMessage response, CancellationToken cancellationToken)
+    {
+        var file = await response.Content.ReadFromJsonAsync(GoogleJsonContext.Default.DriveFile, cancellationToken).ConfigureAwait(false);
+        return ParseVersion(file?.Version);
+    }
+
+    private static long ParseVersion(string? version) =>
+        long.TryParse(version, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var value) ? value : 0;
 
     private static Uri FileUri(Uri endpoint, string fileId, string query) =>
         new($"{endpoint}/{Uri.EscapeDataString(fileId)}?{query}");

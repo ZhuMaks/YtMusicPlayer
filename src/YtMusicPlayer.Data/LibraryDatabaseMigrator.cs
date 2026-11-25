@@ -16,7 +16,7 @@ namespace YtMusicPlayer.Data;
 internal static class LibraryDatabaseMigrator
 {
     /// <summary>Version of the schema described by <see cref="LibraryDbContext"/>.</summary>
-    public const int CurrentVersion = 5;
+    public const int CurrentVersion = 6;
 
     public static void Migrate(LibraryDbContext db)
     {
@@ -54,6 +54,12 @@ internal static class LibraryDatabaseMigrator
             {
                 UpgradeTo5(db);
                 SetVersion(connection, 5);
+            }
+
+            if (version < 6)
+            {
+                UpgradeTo6(db);
+                SetVersion(connection, 6);
             }
         }
         finally
@@ -141,6 +147,19 @@ internal static class LibraryDatabaseMigrator
                 "ItemId" TEXT NOT NULL,
                 "DeletedAtUtc" TEXT NOT NULL,
                 CONSTRAINT "PK_SyncTombstones" PRIMARY KEY ("Kind", "ItemId"));
+            """);
+    }
+
+    // v6: the state of each cloud sync file, so unchanged files are skipped (history is synced per month).
+    private static void UpgradeTo6(LibraryDbContext db)
+    {
+        db.Database.ExecuteSqlRaw("""
+            CREATE TABLE IF NOT EXISTS "SyncFileStates" (
+                "AccountId" TEXT NOT NULL,
+                "Name" TEXT NOT NULL,
+                "RemoteVersion" INTEGER NOT NULL,
+                "Fingerprint" TEXT NOT NULL,
+                CONSTRAINT "PK_SyncFileStates" PRIMARY KEY ("AccountId", "Name"));
             """);
     }
 

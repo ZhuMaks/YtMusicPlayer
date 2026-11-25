@@ -33,4 +33,17 @@ public class LibrarySnapshotSerializerTests
 
         Assert.Equal(LibrarySyncError.UnsupportedFormat, ex.Error);
     }
+
+    [Theory]
+    [InlineData("history-2026-11.json.gz", "2026-11")]
+    [InlineData("library.json.gz", null)]
+    [InlineData("history-oops.json.gz", null)]
+    public void HistoryFileNames_RoundTrip(string fileName, string? month)
+    {
+        Assert.Equal(month, SyncFiles.MonthOfHistoryFile(fileName));
+        if (month is not null)
+        {
+            Assert.Equal(fileName, SyncFiles.HistoryMonth(month));
+        }
+    }
 }

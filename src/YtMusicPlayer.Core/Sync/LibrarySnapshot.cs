@@ -25,8 +25,8 @@ public sealed record SyncedPlay(string TrackId, DateTime PlayedAtUtc);
 public sealed record SyncTombstone(SyncItemKind Kind, string Id, DateTime DeletedAtUtc);
 
 /// <summary>
-/// Everything that is synced between devices: likes, own playlists, recent history and deletions,
-/// plus the metadata of the tracks they reference. Stored as one file in the cloud.
+/// The main sync file: likes, own playlists and deletions, plus the metadata of the tracks they
+/// reference. The listening history is kept in separate monthly files (<see cref="HistoryMonthSnapshot"/>).
 /// </summary>
 /// <remarks>
 /// Lists are kept sorted (see <see cref="LibrarySnapshotMerger"/>), so two snapshots with the same
@@ -35,7 +35,8 @@ public sealed record SyncTombstone(SyncItemKind Kind, string Id, DateTime Delete
 public sealed record LibrarySnapshot
 {
     /// <summary>Version of the file format; an app never overwrites a file from a newer version.</summary>
-    public const int CurrentFormatVersion = 1;
+    /// <remarks>2: history moved to monthly files. Version 1 files still contain it and are merged as before.</remarks>
+    public const int CurrentFormatVersion = 2;
 
     public int FormatVersion { get; init; } = CurrentFormatVersion;
 
@@ -45,6 +46,7 @@ public sealed record LibrarySnapshot
 
     public IReadOnlyList<SyncedPlaylist> Playlists { get; init; } = [];
 
+    /// <summary>Only in version 1 files; newer files keep plays in <see cref="HistoryMonthSnapshot"/>.</summary>
     public IReadOnlyList<SyncedPlay> History { get; init; } = [];
 
     public IReadOnlyList<SyncTombstone> Tombstones { get; init; } = [];

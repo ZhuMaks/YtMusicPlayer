@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -32,6 +33,29 @@ public static class LibrarySnapshotSerializer
         return snapshot;
     }
 
+    public static string ToJson(HistoryMonthSnapshot month) =>
+        JsonSerializer.Serialize(month, SyncJsonContext.Default.HistoryMonthSnapshot);
+
+    /// <exception cref="JsonException">The text is not a valid month file.</exception>
+    /// <exception cref="LibrarySyncException">The file comes from a newer app version.</exception>
+    public static HistoryMonthSnapshot HistoryFromJson(string json)
+    {
+        var month = JsonSerializer.Deserialize(json, SyncJsonContext.Default.HistoryMonthSnapshot)
+            ?? throw new JsonException("The history file is empty.");
+
+        if (month.FormatVersion > HistoryMonthSnapshot.CurrentFormatVersion)
+        {
+            throw new LibrarySyncException(
+                LibrarySyncError.UnsupportedFormat,
+                $"The history was synced by a newer version of the app (format {month.FormatVersion}).");
+        }
+
+        return month;
+    }
+
+    /// <summary>Short text that changes whenever the JSON changes (SHA-256).</summary>
+    public static string Fingerprint(string json) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(json)));
+
     public static byte[] Compress(string json)
     {
         using var output = new MemoryStream();
@@ -58,6 +82,7 @@ public static class LibrarySnapshotSerializer
 /// <summary>Source-generated JSON code for the snapshot (no reflection, safe for trimmed Android builds).</summary>
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, UseStringEnumConverter = true)]
 [JsonSerializable(typeof(LibrarySnapshot))]
+[JsonSerializable(typeof(HistoryMonthSnapshot))]
 internal sealed partial class SyncJsonContext : JsonSerializerContext
 {
 }

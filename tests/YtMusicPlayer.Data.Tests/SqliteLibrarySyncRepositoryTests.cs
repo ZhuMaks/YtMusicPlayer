@@ -52,6 +52,10 @@ public sealed class SqliteLibrarySyncRepositoryTests : IDisposable
         await _pc.Library.AddToHistoryAsync(s_b, DateTimeOffset.UtcNow);
 
         Assert.True(await _phone.Sync.MergeAsync(await _pc.Sync.ExportAsync()));
+        foreach (var month in (await _pc.Sync.GetHistoryMonthCountsAsync()).Keys)
+        {
+            Assert.Equal(1, await _phone.Sync.MergeHistoryMonthAsync(await _pc.Sync.ExportHistoryMonthAsync(month)));
+        }
 
         Assert.Equal([s_a], await _phone.Library.GetLikedTracksAsync());
         var playlist = await _phone.Playlists.GetAsync(id);
@@ -64,6 +68,34 @@ public sealed class SqliteLibrarySyncRepositoryTests : IDisposable
         Assert.Equal(
             LibrarySnapshotSerializer.ToJson(await _pc.Sync.ExportAsync()),
             LibrarySnapshotSerializer.ToJson(await _phone.Sync.ExportAsync()));
+    }
+
+    [Fact]
+    public async Task History_IsCountedAndExportedPerMonth()
+    {
+        await _pc.Library.AddToHistoryAsync(s_a, new DateTimeOffset(2026, 10, 31, 23, 59, 0, TimeSpan.Zero));
+        await _pc.Library.AddToHistoryAsync(s_b, new DateTimeOffset(2026, 11, 1, 0, 1, 0, TimeSpan.Zero));
+        await _pc.Library.AddToHistoryAsync(s_a, new DateTimeOffset(2026, 11, 2, 10, 0, 0, TimeSpan.Zero));
+
+        var counts = await _pc.Sync.GetHistoryMonthCountsAsync();
+        var november = await _pc.Sync.ExportHistoryMonthAsync("2026-11");
+
+        Assert.Equal(1, counts["2026-10"]);
+        Assert.Equal(2, counts["2026-11"]);
+        Assert.Equal(["a", "b"], november.Plays.Select(p => p.TrackId)); // newest first
+        Assert.Equal(["a", "b"], november.Tracks.Select(t => t.Id));
+        Assert.Empty((await _pc.Sync.ExportAsync()).History); // the main file has no history
+        Assert.Equal(0, await _pc.Sync.MergeHistoryMonthAsync(november)); // nothing new
+    }
+
+    [Fact]
+    public async Task FileStates_AreKeptPerAccount()
+    {
+        await _pc.Sync.SaveFileStateAsync("me", new SyncFileState("library.json.gz", 3, "abc"));
+        await _pc.Sync.SaveFileStateAsync("me", new SyncFileState("library.json.gz", 4, "def"));
+
+        Assert.Equal(new SyncFileState("library.json.gz", 4, "def"), (await _pc.Sync.GetFileStatesAsync("me"))["library.json.gz"]);
+        Assert.Empty(await _pc.Sync.GetFileStatesAsync("someone else"));
     }
 
     [Fact]

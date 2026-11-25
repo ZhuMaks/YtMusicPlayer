@@ -13,16 +13,94 @@ namespace YtMusicPlayer.Data;
 /// </remarks>
 public sealed class SqliteLibrarySyncRepository(IDbContextFactory<LibraryDbContext> contextFactory) : ILibrarySyncRepository
 {
-    /// <summary>
-    /// How many of the latest plays are synced. Enough for "Recently played" and recommendations,
-    /// while the cloud file stays small; older plays stay on the device where they happened.
-    /// </summary>
-    internal const int HistoryLimit = 3000;
-
     public async Task<LibrarySnapshot> ExportAsync(CancellationToken cancellationToken = default)
     {
+        // The history goes into monthly files (ExportHistoryMonthAsync), not into the main file.
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
-        return await ExportAsync(db, HistoryLimit, cancellationToken);
+        return await ExportAsync(db, historyLimit: 0, cancellationToken);
+    }
+
+    public async Task<IReadOnlyDictionary<string, int>> GetHistoryMonthCountsAsync(CancellationToken cancellationToken = default)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+
+        // GROUP BY in SQLite (EF turns .Year/.Month into strftime): one small row per month.
+        var rows = await db.History
+            .GroupBy(h => new { h.PlayedAtUtc.Year, h.PlayedAtUtc.Month })
+            .Select(g => new { g.Key.Year, g.Key.Month, Count = g.Count() })
+            .ToListAsync(cancellationToken);
+
+        return rows.ToDictionary(r => SyncFiles.MonthKey(r.Year, r.Month), r => r.Count, StringComparer.Ordinal);
+    }
+
+    public async Task<HistoryMonthSnapshot> ExportHistoryMonthAsync(string month, CancellationToken cancellationToken = default)
+    {
+        var start = SyncFiles.MonthStart(month);
+        var end = start.AddMonths(1);
+
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var plays = (await db.History
+                .AsNoTracking()
+                .Where(h => h.PlayedAtUtc >= start && h.PlayedAtUtc < end)
+                .Select(h => new { h.TrackId, h.PlayedAtUtc })
+                .ToListAsync(cancellationToken))
+            .Select(h => new SyncedPlay(h.TrackId, Utc(h.PlayedAtUtc)))
+            .Distinct()
+            .OrderByDescending(p => p.PlayedAtUtc)
+            .ThenBy(p => p.TrackId, StringComparer.Ordinal)
+            .ToList();
+
+        var ids = plays.Select(p => p.TrackId).Distinct(StringComparer.Ordinal).ToList();
+        var tracks = await db.Tracks.AsNoTracking().Where(t => ids.Contains(t.Id)).ToListAsync(cancellationToken);
+
+        return new HistoryMonthSnapshot
+        {
+            Month = month,
+            Tracks = tracks.Select(t => t.ToModel()).OrderBy(t => t.Id, StringComparer.Ordinal).ToList(),
+            Plays = plays,
+        };
+    }
+
+    public async Task<int> MergeHistoryMonthAsync(HistoryMonthSnapshot remote, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(remote);
+
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+
+        var tracks = await db.Tracks.ToDictionaryAsync(t => t.Id, StringComparer.Ordinal, cancellationToken);
+        UpsertTracks(db, tracks, remote.Tracks);
+        var added = await AddMissingPlaysAsync(db, tracks, remote.Plays, cancellationToken);
+
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return added;
+    }
+
+    public async Task<IReadOnlyDictionary<string, SyncFileState>> GetFileStatesAsync(string accountId, CancellationToken cancellationToken = default)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var rows = await db.SyncFileStates.AsNoTracking().Where(s => s.AccountId == accountId).ToListAsync(cancellationToken);
+        return rows.ToDictionary(s => s.Name, s => new SyncFileState(s.Name, s.RemoteVersion, s.Fingerprint), StringComparer.Ordinal);
+    }
+
+    public async Task SaveFileStateAsync(string accountId, SyncFileState state, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var row = await db.SyncFileStates.FindAsync([accountId, state.Name], cancellationToken);
+        if (row is null)
+        {
+            db.SyncFileStates.Add(new SyncFileStateEntity { AccountId = accountId, Name = state.Name, RemoteVersion = state.RemoteVersion, Fingerprint = state.Fingerprint });
+        }
+        else
+        {
+            row.RemoteVersion = state.RemoteVersion;
+            row.Fingerprint = state.Fingerprint;
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
     }
 
     public async Task<bool> MergeAsync(LibrarySnapshot remote, CancellationToken cancellationToken = default)
@@ -35,6 +113,7 @@ public sealed class SqliteLibrarySyncRepository(IDbContextFactory<LibraryDbConte
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
 
         // History is only ever added to, so it is merged separately (see AddMissingPlaysAsync).
+        // Current files have no history here (it is in monthly files); version 1 files still do.
         var local = await ExportAsync(db, historyLimit: 0, cancellationToken);
         var merged = LibrarySnapshotMerger.Merge(local, remote with { History = [] });
 
@@ -44,7 +123,7 @@ public sealed class SqliteLibrarySyncRepository(IDbContextFactory<LibraryDbConte
         changed |= await ApplyLikesAsync(db, tracks, merged.Likes, cancellationToken);
         changed |= await ApplyPlaylistsAsync(db, tracks, merged.Playlists, cancellationToken);
         await ApplyTombstonesAsync(db, merged.Tombstones, cancellationToken);
-        changed |= await AddMissingPlaysAsync(db, tracks, remote.History, cancellationToken);
+        changed |= await AddMissingPlaysAsync(db, tracks, remote.History, cancellationToken) > 0;
 
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
@@ -262,11 +341,11 @@ public sealed class SqliteLibrarySyncRepository(IDbContextFactory<LibraryDbConte
         }
     }
 
-    private static async Task<bool> AddMissingPlaysAsync(LibraryDbContext db, Dictionary<string, TrackEntity> tracks, IReadOnlyList<SyncedPlay> plays, CancellationToken cancellationToken)
+    private static async Task<int> AddMissingPlaysAsync(LibraryDbContext db, Dictionary<string, TrackEntity> tracks, IReadOnlyList<SyncedPlay> plays, CancellationToken cancellationToken)
     {
         if (plays.Count == 0)
         {
-            return false;
+            return 0;
         }
 
         // Only the local plays from the same period can be duplicates.
@@ -278,16 +357,16 @@ public sealed class SqliteLibrarySyncRepository(IDbContextFactory<LibraryDbConte
             .Select(h => (h.TrackId, h.PlayedAtUtc))
             .ToHashSet();
 
-        var changed = false;
+        var added = 0;
         foreach (var play in plays)
         {
             if (tracks.ContainsKey(play.TrackId) && known.Add((play.TrackId, play.PlayedAtUtc)))
             {
                 db.History.Add(new HistoryEntryEntity { TrackId = play.TrackId, PlayedAtUtc = play.PlayedAtUtc });
-                changed = true;
+                added++;
             }
         }
 
-        return changed;
+        return added;
     }
 }

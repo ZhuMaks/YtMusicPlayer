@@ -20,9 +20,10 @@ public enum LibrarySyncState
 /// Keeps the library the same on all of the user's devices through one file in their cloud account.
 /// </summary>
 /// <remarks>
-/// <para>One sync: download the cloud file → merge it into the local database → upload the result
-/// if it differs from what was downloaded. Every device works with its local database and only
-/// exchanges data in the background, so the app also works offline.</para>
+/// <para>One sync, per cloud file: download it if it changed → merge it into the local database →
+/// upload the result if it differs from the cloud copy. Files changed neither here nor in the cloud
+/// are skipped. Every device works with its local database and only exchanges data in the
+/// background, so the app also works offline.</para>
 /// <para>If two devices sync at the same moment, one upload overwrites the other. Nothing is lost:
 /// the overwritten device still has its changes locally and merges them in on its next sync.</para>
 /// <para>When: at start, after sign-in, a few seconds after a change (several quick changes are
@@ -193,17 +194,15 @@ public sealed class LibrarySyncService : IDisposable
 
         SetState(LibrarySyncState.Syncing);
 
-        var downloaded = await _remote.DownloadAsync(cancellationToken).ConfigureAwait(false);
-        var remote = downloaded is null ? null : Read(downloaded);
+        // File versions are remembered per account: another account has other files.
+        var account = _auth.CurrentUser?.Id ?? string.Empty;
+        var states = await _repository.GetFileStatesAsync(account, cancellationToken).ConfigureAwait(false);
+        var remoteFiles = (await _remote.ListAsync(cancellationToken).ConfigureAwait(false))
+            .GroupBy(f => f.Name, StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => g.First().Version, StringComparer.Ordinal);
 
-        var localChanged = remote is not null && await _repository.MergeAsync(remote, cancellationToken).ConfigureAwait(false);
-
-        // After the merge the local library contains both sides. Upload it unless the cloud already has exactly this.
-        var merged = LibrarySnapshotSerializer.ToJson(await _repository.ExportAsync(cancellationToken).ConfigureAwait(false));
-        if (remote is null || merged != LibrarySnapshotSerializer.ToJson(remote))
-        {
-            await _remote.UploadAsync(LibrarySnapshotSerializer.Compress(merged), cancellationToken).ConfigureAwait(false);
-        }
+        var localChanged = await SyncLibraryFileAsync(account, states, remoteFiles, cancellationToken).ConfigureAwait(false);
+        localChanged |= await SyncHistoryAsync(account, states, remoteFiles, cancellationToken).ConfigureAwait(false);
 
         LastSyncedAt = _time.GetUtcNow();
         SetState(LibrarySyncState.UpToDate);
@@ -214,13 +213,126 @@ public sealed class LibrarySyncService : IDisposable
         }
     }
 
-    // A damaged cloud file is replaced by the local library (null = "no usable file").
+    // Likes, playlists, deletions: download if the cloud file changed, merge, upload if the result differs from the cloud.
+    private async Task<bool> SyncLibraryFileAsync(
+        string account,
+        IReadOnlyDictionary<string, SyncFileState> states,
+        Dictionary<string, long> remoteFiles,
+        CancellationToken cancellationToken)
+    {
+        const string name = SyncFiles.Library;
+        long? remoteVersion = remoteFiles.TryGetValue(name, out var version) ? version : null;
+        states.TryGetValue(name, out var state);
+
+        // Unchanged since the last sync: the cloud still holds what was synced then.
+        var cloudFingerprint = remoteVersion is not null && state is not null && state.RemoteVersion == remoteVersion
+            ? state.Fingerprint
+            : null;
+
+        var localChanged = false;
+        if (remoteVersion is not null && cloudFingerprint is null)
+        {
+            var remote = ReadLibrary(await _remote.DownloadAsync(name, cancellationToken).ConfigureAwait(false));
+            if (remote is not null)
+            {
+                localChanged = await _repository.MergeAsync(remote, cancellationToken).ConfigureAwait(false);
+                cloudFingerprint = LibrarySnapshotSerializer.Fingerprint(LibrarySnapshotSerializer.ToJson(remote));
+            }
+        }
+
+        // After the merge the local library contains both sides.
+        var json = LibrarySnapshotSerializer.ToJson(await _repository.ExportAsync(cancellationToken).ConfigureAwait(false));
+        var fingerprint = LibrarySnapshotSerializer.Fingerprint(json);
+        var newVersion = remoteVersion ?? 0;
+        if (fingerprint != cloudFingerprint)
+        {
+            newVersion = await _remote.UploadAsync(name, LibrarySnapshotSerializer.Compress(json), cancellationToken).ConfigureAwait(false);
+        }
+
+        await SaveStateAsync(account, state, new SyncFileState(name, newVersion, fingerprint), cancellationToken).ConfigureAwait(false);
+        return localChanged;
+    }
+
+    // One file per month. A month is touched only if its cloud version or its local play count changed,
+    // so a normal sync transfers just the current month.
+    private async Task<bool> SyncHistoryAsync(
+        string account,
+        IReadOnlyDictionary<string, SyncFileState> states,
+        Dictionary<string, long> remoteFiles,
+        CancellationToken cancellationToken)
+    {
+        var localCounts = await _repository.GetHistoryMonthCountsAsync(cancellationToken).ConfigureAwait(false);
+        var months = localCounts.Keys
+            .Concat(remoteFiles.Keys.Select(SyncFiles.MonthOfHistoryFile).OfType<string>())
+            .Distinct(StringComparer.Ordinal)
+            .Order(StringComparer.Ordinal);
+
+        var localChanged = false;
+        foreach (var month in months)
+        {
+            var name = SyncFiles.HistoryMonth(month);
+            long? remoteVersion = remoteFiles.TryGetValue(name, out var version) ? version : null;
+            states.TryGetValue(name, out var state);
+            var count = localCounts.GetValueOrDefault(month);
+
+            var remoteChanged = remoteVersion is not null && state?.RemoteVersion != remoteVersion;
+            var countChanged = state?.Fingerprint != CountText(count);
+            if (remoteVersion is not null && !remoteChanged && !countChanged)
+            {
+                continue;
+            }
+
+            string? cloudJson = null;
+            if (remoteChanged)
+            {
+                var remote = ReadHistory(await _remote.DownloadAsync(name, cancellationToken).ConfigureAwait(false));
+                if (remote is not null)
+                {
+                    var added = await _repository.MergeHistoryMonthAsync(remote, cancellationToken).ConfigureAwait(false);
+                    count += added;
+                    localChanged |= added > 0;
+                    cloudJson = LibrarySnapshotSerializer.ToJson(remote);
+                }
+            }
+
+            // Plays are only added, so the local month now contains the cloud one; upload if it has more.
+            var json = LibrarySnapshotSerializer.ToJson(await _repository.ExportHistoryMonthAsync(month, cancellationToken).ConfigureAwait(false));
+            var newVersion = remoteVersion ?? 0;
+            if (json != cloudJson)
+            {
+                newVersion = await _remote.UploadAsync(name, LibrarySnapshotSerializer.Compress(json), cancellationToken).ConfigureAwait(false);
+            }
+
+            await SaveStateAsync(account, state, new SyncFileState(name, newVersion, CountText(count)), cancellationToken).ConfigureAwait(false);
+        }
+
+        return localChanged;
+    }
+
+    private Task SaveStateAsync(string account, SyncFileState? previous, SyncFileState current, CancellationToken cancellationToken) =>
+        current == previous ? Task.CompletedTask : _repository.SaveFileStateAsync(account, current, cancellationToken);
+
+    private static string CountText(int count) => count.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    // A damaged cloud file is replaced by the local data (null = "no usable file").
     // A file from a newer app version throws instead: overwriting it would lose data that version knows about.
-    private static LibrarySnapshot? Read(byte[] content)
+    private static LibrarySnapshot? ReadLibrary(byte[]? content)
     {
         try
         {
-            return LibrarySnapshotSerializer.FromJson(LibrarySnapshotSerializer.Decompress(content));
+            return content is null ? null : LibrarySnapshotSerializer.FromJson(LibrarySnapshotSerializer.Decompress(content));
+        }
+        catch (Exception ex) when (ex is JsonException or InvalidDataException)
+        {
+            return null;
+        }
+    }
+
+    private static HistoryMonthSnapshot? ReadHistory(byte[]? content)
+    {
+        try
+        {
+            return content is null ? null : LibrarySnapshotSerializer.HistoryFromJson(LibrarySnapshotSerializer.Decompress(content));
         }
         catch (Exception ex) when (ex is JsonException or InvalidDataException)
         {
