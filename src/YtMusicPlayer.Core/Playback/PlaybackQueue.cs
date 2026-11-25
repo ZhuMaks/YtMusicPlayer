@@ -163,6 +163,10 @@ public sealed class PlaybackQueue
     {
         ArgumentNullException.ThrowIfNull(tracks);
 
+        // Remember the current track BEFORE the list is replaced: comparing afterwards would look
+        // at the new list twice and miss the change (e.g. one-track radio lists, always position 0).
+        var previous = Current;
+
         _tracks.Clear();
         _tracks.AddRange(tracks);
         _removed.Clear();
@@ -170,7 +174,7 @@ public sealed class PlaybackQueue
         if (_tracks.Count == 0)
         {
             _order = [];
-            SetPosition(-1);
+            SetPosition(-1, previous);
             Changed?.Invoke(this, EventArgs.Empty);
             return;
         }
@@ -179,7 +183,7 @@ public sealed class PlaybackQueue
         ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(startIndex, _tracks.Count);
 
         _order = CreateOrder(startIndex);
-        SetPosition(_order.IndexOf(startIndex));
+        SetPosition(_order.IndexOf(startIndex), previous);
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
@@ -336,9 +340,12 @@ public sealed class PlaybackQueue
         }
     }
 
-    private void SetPosition(int position)
+    /// <param name="position">New position inside the play order.</param>
+    /// <param name="previousTrack">The track that was current before the change, when the caller had to
+    /// capture it earlier (Load replaces the list first); by default it is read here.</param>
+    private void SetPosition(int position, Track? previousTrack = null)
     {
-        var previous = Current;
+        var previous = previousTrack ?? Current;
         _position = position;
 
         if (!ReferenceEquals(previous, Current))

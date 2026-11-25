@@ -106,4 +106,19 @@ public class PlaybackQueueUpNextTests
 
         Assert.Equal(["new", "d", "b", "c"], queue.Upcoming.Select(t => t.Id));
     }
+
+    [Fact]
+    public void LoadingAnotherOneTrackList_RaisesCurrentChanged()
+    {
+        // Regression: starting a radio twice in a row (both at position 0) left the UI on the old track.
+        var queue = new PlaybackQueue();
+        var changes = new List<string?>();
+        queue.CurrentChanged += (_, track) => changes.Add(track?.Id);
+
+        queue.Load([s_tracks[0]]);
+        queue.Load([s_tracks[1]]);
+
+        Assert.Equal(["a", "b"], changes);
+        Assert.Equal("b", queue.Current?.Id);
+    }
 }
