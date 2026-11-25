@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  UI texts. Ukrainian translation.
+  Keys are grouped by screen (Nav_, Player_, Home_, ...); "...Format" values are string.Format
+  patterns. In XAML: {loc:Tr Key}; in C#: AppResources.Key (generated at build).
+-->
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Nav_Home" xml:space="preserve"><value>Головна</value></data>
+  <data name="Nav_Search" xml:space="preserve"><value>Пошук</value></data>
+  <data name="Nav_Library" xml:space="preserve"><value>Бібліотека</value></data>
+  <data name="Nav_Account" xml:space="preserve"><value>Акаунт</value></data>
+  <data name="Nav_Settings" xml:space="preserve"><value>Налаштування</value></data>
+  <data name="Nav_Back" xml:space="preserve"><value>Назад</value></data>
+  <data name="Sidebar_Toggle" xml:space="preserve"><value>Згорнути / розгорнути панель</value></data>
+  <data name="Sidebar_MyPlaylists" xml:space="preserve"><value>Мої плейлисти</value></data>
+  <data name="Sidebar_Empty" xml:space="preserve"><value>Збережіть мікс або створіть свій плейлист.</value></data>
+  <data name="Common_NewPlaylist" xml:space="preserve"><value>Новий плейлист</value></data>
+  <data name="Common_TrackCountFormat" xml:space="preserve"><value>Треків: {0}</value></data>
+  <data name="Common_More" xml:space="preserve"><value>Більше</value></data>
+  <data name="Common_Cancel" xml:space="preserve"><value>Скасувати</value></data>
+  <data name="Common_PlaylistName" xml:space="preserve"><value>Назва плейлиста</value></data>
+  <data name="Common_SaveAsPlaylist" xml:space="preserve"><value>Зберегти як плейлист</value></data>
+  <data name="Common_Save" xml:space="preserve"><value>Зберегти</value></data>
+  <data name="Common_Refresh" xml:space="preserve"><value>Оновити</value></data>
+  <data name="Common_Clear" xml:space="preserve"><value>Очистити</value></data>
+  <data name="Common_ErrorFormat" xml:space="preserve"><value>Помилка: {0}</value></data>
+  <data name="Player_Like" xml:space="preserve"><value>Вподобати</value></data>
+  <data name="Player_Shuffle" xml:space="preserve"><value>Перемішати</value></data>
+  <data name="Player_Previous" xml:space="preserve"><value>Попередній</value></data>
+  <data name="Player_PlayPause" xml:space="preserve"><value>Відтворити / пауза</value></data>
+  <data name="Player_Next" xml:space="preserve"><value>Наступний</value></data>
+  <data name="Player_Repeat" xml:space="preserve"><value>Повтор</value></data>
+  <data name="Player_RadioFromTrack" xml:space="preserve"><value>Радіо за цим треком</value></data>
+  <data name="Player_UpNext" xml:space="preserve"><value>Далі в черзі</value></data>
+  <data name="Player_Mute" xml:space="preserve"><value>Вимкнути звук</value></data>
+  <data name="Player_RemoveFromQueue" xml:space="preserve"><value>Прибрати з черги</value></data>
+  <data name="Player_PlaysNextFormat" xml:space="preserve"><value>«{0}» зіграє наступним</value></data>
+  <data name="Player_AddedToQueueFormat" xml:space="preserve"><value>«{0}» додано в чергу</value></data>
+  <data name="Player_QueueDefaultNameFormat" xml:space="preserve"><value>Мікс: {0}</value></data>
+  <data name="Player_QueueSavedFormat" xml:space="preserve"><value>Плейлист «{0}» збережено (треків: {1})</value></data>
+  <data name="Player_LikeFailedFormat" xml:space="preserve"><value>Не вдалося зберегти вподобання: {0}</value></data>
+  <data name="Player_LibraryErrorFormat" xml:space="preserve"><value>Помилка бібліотеки: {0}</value></data>
+  <data name="Player_YouTubeBlocked" xml:space="preserve"><value>YouTube зараз не віддає цей трек</value></data>
+  <data name="Player_TrackUnavailable" xml:space="preserve"><value>трек недоступний</value></data>
+  <data name="Player_TrackFailedSkippedFormat" xml:space="preserve"><value>«{0}»: {1} — граю наступний</value></data>
+  <data name="Player_TrackFailedFormat" xml:space="preserve"><value>«{0}»: {1}</value></data>
+  <data name="Player_RadioFailedFormat" xml:space="preserve"><value>Не вдалося підібрати схожі треки: {0}</value></data>
+  <data name="Menu_PlayNext" xml:space="preserve"><value>Відтворити наступним</value></data>
+  <data name="Menu_AddToQueue" xml:space="preserve"><value>Додати в чергу</value></data>
+  <data name="Menu_AddToPlaylist" xml:space="preserve"><value>Додати до плейлиста…</value></data>
+  <data name="Menu_AddToPlaylistTitle" xml:space="preserve"><value>Додати до плейлиста</value></data>
+  <data name="Menu_NewPlaylistOption" xml:space="preserve"><value>＋ Новий плейлист</value></data>
+  <data name="Menu_PlaylistCreatedFormat" xml:space="preserve"><value>Створено плейлист «{0}»</value></data>
+  <data name="Menu_AddedToFormat" xml:space="preserve"><value>Додано до «{0}»</value></data>
+  <data name="Menu_AlreadyInFormat" xml:space="preserve"><value>Трек уже є в «{0}»</value></data>
+  <data name="Account_SignInInvite" xml:space="preserve"><value>Увійдіть через Google, щоб слухати свої плейлисти з YouTube.</value></data>
+  <data name="Account_ReadOnlyNote" xml:space="preserve"><value>Застосунок отримує доступ лише на читання і не може нічого змінити у вашому акаунті.</value></data>
+  <data name="Account_SignIn" xml:space="preserve"><value>Увійти через Google</value></data>
+  <data name="Account_SignOut" xml:space="preserve"><value>Вийти</value></data>
+  <data name="Account_YouTubePlaylists" xml:space="preserve"><value>Плейлисти YouTube</value></data>
+  <data name="Account_NotConfigured" xml:space="preserve"><value>Вхід через Google не налаштовано: додайте файл google-client.local.json (інструкція в README).</value></data>
+  <data name="Account_FinishInBrowser" xml:space="preserve"><value>Завершіть вхід у браузері, що відкрився…</value></data>
+  <data name="Account_LoadingPlaylists" xml:space="preserve"><value>Завантажую плейлисти з YouTube…</value></data>
+  <data name="Account_LikedOnYouTube" xml:space="preserve"><value>Вподобані на YouTube</value></data>
+  <data name="Account_SignInTimeout" xml:space="preserve"><value>Час на вхід вичерпано. Спробуйте ще раз.</value></data>
+  <data name="Account_SignInCancelled" xml:space="preserve"><value>Вхід скасовано.</value></data>
+  <data name="Account_SessionExpired" xml:space="preserve"><value>Сесія завершилась. Увійдіть ще раз.</value></data>
+  <data name="Genre_Pop" xml:space="preserve"><value>Поп</value></data>
+  <data name="Genre_Ukrainian" xml:space="preserve"><value>Українська</value></data>
+  <data name="Genre_HipHop" xml:space="preserve"><value>Хіп-хоп</value></data>
+  <data name="Genre_Rock" xml:space="preserve"><value>Рок</value></data>
+  <data name="Genre_Electronic" xml:space="preserve"><value>Електроніка</value></data>
+  <data name="Genre_Metal" xml:space="preserve"><value>Метал</value></data>
+  <data name="Genre_Phonk" xml:space="preserve"><value>Фонк</value></data>
+  <data name="Genre_Lofi" xml:space="preserve"><value>Lo-fi</value></data>
+  <data name="Genre_Kpop" xml:space="preserve"><value>K-pop</value></data>
+  <data name="Genre_Anime" xml:space="preserve"><value>Аніме</value></data>
+  <data name="Genre_Indie" xml:space="preserve"><value>Інді</value></data>
+  <data name="Genre_Jazz" xml:space="preserve"><value>Джаз</value></data>
+  <data name="Home_RefreshTooltip" xml:space="preserve"><value>Оновити добірки</value></data>
+  <data name="Home_ListenAgain" xml:space="preserve"><value>Слухати знову</value></data>
+  <data name="Home_YourMixes" xml:space="preserve"><value>Ваші мікси</value></data>
+  <data name="Home_BecauseYouListened" xml:space="preserve"><value>Тому що ви слухали</value></data>
+  <data name="Home_NewForYou" xml:space="preserve"><value>Нове для вас</value></data>
+  <data name="Home_NewForYouHint" xml:space="preserve"><value>Треки, яких ви ще не слухали, схожі на ваших улюблених виконавців</value></data>
+  <data name="Home_ArtistRadios" xml:space="preserve"><value>Радіо улюблених виконавців</value></data>
+  <data name="Home_Preparing" xml:space="preserve"><value>Готую ваші мікси…</value></data>
+  <data name="Home_EmptyFeed" xml:space="preserve"><value>Послухайте кілька треків або вподобайте їх (♡) — і тут з'являться ваші мікси. А поки спробуйте жанри вгорі.</value></data>
+  <data name="Home_FeedErrorFormat" xml:space="preserve"><value>Не вдалося зібрати рекомендації: {0}</value></data>
+  <data name="Home_TrendsFormat" xml:space="preserve"><value>Тренди: {0}</value></data>
+  <data name="Home_GoodMorning" xml:space="preserve"><value>Доброго ранку</value></data>
+  <data name="Home_GoodAfternoon" xml:space="preserve"><value>Доброго дня</value></data>
+  <data name="Home_GoodEvening" xml:space="preserve"><value>Доброго вечора</value></data>
+  <data name="Mix_Top" xml:space="preserve"><value>Ваш топ</value></data>
+  <data name="Mix_Forgotten" xml:space="preserve"><value>Давно не слухали</value></data>
+  <data name="Mix_OnRepeat" xml:space="preserve"><value>На повторі</value></data>
+  <data name="Mix_Liked" xml:space="preserve"><value>Улюблене та схоже</value></data>
+  <data name="Mix_Morning" xml:space="preserve"><value>Ранковий мікс</value></data>
+  <data name="Mix_Afternoon" xml:space="preserve"><value>Денний мікс</value></data>
+  <data name="Mix_Evening" xml:space="preserve"><value>Вечірній мікс</value></data>
+  <data name="Mix_Night" xml:space="preserve"><value>Нічний мікс</value></data>
+  <data name="Mix_ArtistsAndOthersFormat" xml:space="preserve"><value>{0}, {1} та інші</value></data>
+  <data name="Library_RemoveFromLiked" xml:space="preserve"><value>Прибрати з вподобаних</value></data>
+  <data name="Library_RemovedFromLikedFormat" xml:space="preserve"><value>«{0}» прибрано з вподобаних</value></data>
+  <data name="Library_LikedEmpty" xml:space="preserve"><value>Тут з'являться треки, які ви вподобаєте (♡ у плеєрі).</value></data>
+  <data name="Library_LoadErrorFormat" xml:space="preserve"><value>Не вдалося завантажити бібліотеку: {0}</value></data>
+  <data name="Library_NoPlaylistsHint" xml:space="preserve"><value>Створіть плейлист або збережіть мікс, що сподобався (кнопка «Зберегти» на сторінці міксу).</value></data>
+  <data name="Library_RecentlyPlayed" xml:space="preserve"><value>Нещодавно прослухані</value></data>
+  <data name="Library_Liked" xml:space="preserve"><value>Вподобані</value></data>
+  <data name="Playlist_KindOwn" xml:space="preserve"><value>Мій плейлист · перетягуйте треки, щоб змінити порядок</value></data>
+  <data name="Playlist_Kind" xml:space="preserve"><value>Плейлист</value></data>
+  <data name="Playlist_RemoveFromPlaylist" xml:space="preserve"><value>Видалити з плейлиста</value></data>
+  <data name="Playlist_HideHere" xml:space="preserve"><value>Приховати з цього списку</value></data>
+  <data name="Playlist_RemovedFormat" xml:space="preserve"><value>«{0}» видалено з плейлиста</value></data>
+  <data name="Playlist_HiddenFormat" xml:space="preserve"><value>«{0}» приховано</value></data>
+  <data name="Playlist_Loading" xml:space="preserve"><value>Завантажую треки…</value></data>
+  <data name="Playlist_LoadErrorFormat" xml:space="preserve"><value>Не вдалося завантажити: {0}</value></data>
+  <data name="Playlist_SavedFormat" xml:space="preserve"><value>Плейлист «{0}» збережено в Бібліотеці</value></data>
+  <data name="Playlist_RenameTitle" xml:space="preserve"><value>Перейменувати плейлист</value></data>
+  <data name="Playlist_NewName" xml:space="preserve"><value>Нова назва</value></data>
+  <data name="Playlist_DeleteTitle" xml:space="preserve"><value>Видалити плейлист?</value></data>
+  <data name="Playlist_DeleteMessageFormat" xml:space="preserve"><value>«{0}» буде видалено. Треки лишаться в бібліотеці.</value></data>
+  <data name="Playlist_Delete" xml:space="preserve"><value>Видалити</value></data>
+  <data name="Playlist_Empty" xml:space="preserve"><value>У плейлисті немає треків.</value></data>
+  <data name="Playlist_Play" xml:space="preserve"><value>Відтворити</value></data>
+  <data name="Playlist_SaveTooltip" xml:space="preserve"><value>Зберегти як мій плейлист у поточному порядку</value></data>
+  <data name="Playlist_Rename" xml:space="preserve"><value>Перейменувати</value></data>
+  <data name="Queue_NowPlaying" xml:space="preserve"><value>Зараз грає</value></data>
+  <data name="Queue_SaveTooltip" xml:space="preserve"><value>Зберегти поточний трек і чергу як мій плейлист</value></data>
+  <data name="Queue_Autoplay" xml:space="preserve"><value>Автовідтворення</value></data>
+  <data name="Queue_Hint" xml:space="preserve"><value>Перетягуйте треки, щоб змінити порядок. Коли черга закінчується, далі гратимуть схожі треки — як на YouTube.</value></data>
+  <data name="Queue_Empty" xml:space="preserve"><value>Черга порожня. Увімкніть автовідтворення або радіо за треком.</value></data>
+  <data name="Search_Placeholder" xml:space="preserve"><value>Шукати пісні, виконавців, ключові слова</value></data>
+  <data name="Search_Recent" xml:space="preserve"><value>Нещодавні пошуки</value></data>
+  <data name="Search_RemoveFromHistory" xml:space="preserve"><value>Прибрати з історії</value></data>
+  <data name="Search_Prompt" xml:space="preserve"><value>Введіть запит, щоб знайти музику.</value></data>
+  <data name="Search_SearchingFormat" xml:space="preserve"><value>Шукаю «{0}»…</value></data>
+  <data name="Search_NothingFound" xml:space="preserve"><value>Нічого не знайдено.</value></data>
+  <data name="Search_FoundFormat" xml:space="preserve"><value>Знайдено треків: {0}</value></data>
+  <data name="Search_ErrorFormat" xml:space="preserve"><value>Помилка пошуку: {0}</value></data>
+  <data name="Settings_Language" xml:space="preserve"><value>Мова</value></data>
+  <data name="Settings_LanguageSystem" xml:space="preserve"><value>Як у системі</value></data>
+  <data name="Settings_Playback" xml:space="preserve"><value>Відтворення</value></data>
+  <data name="Settings_AutoplayHint" xml:space="preserve"><value>Коли черга закінчується, грати схожі треки</value></data>
+  <data name="Settings_History" xml:space="preserve"><value>Історія</value></data>
+  <data name="Settings_ClearSearchHistory" xml:space="preserve"><value>Очистити історію пошуку</value></data>
+  <data name="Settings_SearchHistoryCleared" xml:space="preserve"><value>Історію пошуку очищено</value></data>
+  <data name="Settings_About" xml:space="preserve"><value>Про застосунок</value></data>
+  <data name="Settings_AboutText" xml:space="preserve"><value>Навчальний проєкт: музичний плеєр, джерело музики — YouTube.</value></data>
+  <data name="Settings_VersionFormat" xml:space="preserve"><value>Версія {0}</value></data>
+  <data name="Settings_SourceCode" xml:space="preserve"><value>Код на GitHub</value></data>
+</root>

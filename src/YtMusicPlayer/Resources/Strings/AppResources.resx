@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  UI texts. English: the neutral language, used when no translation matches.
+  Keys are grouped by screen (Nav_, Player_, Home_, ...); "...Format" values are string.Format
+  patterns. In XAML: {loc:Tr Key}; in C#: AppResources.Key (generated at build).
+-->
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Nav_Home" xml:space="preserve"><value>Home</value></data>
+  <data name="Nav_Search" xml:space="preserve"><value>Search</value></data>
+  <data name="Nav_Library" xml:space="preserve"><value>Library</value></data>
+  <data name="Nav_Account" xml:space="preserve"><value>Account</value></data>
+  <data name="Nav_Settings" xml:space="preserve"><value>Settings</value></data>
+  <data name="Nav_Back" xml:space="preserve"><value>Back</value></data>
+  <data name="Sidebar_Toggle" xml:space="preserve"><value>Collapse / expand the panel</value></data>
+  <data name="Sidebar_MyPlaylists" xml:space="preserve"><value>My playlists</value></data>
+  <data name="Sidebar_Empty" xml:space="preserve"><value>Save a mix or create your own playlist.</value></data>
+  <data name="Common_NewPlaylist" xml:space="preserve"><value>New playlist</value></data>
+  <data name="Common_TrackCountFormat" xml:space="preserve"><value>Tracks: {0}</value></data>
+  <data name="Common_More" xml:space="preserve"><value>More</value></data>
+  <data name="Common_Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Common_PlaylistName" xml:space="preserve"><value>Playlist name</value></data>
+  <data name="Common_SaveAsPlaylist" xml:space="preserve"><value>Save as playlist</value></data>
+  <data name="Common_Save" xml:space="preserve"><value>Save</value></data>
+  <data name="Common_Refresh" xml:space="preserve"><value>Refresh</value></data>
+  <data name="Common_Clear" xml:space="preserve"><value>Clear</value></data>
+  <data name="Common_ErrorFormat" xml:space="preserve"><value>Error: {0}</value></data>
+  <data name="Player_Like" xml:space="preserve"><value>Like</value></data>
+  <data name="Player_Shuffle" xml:space="preserve"><value>Shuffle</value></data>
+  <data name="Player_Previous" xml:space="preserve"><value>Previous</value></data>
+  <data name="Player_PlayPause" xml:space="preserve"><value>Play / pause</value></data>
+  <data name="Player_Next" xml:space="preserve"><value>Next</value></data>
+  <data name="Player_Repeat" xml:space="preserve"><value>Repeat</value></data>
+  <data name="Player_RadioFromTrack" xml:space="preserve"><value>Radio from this track</value></data>
+  <data name="Player_UpNext" xml:space="preserve"><value>Up next</value></data>
+  <data name="Player_Mute" xml:space="preserve"><value>Mute</value></data>
+  <data name="Player_RemoveFromQueue" xml:space="preserve"><value>Remove from queue</value></data>
+  <data name="Player_PlaysNextFormat" xml:space="preserve"><value>“{0}” plays next</value></data>
+  <data name="Player_AddedToQueueFormat" xml:space="preserve"><value>“{0}” added to the queue</value></data>
+  <data name="Player_QueueDefaultNameFormat" xml:space="preserve"><value>Mix: {0}</value></data>
+  <data name="Player_QueueSavedFormat" xml:space="preserve"><value>Playlist “{0}” saved ({1} tracks)</value></data>
+  <data name="Player_LikeFailedFormat" xml:space="preserve"><value>Could not save the like: {0}</value></data>
+  <data name="Player_LibraryErrorFormat" xml:space="preserve"><value>Library error: {0}</value></data>
+  <data name="Player_YouTubeBlocked" xml:space="preserve"><value>YouTube is not serving this track right now</value></data>
+  <data name="Player_TrackUnavailable" xml:space="preserve"><value>track unavailable</value></data>
+  <data name="Player_TrackFailedSkippedFormat" xml:space="preserve"><value>“{0}”: {1}, playing the next one</value></data>
+  <data name="Player_TrackFailedFormat" xml:space="preserve"><value>“{0}”: {1}</value></data>
+  <data name="Player_RadioFailedFormat" xml:space="preserve"><value>Could not find similar tracks: {0}</value></data>
+  <data name="Menu_PlayNext" xml:space="preserve"><value>Play next</value></data>
+  <data name="Menu_AddToQueue" xml:space="preserve"><value>Add to queue</value></data>
+  <data name="Menu_AddToPlaylist" xml:space="preserve"><value>Add to playlist…</value></data>
+  <data name="Menu_AddToPlaylistTitle" xml:space="preserve"><value>Add to playlist</value></data>
+  <data name="Menu_NewPlaylistOption" xml:space="preserve"><value>＋ New playlist</value></data>
+  <data name="Menu_PlaylistCreatedFormat" xml:space="preserve"><value>Playlist “{0}” created</value></data>
+  <data name="Menu_AddedToFormat" xml:space="preserve"><value>Added to “{0}”</value></data>
+  <data name="Menu_AlreadyInFormat" xml:space="preserve"><value>The track is already in “{0}”</value></data>
+  <data name="Account_SignInInvite" xml:space="preserve"><value>Sign in with Google to listen to your YouTube playlists.</value></data>
+  <data name="Account_ReadOnlyNote" xml:space="preserve"><value>The app only gets read access and cannot change anything in your account.</value></data>
+  <data name="Account_SignIn" xml:space="preserve"><value>Sign in with Google</value></data>
+  <data name="Account_SignOut" xml:space="preserve"><value>Sign out</value></data>
+  <data name="Account_YouTubePlaylists" xml:space="preserve"><value>YouTube playlists</value></data>
+  <data name="Account_NotConfigured" xml:space="preserve"><value>Google sign-in is not set up: add the google-client.local.json file (see README).</value></data>
+  <data name="Account_FinishInBrowser" xml:space="preserve"><value>Finish signing in in the browser that opened…</value></data>
+  <data name="Account_LoadingPlaylists" xml:space="preserve"><value>Loading YouTube playlists…</value></data>
+  <data name="Account_LikedOnYouTube" xml:space="preserve"><value>Liked on YouTube</value></data>
+  <data name="Account_SignInTimeout" xml:space="preserve"><value>Sign-in timed out. Please try again.</value></data>
+  <data name="Account_SignInCancelled" xml:space="preserve"><value>Sign-in cancelled.</value></data>
+  <data name="Account_SessionExpired" xml:space="preserve"><value>The session has expired. Please sign in again.</value></data>
+  <data name="Genre_Pop" xml:space="preserve"><value>Pop</value></data>
+  <data name="Genre_Ukrainian" xml:space="preserve"><value>Ukrainian</value></data>
+  <data name="Genre_HipHop" xml:space="preserve"><value>Hip-hop</value></data>
+  <data name="Genre_Rock" xml:space="preserve"><value>Rock</value></data>
+  <data name="Genre_Electronic" xml:space="preserve"><value>Electronic</value></data>
+  <data name="Genre_Metal" xml:space="preserve"><value>Metal</value></data>
+  <data name="Genre_Phonk" xml:space="preserve"><value>Phonk</value></data>
+  <data name="Genre_Lofi" xml:space="preserve"><value>Lo-fi</value></data>
+  <data name="Genre_Kpop" xml:space="preserve"><value>K-pop</value></data>
+  <data name="Genre_Anime" xml:space="preserve"><value>Anime</value></data>
+  <data name="Genre_Indie" xml:space="preserve"><value>Indie</value></data>
+  <data name="Genre_Jazz" xml:space="preserve"><value>Jazz</value></data>
+  <data name="Home_RefreshTooltip" xml:space="preserve"><value>Refresh picks</value></data>
+  <data name="Home_ListenAgain" xml:space="preserve"><value>Listen again</value></data>
+  <data name="Home_YourMixes" xml:space="preserve"><value>Your mixes</value></data>
+  <data name="Home_BecauseYouListened" xml:space="preserve"><value>Because you listened</value></data>
+  <data name="Home_NewForYou" xml:space="preserve"><value>New for you</value></data>
+  <data name="Home_NewForYouHint" xml:space="preserve"><value>Tracks you haven't heard yet, similar to your favourite artists</value></data>
+  <data name="Home_ArtistRadios" xml:space="preserve"><value>Radios of your favourite artists</value></data>
+  <data name="Home_Preparing" xml:space="preserve"><value>Preparing your mixes…</value></data>
+  <data name="Home_EmptyFeed" xml:space="preserve"><value>Listen to a few tracks or like them (♡), and your mixes will appear here. Meanwhile, try the genres above.</value></data>
+  <data name="Home_FeedErrorFormat" xml:space="preserve"><value>Could not build recommendations: {0}</value></data>
+  <data name="Home_TrendsFormat" xml:space="preserve"><value>Trending: {0}</value></data>
+  <data name="Home_GoodMorning" xml:space="preserve"><value>Good morning</value></data>
+  <data name="Home_GoodAfternoon" xml:space="preserve"><value>Good afternoon</value></data>
+  <data name="Home_GoodEvening" xml:space="preserve"><value>Good evening</value></data>
+  <data name="Mix_Top" xml:space="preserve"><value>Your top</value></data>
+  <data name="Mix_Forgotten" xml:space="preserve"><value>Not heard in a while</value></data>
+  <data name="Mix_OnRepeat" xml:space="preserve"><value>On repeat</value></data>
+  <data name="Mix_Liked" xml:space="preserve"><value>Liked and similar</value></data>
+  <data name="Mix_Morning" xml:space="preserve"><value>Morning mix</value></data>
+  <data name="Mix_Afternoon" xml:space="preserve"><value>Afternoon mix</value></data>
+  <data name="Mix_Evening" xml:space="preserve"><value>Evening mix</value></data>
+  <data name="Mix_Night" xml:space="preserve"><value>Night mix</value></data>
+  <data name="Mix_ArtistsAndOthersFormat" xml:space="preserve"><value>{0}, {1} and others</value></data>
+  <data name="Library_RemoveFromLiked" xml:space="preserve"><value>Remove from liked</value></data>
+  <data name="Library_RemovedFromLikedFormat" xml:space="preserve"><value>“{0}” removed from liked</value></data>
+  <data name="Library_LikedEmpty" xml:space="preserve"><value>Tracks you like (♡ in the player) will appear here.</value></data>
+  <data name="Library_LoadErrorFormat" xml:space="preserve"><value>Could not load the library: {0}</value></data>
+  <data name="Library_NoPlaylistsHint" xml:space="preserve"><value>Create a playlist or save a mix you like (the “Save” button on the mix page).</value></data>
+  <data name="Library_RecentlyPlayed" xml:space="preserve"><value>Recently played</value></data>
+  <data name="Library_Liked" xml:space="preserve"><value>Liked</value></data>
+  <data name="Playlist_KindOwn" xml:space="preserve"><value>My playlist · drag tracks to change the order</value></data>
+  <data name="Playlist_Kind" xml:space="preserve"><value>Playlist</value></data>
+  <data name="Playlist_RemoveFromPlaylist" xml:space="preserve"><value>Remove from playlist</value></data>
+  <data name="Playlist_HideHere" xml:space="preserve"><value>Hide from this list</value></data>
+  <data name="Playlist_RemovedFormat" xml:space="preserve"><value>“{0}” removed from the playlist</value></data>
+  <data name="Playlist_HiddenFormat" xml:space="preserve"><value>“{0}” hidden</value></data>
+  <data name="Playlist_Loading" xml:space="preserve"><value>Loading tracks…</value></data>
+  <data name="Playlist_LoadErrorFormat" xml:space="preserve"><value>Could not load: {0}</value></data>
+  <data name="Playlist_SavedFormat" xml:space="preserve"><value>Playlist “{0}” saved to the Library</value></data>
+  <data name="Playlist_RenameTitle" xml:space="preserve"><value>Rename playlist</value></data>
+  <data name="Playlist_NewName" xml:space="preserve"><value>New name</value></data>
+  <data name="Playlist_DeleteTitle" xml:space="preserve"><value>Delete playlist?</value></data>
+  <data name="Playlist_DeleteMessageFormat" xml:space="preserve"><value>“{0}” will be deleted. The tracks stay in your library.</value></data>
+  <data name="Playlist_Delete" xml:space="preserve"><value>Delete</value></data>
+  <data name="Playlist_Empty" xml:space="preserve"><value>The playlist has no tracks.</value></data>
+  <data name="Playlist_Play" xml:space="preserve"><value>Play</value></data>
+  <data name="Playlist_SaveTooltip" xml:space="preserve"><value>Save as my playlist in the current order</value></data>
+  <data name="Playlist_Rename" xml:space="preserve"><value>Rename</value></data>
+  <data name="Queue_NowPlaying" xml:space="preserve"><value>Now playing</value></data>
+  <data name="Queue_SaveTooltip" xml:space="preserve"><value>Save the current track and the queue as my playlist</value></data>
+  <data name="Queue_Autoplay" xml:space="preserve"><value>Autoplay</value></data>
+  <data name="Queue_Hint" xml:space="preserve"><value>Drag tracks to change the order. When the queue ends, similar tracks play next, like on YouTube.</value></data>
+  <data name="Queue_Empty" xml:space="preserve"><value>The queue is empty. Turn on autoplay or start a radio from a track.</value></data>
+  <data name="Search_Placeholder" xml:space="preserve"><value>Search songs, artists, keywords</value></data>
+  <data name="Search_Recent" xml:space="preserve"><value>Recent searches</value></data>
+  <data name="Search_RemoveFromHistory" xml:space="preserve"><value>Remove from history</value></data>
+  <data name="Search_Prompt" xml:space="preserve"><value>Type a query to find music.</value></data>
+  <data name="Search_SearchingFormat" xml:space="preserve"><value>Searching for “{0}”…</value></data>
+  <data name="Search_NothingFound" xml:space="preserve"><value>Nothing found.</value></data>
+  <data name="Search_FoundFormat" xml:space="preserve"><value>Tracks found: {0}</value></data>
+  <data name="Search_ErrorFormat" xml:space="preserve"><value>Search error: {0}</value></data>
+  <data name="Settings_Language" xml:space="preserve"><value>Language</value></data>
+  <data name="Settings_LanguageSystem" xml:space="preserve"><value>System default</value></data>
+  <data name="Settings_Playback" xml:space="preserve"><value>Playback</value></data>
+  <data name="Settings_AutoplayHint" xml:space="preserve"><value>When the queue ends, keep playing similar tracks</value></data>
+  <data name="Settings_History" xml:space="preserve"><value>History</value></data>
+  <data name="Settings_ClearSearchHistory" xml:space="preserve"><value>Clear search history</value></data>
+  <data name="Settings_SearchHistoryCleared" xml:space="preserve"><value>Search history cleared</value></data>
+  <data name="Settings_About" xml:space="preserve"><value>About</value></data>
+  <data name="Settings_AboutText" xml:space="preserve"><value>An educational project: a music player that uses YouTube as its source.</value></data>
+  <data name="Settings_VersionFormat" xml:space="preserve"><value>Version {0}</value></data>
+  <data name="Settings_SourceCode" xml:space="preserve"><value>Source code on GitHub</value></data>
+</root>
