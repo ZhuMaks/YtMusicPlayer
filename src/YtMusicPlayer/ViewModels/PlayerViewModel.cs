@@ -1,10 +1,12 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
 using YtMusicPlayer.Converters;
 using YtMusicPlayer.Core.Abstractions;
 using YtMusicPlayer.Core.Models;
 using YtMusicPlayer.Core.Playback;
+using YtMusicPlayer.Messages;
 using YtMusicPlayer.Services;
 
 namespace YtMusicPlayer.ViewModels;
@@ -26,6 +28,8 @@ public sealed partial class PlayerViewModel : ObservableObject, ITrackListHost, 
     private readonly AutoplayService _autoplay;
     private readonly ILibraryRepository _library;
     private readonly INavigationService _navigation;
+    private readonly IPlaylistRepository _playlists;
+    private readonly IDialogService _dialogs;
     private readonly IDispatcher _dispatcher;
     private readonly IDispatcherTimer _progressTimer;
     private readonly IDispatcherTimer _infoTimer;
@@ -36,12 +40,20 @@ public sealed partial class PlayerViewModel : ObservableObject, ITrackListHost, 
     // Volume before muting, restored by the next click on the speaker icon.
     private double _volumeBeforeMute = 0.8;
 
-    public PlayerViewModel(PlayerService player, AutoplayService autoplay, ILibraryRepository library, INavigationService navigation)
+    public PlayerViewModel(
+        PlayerService player,
+        AutoplayService autoplay,
+        ILibraryRepository library,
+        INavigationService navigation,
+        IPlaylistRepository playlists,
+        IDialogService dialogs)
     {
         _player = player;
         _autoplay = autoplay;
         _library = library;
         _navigation = navigation;
+        _playlists = playlists;
+        _dialogs = dialogs;
 
         // Created on the UI thread (first resolved by a page), so this is the UI dispatcher.
         _dispatcher = Dispatcher.GetForCurrentThread()
@@ -280,6 +292,37 @@ public sealed partial class PlayerViewModel : ObservableObject, ITrackListHost, 
 
     [RelayCommand]
     private Task ToggleQueuePageAsync() => _navigation.ToggleQueueAsync();
+
+    /// <summary>
+    /// Keeps what plays now (current track + up next, in the current order) as an own playlist,
+    /// e.g. a radio the user liked and arranged.
+    /// </summary>
+    [RelayCommand]
+    private async Task SaveQueueAsPlaylistAsync()
+    {
+        if (CurrentTrack is not { } current)
+        {
+            return;
+        }
+
+        var name = await _dialogs.PromptAsync("Зберегти як плейлист", "Назва плейлиста", $"Мікс: {current.Title}");
+        if (name is null)
+        {
+            return;
+        }
+
+        var tracks = _player.Queue.Upcoming.Prepend(current).ToList();
+        await _playlists.CreateAsync(name, tracks);
+        WeakReferenceMessenger.Default.Send(new PlaylistsChangedMessage());
+        ShowInfo($"Плейлист «{name}» збережено ({tracks.Count} треків)");
+    }
+
+    /// <summary>
+    /// Stores the order after the user dragged a track in "Up next" (called by the page:
+    /// the list has already moved the item, the queue follows it).
+    /// </summary>
+    [RelayCommand]
+    private void SaveUpNextOrder() => _player.Queue.ReorderUpcoming(UpNext.Select(t => t.Id).ToList());
 
     [RelayCommand]
     private async Task ToggleLikeAsync()

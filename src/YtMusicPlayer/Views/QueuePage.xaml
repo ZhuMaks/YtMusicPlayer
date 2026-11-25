@@ -25,6 +25,10 @@
           <HorizontalStackLayout Spacing="10">
             <Button Text="Радіо за цим треком" ImageSource="icon_radio.png" Style="{StaticResource PrimaryButton}"
                     Command="{Binding StartRadioFromCurrentCommand}" />
+            <!-- Keep this radio / queue (in the order arranged below) as an own playlist. -->
+            <Button Text="Зберегти" ImageSource="icon_add.png" Style="{StaticResource SecondaryButton}"
+                    Command="{Binding SaveQueueAsPlaylistCommand}"
+                    ToolTipProperties.Text="Зберегти поточний трек і чергу як мій плейлист" />
             <ImageButton Source="{Binding LikeIcon}" Style="{StaticResource IconButton}" WidthRequest="44" HeightRequest="44"
                          Command="{Binding ToggleLikeCommand}" ToolTipProperties.Text="Вподобати" />
           </HorizontalStackLayout>
@@ -38,8 +42,11 @@
             <Switch Grid.Column="2" IsToggled="{Binding IsAutoplayEnabled}" VerticalOptions="Center" />
           </Grid>
           <Label Grid.Row="1" Style="{StaticResource Secondary}" FontSize="12"
-                 Text="Коли черга закінчується, далі гратимуть схожі треки — як на YouTube." />
+                 Text="Перетягуйте треки, щоб змінити порядок. Коли черга закінчується, далі гратимуть схожі треки — як на YouTube." />
+          <!-- Drag and drop changes the play order; the page passes it on to the queue. -->
           <CollectionView Grid.Row="2"
+                          CanReorderItems="True"
+                          ReorderCompleted="OnReorderCompleted"
                           ItemsSource="{Binding UpNext}"
                           ItemTemplate="{StaticResource TrackRowTemplate}"
                           SelectionMode="Single"
