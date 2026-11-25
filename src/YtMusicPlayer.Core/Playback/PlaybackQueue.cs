@@ -27,6 +27,10 @@ public sealed class PlaybackQueue
     // Position inside _order (not inside _tracks). -1 means "nothing selected".
     private int _position = -1;
 
+    // Tracks the user removed from the queue: they stay in _tracks (so indexes do not shift and
+    // autoplay does not add them again) but are never put back into the play order.
+    private readonly HashSet<int> _removed = [];
+
     /// <summary>Creates an empty queue.</summary>
     /// <param name="random">Random source for shuffle. Pass a seeded instance in tests.</param>
     public PlaybackQueue(Random? random = null)
@@ -73,6 +77,54 @@ public sealed class PlaybackQueue
         return Current;
     }
 
+    /// <summary>Removes every upcoming occurrence of a track ("not now"); the current track keeps playing.</summary>
+    /// <returns>True if something was removed.</returns>
+    public bool RemoveUpcoming(string trackId)
+    {
+        var removedAny = false;
+        for (var i = _order.Count - 1; i > _position; i--)
+        {
+            if (_tracks[_order[i]].Id == trackId)
+            {
+                _removed.Add(_order[i]);
+                _order.RemoveAt(i);
+                removedAny = true;
+            }
+        }
+
+        if (removedAny)
+        {
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
+
+        return removedAny;
+    }
+
+    /// <summary>Puts a track right after the current one (moves it if it is already upcoming).</summary>
+    public void PlayNext(Track track)
+    {
+        ArgumentNullException.ThrowIfNull(track);
+
+        if (_position < 0)
+        {
+            Enqueue(track);
+            return;
+        }
+
+        RemoveUpcomingSilently(track.Id);
+
+        var index = _tracks.FindIndex(t => t.Id == track.Id);
+        if (index < 0)
+        {
+            _tracks.Add(track);
+            index = _tracks.Count - 1;
+        }
+
+        _removed.Remove(index);
+        _order.Insert(_position + 1, index);
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
     /// <summary>Adds tracks to the end of the queue, skipping ones that are already in it.</summary>
     /// <returns>How many tracks were added.</returns>
     public int EnqueueRange(IEnumerable<Track> tracks)
@@ -113,6 +165,7 @@ public sealed class PlaybackQueue
 
         _tracks.Clear();
         _tracks.AddRange(tracks);
+        _removed.Clear();
 
         if (_tracks.Count == 0)
         {
@@ -252,7 +305,7 @@ public sealed class PlaybackQueue
     /// </summary>
     private List<int> CreateOrder(int firstTrackIndex)
     {
-        var order = Enumerable.Range(0, _tracks.Count).ToList();
+        var order = Enumerable.Range(0, _tracks.Count).Where(i => i == firstTrackIndex || !_removed.Contains(i)).ToList();
 
         if (!IsShuffled)
         {
@@ -270,6 +323,17 @@ public sealed class PlaybackQueue
 
         order.Insert(0, firstTrackIndex);
         return order;
+    }
+
+    private void RemoveUpcomingSilently(string trackId)
+    {
+        for (var i = _order.Count - 1; i > _position; i--)
+        {
+            if (_tracks[_order[i]].Id == trackId)
+            {
+                _order.RemoveAt(i);
+            }
+        }
     }
 
     private void SetPosition(int position)

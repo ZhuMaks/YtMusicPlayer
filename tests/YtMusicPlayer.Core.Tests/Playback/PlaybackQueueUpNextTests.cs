@@ -67,4 +67,43 @@ public class PlaybackQueueUpNextTests
 
         Assert.Equal("a", queue.Current?.Id);
     }
+
+    [Fact]
+    public void RemoveUpcoming_SkipsTheTrack_AndKeepsItOutAfterShuffle()
+    {
+        var queue = new PlaybackQueue(new Random(3));
+        queue.Load(s_tracks);
+
+        Assert.True(queue.RemoveUpcoming("c"));
+        Assert.Equal(["b", "d"], queue.Upcoming.Select(t => t.Id));
+
+        queue.SetShuffle(true);
+        queue.SetShuffle(false);
+        Assert.DoesNotContain(queue.Upcoming, t => t.Id == "c");
+
+        // Autoplay can't sneak it back in: it is still known to the queue.
+        Assert.Equal(0, queue.EnqueueRange([s_tracks[2]]));
+    }
+
+    [Fact]
+    public void RemoveUpcoming_DoesNotTouchCurrentTrack()
+    {
+        var queue = new PlaybackQueue();
+        queue.Load(s_tracks);
+
+        Assert.False(queue.RemoveUpcoming("a"));
+        Assert.Equal("a", queue.Current?.Id);
+    }
+
+    [Fact]
+    public void PlayNext_InsertsAfterCurrent_OrMovesUpcomingTrack()
+    {
+        var queue = new PlaybackQueue();
+        queue.Load(s_tracks);
+
+        queue.PlayNext(s_tracks[3]); // already upcoming: moved
+        queue.PlayNext(new Track("new", "New", "X", TimeSpan.FromMinutes(3)));
+
+        Assert.Equal(["new", "d", "b", "c"], queue.Upcoming.Select(t => t.Id));
+    }
 }
