@@ -31,7 +31,11 @@
       </VerticalStackLayout>
 
       <!-- Signed in: profile. -->
-      <Grid Grid.Row="1" Padding="24,16" ColumnDefinitions="64,*,Auto" ColumnSpacing="16" IsVisible="{Binding IsSignedIn}">
+      <!-- Desktop: buttons right of the name. Phone: below it, so the name is not cut. -->
+      <Grid Grid.Row="1" Padding="{OnPlatform Default='24,16', Android='16,12'}"
+            ColumnDefinitions="{OnPlatform Default='64,*,Auto', Android='64,*'}"
+            RowDefinitions="{OnPlatform Default='Auto', Android='Auto,Auto'}"
+            ColumnSpacing="16" RowSpacing="12" IsVisible="{Binding IsSignedIn}">
         <Border WidthRequest="64" HeightRequest="64" StrokeThickness="0" StrokeShape="Ellipse"
                 BackgroundColor="{StaticResource Surface}">
           <Image Source="{Binding UserPictureUrl}" Aspect="AspectFill" />
@@ -40,7 +44,8 @@
           <Label Text="{Binding UserName}" Style="{StaticResource SectionTitle}" LineBreakMode="TailTruncation" />
           <Label Text="{Binding UserEmail}" Style="{StaticResource Secondary}" LineBreakMode="TailTruncation" />
         </VerticalStackLayout>
-        <HorizontalStackLayout Grid.Column="2" Spacing="8" VerticalOptions="Center">
+        <HorizontalStackLayout Grid.Column="{OnPlatform Default=2, Android=0}" Grid.Row="{OnPlatform Default=0, Android=1}"
+                               Grid.ColumnSpan="{OnPlatform Default=1, Android=2}" Spacing="8" VerticalOptions="Center">
           <Button Text="{loc:Tr Common_Refresh}" ImageSource="icon_refresh.png" Style="{StaticResource SecondaryButton}" Command="{Binding RefreshCommand}" />
           <Button Text="{loc:Tr Account_SignOut}" Style="{StaticResource SecondaryButton}" Command="{Binding SignOutCommand}" />
         </HorizontalStackLayout>

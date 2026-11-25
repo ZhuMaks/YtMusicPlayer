@@ -113,7 +113,7 @@
       </Grid>
 
       <Label Grid.Row="2" Text="{Binding ErrorText}" IsVisible="{Binding HasError}" Margin="10,0,10,6"
-             TextColor="{StaticResource Primary}" FontSize="12" LineBreakMode="TailTruncation" />
+             TextColor="{StaticResource Primary}" FontSize="12" LineBreakMode="WordWrap" MaxLines="3" />
       <Label Grid.Row="2" Text="{Binding InfoText}" IsVisible="{Binding HasInfo}" Margin="10,0,10,6"
              Style="{StaticResource Secondary}" FontSize="12" LineBreakMode="TailTruncation" />
     </Grid>
