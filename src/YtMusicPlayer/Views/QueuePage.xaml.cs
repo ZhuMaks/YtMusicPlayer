@@ -13,16 +13,8 @@ public partial class QueuePage : ContentPage
         InitializeComponent();
 
         // The page is short-lived, PlayerViewModel lives for the whole app: attach the bindings
-        // only while the page is on screen (see PlaylistPage for the same pattern).
-        Loaded += (_, _) =>
-        {
-            BindingContext = player;
-            PlayerBar.BindingContext = player;
-        };
-        Unloaded += (_, _) =>
-        {
-            PlayerBar.BindingContext = null;
-            BindingContext = null;
-        };
+        // only while the page is on screen, so the long-lived object never keeps a dead page alive.
+        Loaded += (_, _) => BindingContext = player;
+        Unloaded += (_, _) => BindingContext = null;
     }
 }

@@ -1,6 +1,8 @@
 using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
 using YtMusicPlayer.Core.Abstractions;
 using YtMusicPlayer.Core.Models;
+using YtMusicPlayer.Messages;
 using YtMusicPlayer.ViewModels;
 
 namespace YtMusicPlayer.Services;
@@ -31,9 +33,6 @@ public sealed partial class TrackMenu
         _playlists = playlists;
         _dialogs = dialogs;
     }
-
-    /// <summary>Raised after a track was added to an own playlist (the library refreshes).</summary>
-    public event EventHandler? PlaylistsChanged;
 
     [RelayCommand]
     private async Task ShowAsync(Track track)
@@ -93,6 +92,6 @@ public sealed partial class TrackMenu
             _player.ShowInfo(added > 0 ? $"Додано до «{playlist.Title}»" : $"Трек уже є в «{playlist.Title}»");
         }
 
-        PlaylistsChanged?.Invoke(this, EventArgs.Empty);
+        WeakReferenceMessenger.Default.Send(new PlaylistsChangedMessage());
     }
 }

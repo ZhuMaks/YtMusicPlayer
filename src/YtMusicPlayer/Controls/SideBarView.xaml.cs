@@ -1,22 +1,29 @@
 namespace YtMusicPlayer.Controls;
 
 /// <summary>
-/// Desktop top bar (see the XAML comment). Pure view logic, so it lives in code-behind:
-/// it only reads Shell's navigation state and navigates.
+/// Desktop sidebar (see the XAML comment). The playlist part is MVVM (SidebarViewModel);
+/// the navigation part only reads Shell's state and navigates, so it lives in code-behind.
 /// </summary>
-public partial class TopBarView : ContentView
+public partial class SideBarView : ContentView
 {
     private Page? _page;
 
-    public TopBarView()
+    public SideBarView()
     {
         InitializeComponent();
         Loaded += OnLoaded;
+
+        // Each page has its own sidebar (the layout template is applied per page), but they all
+        // show one app-wide SidebarViewModel. Detaching on unload keeps that long-lived object
+        // from holding pages that Shell has already thrown away.
+        Unloaded += (_, _) => BindingContext = null;
     }
 
     // Shell reuses pages, so the bar refreshes every time its page appears, not only once.
     private void OnLoaded(object? sender, EventArgs e)
     {
+        BindingContext = Application.Current?.Resources["Sidebar"];
+
         if (_page is null)
         {
             Element? parent = Parent;
@@ -42,14 +49,14 @@ public partial class TopBarView : ContentView
             return;
         }
 
-        // "Back" only when there is a page to go back to inside the current section.
-        BackButton.IsVisible = shell.Navigation.NavigationStack.Count > 1;
+        // "Back" is always there (nothing jumps), but only active when there is a page to go back to.
+        BackButton.IsEnabled = shell.Navigation.NavigationStack.Count > 1;
 
         // The location looks like "//home/playlist": its first segment is the section.
         var section = shell.CurrentState.Location.OriginalString.TrimStart('/').Split('/')[0];
-        foreach (var (tab, route) in new[] { (HomeTab, "home"), (SearchTab, "search"), (LibraryTab, "library"), (AccountTab, "account") })
+        foreach (var (button, route) in new[] { (HomeTab, "home"), (SearchTab, "search"), (LibraryTab, "library"), (AccountTab, "account") })
         {
-            tab.Style = (Style)Resources[route == section ? "ActiveTabPill" : "TabPill"];
+            button.Style = (Style)Resources[route == section ? "ActiveNavItem" : "NavItem"];
         }
     }
 
@@ -63,7 +70,7 @@ public partial class TopBarView : ContentView
 
     // An absolute route ("//home") opens the section at its start page, closing pages opened inside
     // it - so clicking the section you are in brings you back to its start.
-    private async void OnTabClicked(object? sender, EventArgs e)
+    private async void OnSectionClicked(object? sender, EventArgs e)
     {
         if (sender is Button { CommandParameter: string route } && Shell.Current is { } shell)
         {

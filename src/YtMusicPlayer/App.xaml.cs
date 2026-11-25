@@ -10,16 +10,18 @@ public partial class App : Application
     private readonly IServiceProvider _services;
 
     // App is created by the DI container (UseMauiApp<App>), so it can receive dependencies.
-    public App(IServiceProvider services, PlayerViewModel player, TrackMenu trackMenu)
+    public App(IServiceProvider services, PlayerViewModel player, TrackMenu trackMenu, SidebarViewModel sidebar)
     {
         _services = services;
         InitializeComponent();
         UserAppTheme = AppTheme.Dark;
 
-        // App-wide objects used by shared templates in Templates.xaml:
-        // "Player" tells every track row which track is playing, "TrackMenu" is the "..." menu.
+        // App-wide objects used by shared templates and the app layout:
+        // "Player" tells every track row which track is playing and feeds the player bar,
+        // "TrackMenu" is the "..." menu, "Sidebar" feeds the desktop sidebar.
         Resources["Player"] = player;
         Resources["TrackMenu"] = trackMenu;
+        Resources["Sidebar"] = sidebar;
     }
 
     protected override Window CreateWindow(IActivationState? activationState)

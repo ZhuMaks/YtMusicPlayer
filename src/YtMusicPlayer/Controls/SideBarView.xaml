@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+  Desktop sidebar, modelled on YouTube Music: back, the main sections, "new playlist" and the list
+  of own playlists. It replaces Shell's tab strip on Windows: switching sections is instant (no
+  NavigationView animation), and a click on a section always opens its start page, also when that
+  section is already open. BindingContext is the app-wide SidebarViewModel, attached while the view is loaded.
+-->
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:YtMusicPlayer.ViewModels"
+             xmlns:models="clr-namespace:YtMusicPlayer.Core.Models;assembly=YtMusicPlayer.Core"
+             x:Class="YtMusicPlayer.Controls.SideBarView"
+             x:DataType="vm:SidebarViewModel"
+             IsVisible="{OnPlatform WinUI=True, Default=False}"
+             WidthRequest="240">
+
+  <ContentView.Resources>
+    <!-- Plain Button (not ImageButton): its hover state is fully ours, no native highlight on top. -->
+    <Style x:Key="NavItem" TargetType="Button">
+      <Setter Property="BackgroundColor" Value="Transparent" />
+      <Setter Property="TextColor" Value="{StaticResource TextSecondary}" />
+      <Setter Property="FontSize" Value="15" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="HeightRequest" Value="44" />
+      <Setter Property="Padding" Value="14,0" />
+      <Setter Property="BorderWidth" Value="0" />
+      <Setter Property="ContentLayout" Value="Left,16" />
+      <Setter Property="HorizontalOptions" Value="Fill" />
+      <Setter Property="VisualStateManager.VisualStateGroups">
+        <VisualStateGroupList>
+          <VisualStateGroup x:Name="CommonStates">
+            <VisualState x:Name="Normal" />
+            <VisualState x:Name="PointerOver">
+              <VisualState.Setters>
+                <Setter Property="BackgroundColor" Value="{StaticResource Tonal}" />
+                <Setter Property="TextColor" Value="{StaticResource TextPrimary}" />
+              </VisualState.Setters>
+            </VisualState>
+            <VisualState x:Name="Pressed">
+              <VisualState.Setters>
+                <Setter Property="BackgroundColor" Value="{StaticResource PressedVeil}" />
+              </VisualState.Setters>
+            </VisualState>
+            <VisualState x:Name="Disabled">
+              <VisualState.Setters>
+                <Setter Property="Opacity" Value="0.3" />
+              </VisualState.Setters>
+            </VisualState>
+          </VisualStateGroup>
+        </VisualStateGroupList>
+      </Setter>
+    </Style>
+
+    <!-- The open section: a lighter layer and white bold text, as in YouTube Music. -->
+    <Style x:Key="ActiveNavItem" TargetType="Button" BasedOn="{StaticResource NavItem}">
+      <Setter Property="BackgroundColor" Value="{StaticResource HoverVeil}" />
+      <Setter Property="TextColor" Value="{StaticResource TextPrimary}" />
+      <Setter Property="FontAttributes" Value="Bold" />
+    </Style>
+  </ContentView.Resources>
+
+  <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,*" Padding="12,12,12,8" BackgroundColor="{StaticResource SidebarBackground}">
+
+    <!-- Back + app name. -->
+    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10" Margin="0,0,0,12">
+      <Button x:Name="BackButton" ImageSource="icon_back.png" Style="{StaticResource NavItem}"
+              WidthRequest="40" HeightRequest="40" Padding="0" HorizontalOptions="Start"
+              Clicked="OnBackClicked" ToolTipProperties.Text="Назад" />
+      <Label Grid.Column="1" VerticalOptions="Center" FontSize="18" FontAttributes="Bold">
+        <Label.FormattedText>
+          <FormattedString>
+            <Span Text="Yt" TextColor="{StaticResource Primary}" />
+            <Span Text="MusicPlayer" TextColor="{StaticResource TextPrimary}" />
+          </FormattedString>
+        </Label.FormattedText>
+      </Label>
+    </Grid>
+
+    <VerticalStackLayout Grid.Row="1" Spacing="4">
+      <Button x:Name="HomeTab" Text="Головна" ImageSource="tab_home.png" Style="{StaticResource NavItem}"
+              Clicked="OnSectionClicked" CommandParameter="home" />
+      <Button x:Name="SearchTab" Text="Пошук" ImageSource="tab_search.png" Style="{StaticResource NavItem}"
+              Clicked="OnSectionClicked" CommandParameter="search" />
+      <Button x:Name="LibraryTab" Text="Бібліотека" ImageSource="tab_library.png" Style="{StaticResource NavItem}"
+              Clicked="OnSectionClicked" CommandParameter="library" />
+      <Button x:Name="AccountTab" Text="Акаунт" ImageSource="tab_account.png" Style="{StaticResource NavItem}"
+              Clicked="OnSectionClicked" CommandParameter="account" />
+    </VerticalStackLayout>
+
+    <BoxView Grid.Row="2" HeightRequest="1" Color="{StaticResource Divider}" Margin="4,14" />
+
+    <Button Grid.Row="3" Text="Новий плейлист" ImageSource="icon_add.png" Style="{StaticResource SecondaryButton}"
+            HeightRequest="38" HorizontalOptions="Fill" Command="{Binding CreatePlaylistCommand}" />
+
+    <Label Grid.Row="4" Text="Мої плейлисти" Style="{StaticResource Caption}" Margin="6,16,6,6" />
+
+    <CollectionView Grid.Row="5"
+                    ItemsSource="{Binding Playlists}"
+                    SelectionMode="Single"
+                    SelectedItem="{Binding SelectedPlaylist}">
+      <CollectionView.ItemTemplate>
+        <DataTemplate x:DataType="models:PlaylistInfo">
+          <VerticalStackLayout Padding="8,7" Spacing="1">
+            <Label Text="{Binding Title}" FontSize="14" LineBreakMode="TailTruncation" />
+            <Label Text="{Binding TrackCount, StringFormat='Треків: {0}'}" Style="{StaticResource Secondary}" FontSize="12" />
+          </VerticalStackLayout>
+        </DataTemplate>
+      </CollectionView.ItemTemplate>
+      <CollectionView.EmptyView>
+        <Label Text="Збережіть мікс або створіть свій плейлист." Style="{StaticResource Secondary}"
+               FontSize="12" Margin="6,0" />
+      </CollectionView.EmptyView>
+    </CollectionView>
+  </Grid>
+</ContentView>

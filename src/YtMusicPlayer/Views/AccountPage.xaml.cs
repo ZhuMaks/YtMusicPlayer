@@ -6,12 +6,11 @@ public partial class AccountPage : ContentPage
 {
     private readonly AccountViewModel _viewModel;
 
-    public AccountPage(AccountViewModel viewModel, PlayerViewModel player)
+    public AccountPage(AccountViewModel viewModel)
     {
         InitializeComponent();
         _viewModel = viewModel;
         BindingContext = viewModel;
-        PlayerBar.BindingContext = player;
     }
 
     protected override void OnAppearing()

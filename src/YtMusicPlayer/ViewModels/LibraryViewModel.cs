@@ -1,21 +1,22 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
 using YtMusicPlayer.Core.Abstractions;
 using YtMusicPlayer.Core.Models;
+using YtMusicPlayer.Messages;
 using YtMusicPlayer.Services;
 
 namespace YtMusicPlayer.ViewModels;
 
 /// <summary>ViewModel for the library page: own playlists, recently played and liked tracks.</summary>
-public sealed partial class LibraryViewModel : ObservableObject, ITrackListHost, IDisposable
+public sealed partial class LibraryViewModel : ObservableObject, ITrackListHost, IRecipient<PlaylistsChangedMessage>, IDisposable
 {
     private const int RecentCount = 20;
 
     private readonly ILibraryRepository _library;
     private readonly IPlaylistRepository _playlists;
     private readonly PlayerViewModel _player;
-    private readonly TrackMenu _trackMenu;
     private readonly IDialogService _dialogs;
     private readonly INavigationService _navigation;
 
@@ -23,21 +24,19 @@ public sealed partial class LibraryViewModel : ObservableObject, ITrackListHost,
         ILibraryRepository library,
         IPlaylistRepository playlists,
         PlayerViewModel player,
-        TrackMenu trackMenu,
         IDialogService dialogs,
         INavigationService navigation)
     {
         _library = library;
         _playlists = playlists;
         _player = player;
-        _trackMenu = trackMenu;
         _dialogs = dialogs;
         _navigation = navigation;
         StatusText = string.Empty;
 
         // Likes, plays and playlist changes happen elsewhere; reload so this page stays current.
         _player.LibraryChanged += OnLibraryChanged;
-        _trackMenu.PlaylistsChanged += OnLibraryChanged;
+        WeakReferenceMessenger.Default.Register(this);
     }
 
     public ObservableCollection<PlaylistInfo> MyPlaylists { get; } = [];
@@ -61,6 +60,15 @@ public sealed partial class LibraryViewModel : ObservableObject, ITrackListHost,
 
     public bool HasStatus => StatusText.Length > 0;
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasNoPlaylists))]
+    public partial bool HasPlaylists { get; set; }
+
+    public bool HasNoPlaylists => !HasPlaylists;
+
+    [ObservableProperty]
+    public partial bool HasRecent { get; set; }
+
     // ITrackListHost: the list on this page is "Liked".
     public string? RemoveActionText => "Прибрати з вподобаних";
 
@@ -72,10 +80,12 @@ public sealed partial class LibraryViewModel : ObservableObject, ITrackListHost,
         _player.ShowInfo($"«{track.Title}» прибрано з вподобаних");
     }
 
+    public void Receive(PlaylistsChangedMessage message) => LoadCommand.Execute(null);
+
     public void Dispose()
     {
         _player.LibraryChanged -= OnLibraryChanged;
-        _trackMenu.PlaylistsChanged -= OnLibraryChanged;
+        WeakReferenceMessenger.Default.Unregister<PlaylistsChangedMessage>(this);
     }
 
     [RelayCommand]
@@ -84,7 +94,9 @@ public sealed partial class LibraryViewModel : ObservableObject, ITrackListHost,
         try
         {
             Replace(MyPlaylists, await _playlists.GetPlaylistsAsync());
+            HasPlaylists = MyPlaylists.Count > 0;
             Replace(RecentlyPlayed, await _library.GetRecentlyPlayedAsync(RecentCount));
+            HasRecent = RecentlyPlayed.Count > 0;
             var liked = await _library.GetLikedTracksAsync();
             Replace(LikedTracks, liked);
 
@@ -108,7 +120,7 @@ public sealed partial class LibraryViewModel : ObservableObject, ITrackListHost,
         }
 
         var id = await _playlists.CreateAsync(name, Array.Empty<Track>());
-        await LoadAsync();
+        WeakReferenceMessenger.Default.Send(new PlaylistsChangedMessage());
         await OpenPlaylistAsync(new PlaylistInfo(id, name, 0, null, PlaylistSource.Local));
     }
 

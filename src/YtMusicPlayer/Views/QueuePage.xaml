@@ -3,57 +3,51 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:YtMusicPlayer.ViewModels"
-             xmlns:controls="clr-namespace:YtMusicPlayer.Controls"
              x:Class="YtMusicPlayer.Views.QueuePage"
              x:DataType="vm:PlayerViewModel"
              Title="Зараз грає">
 
-  <!-- Desktop top bar (back + sections) above the page content. -->
-  <Grid RowDefinitions="Auto,*">
-    <controls:TopBarView />
-    <Grid Grid.Row="1" RowDefinitions="*,Auto">
-      <Grid Padding="28,20" ColumnDefinitions="2*,3*" ColumnSpacing="40">
+  <Grid>
+    <Grid Padding="28,20" ColumnDefinitions="2*,3*" ColumnSpacing="40">
 
-        <!-- Left: the current track, big. -->
-        <VerticalStackLayout Spacing="14" VerticalOptions="Start">
-          <Label Text="Зараз грає" Style="{StaticResource Caption}" />
-          <Border StrokeThickness="0" StrokeShape="RoundRectangle 12" BackgroundColor="{StaticResource Surface}"
-                  WidthRequest="320" HeightRequest="320" HorizontalOptions="Start">
-            <Image Source="{Binding CurrentTrack.ThumbnailUrl, Converter={StaticResource UrlToImage}}" Aspect="AspectFill" />
-          </Border>
-          <Label Text="{Binding CurrentTrack.Title}" FontSize="24" FontAttributes="Bold" LineBreakMode="TailTruncation" />
-          <Label Text="{Binding CurrentTrack.Artist}" Style="{StaticResource Secondary}" FontSize="16" />
-          <HorizontalStackLayout Spacing="10">
-            <Button Text="Радіо за цим треком" ImageSource="icon_radio.png" Style="{StaticResource PrimaryButton}"
-                    Command="{Binding StartRadioFromCurrentCommand}" />
-            <ImageButton Source="{Binding LikeIcon}" Style="{StaticResource IconButton}" WidthRequest="44" HeightRequest="44"
-                         Command="{Binding ToggleLikeCommand}" ToolTipProperties.Text="Вподобати" />
-          </HorizontalStackLayout>
-        </VerticalStackLayout>
+      <!-- Left: the current track, big. -->
+      <VerticalStackLayout Spacing="14" VerticalOptions="Start">
+        <Label Text="Зараз грає" Style="{StaticResource Caption}" />
+        <Border StrokeThickness="0" StrokeShape="RoundRectangle 12" BackgroundColor="{StaticResource Surface}"
+                WidthRequest="320" HeightRequest="320" HorizontalOptions="Start">
+          <Image Source="{Binding CurrentTrack.ThumbnailUrl, Converter={StaticResource UrlToImage}}" Aspect="AspectFill" />
+        </Border>
+        <Label Text="{Binding CurrentTrack.Title}" FontSize="24" FontAttributes="Bold" LineBreakMode="TailTruncation" />
+        <Label Text="{Binding CurrentTrack.Artist}" Style="{StaticResource Secondary}" FontSize="16" />
+        <HorizontalStackLayout Spacing="10">
+          <Button Text="Радіо за цим треком" ImageSource="icon_radio.png" Style="{StaticResource PrimaryButton}"
+                  Command="{Binding StartRadioFromCurrentCommand}" />
+          <ImageButton Source="{Binding LikeIcon}" Style="{StaticResource IconButton}" WidthRequest="44" HeightRequest="44"
+                       Command="{Binding ToggleLikeCommand}" ToolTipProperties.Text="Вподобати" />
+        </HorizontalStackLayout>
+      </VerticalStackLayout>
 
-        <!-- Right: what plays next. -->
-        <Grid Grid.Column="1" RowDefinitions="Auto,Auto,*" RowSpacing="10">
-          <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
-            <Label Text="Далі в черзі" Style="{StaticResource SectionTitle}" VerticalOptions="Center" />
-            <Label Grid.Column="1" Text="Автовідтворення" Style="{StaticResource Secondary}" VerticalOptions="Center" />
-            <Switch Grid.Column="2" IsToggled="{Binding IsAutoplayEnabled}" VerticalOptions="Center" />
-          </Grid>
-          <Label Grid.Row="1" Style="{StaticResource Secondary}" FontSize="12"
-                 Text="Коли черга закінчується, далі гратимуть схожі треки — як на YouTube." />
-          <CollectionView Grid.Row="2"
-                          ItemsSource="{Binding UpNext}"
-                          ItemTemplate="{StaticResource TrackRowTemplate}"
-                          SelectionMode="Single"
-                          SelectedItem="{Binding SelectedUpNext}">
-            <CollectionView.EmptyView>
-              <Label Text="Черга порожня. Увімкніть автовідтворення або радіо за треком."
-                     Style="{StaticResource Secondary}" Margin="8,16" />
-            </CollectionView.EmptyView>
-          </CollectionView>
+      <!-- Right: what plays next. -->
+      <Grid Grid.Column="1" RowDefinitions="Auto,Auto,*" RowSpacing="10">
+        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+          <Label Text="Далі в черзі" Style="{StaticResource SectionTitle}" VerticalOptions="Center" />
+          <Label Grid.Column="1" Text="Автовідтворення" Style="{StaticResource Secondary}" VerticalOptions="Center" />
+          <Switch Grid.Column="2" IsToggled="{Binding IsAutoplayEnabled}" VerticalOptions="Center" />
         </Grid>
+        <Label Grid.Row="1" Style="{StaticResource Secondary}" FontSize="12"
+               Text="Коли черга закінчується, далі гратимуть схожі треки — як на YouTube." />
+        <CollectionView Grid.Row="2"
+                        ItemsSource="{Binding UpNext}"
+                        ItemTemplate="{StaticResource TrackRowTemplate}"
+                        SelectionMode="Single"
+                        SelectedItem="{Binding SelectedUpNext}">
+          <CollectionView.EmptyView>
+            <Label Text="Черга порожня. Увімкніть автовідтворення або радіо за треком."
+                   Style="{StaticResource Secondary}" Margin="8,16" />
+          </CollectionView.EmptyView>
+        </CollectionView>
       </Grid>
-
-      <controls:PlayerBarView x:Name="PlayerBar" Grid.Row="1" />
     </Grid>
+
   </Grid>
 </ContentPage>

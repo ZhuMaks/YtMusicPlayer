@@ -106,6 +106,7 @@ public static class MauiProgram
     private static void RegisterViewModels(IServiceCollection services)
     {
         services.AddSingleton<PlayerViewModel>();
+        services.AddSingleton<SidebarViewModel>();
         services.AddSingleton<HomeViewModel>();
         services.AddSingleton<SearchViewModel>();
         services.AddTransient<LibraryViewModel>();

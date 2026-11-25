@@ -8,12 +8,11 @@ public partial class HomePage : ContentPage
 {
     private readonly HomeViewModel _viewModel;
 
-    public HomePage(HomeViewModel viewModel, PlayerViewModel player, IAudioPlayer audioPlayer)
+    public HomePage(HomeViewModel viewModel, IAudioPlayer audioPlayer)
     {
         InitializeComponent();
         _viewModel = viewModel;
         BindingContext = viewModel;
-        PlayerBar.BindingContext = player;
 
         // MediaElement (Android) plays only while it is in the visual tree. The home page is the
         // first tab: Shell creates it at startup and keeps it for the whole session, so it hosts

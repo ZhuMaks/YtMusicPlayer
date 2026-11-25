@@ -1,8 +1,10 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
 using YtMusicPlayer.Core.Abstractions;
 using YtMusicPlayer.Core.Models;
+using YtMusicPlayer.Messages;
 using YtMusicPlayer.Services;
 using YtMusicPlayer.Views;
 
@@ -81,6 +83,7 @@ public sealed partial class PlaylistViewModel : ObservableObject, IQueryAttribut
         if (_request?.OwnPlaylistId is { } playlistId)
         {
             await _playlists.RemoveTrackAsync(playlistId, track.Id);
+            NotifyPlaylistsChanged();
             _player.ShowInfo($"«{track.Title}» видалено з плейлиста");
         }
         else
@@ -163,6 +166,7 @@ public sealed partial class PlaylistViewModel : ObservableObject, IQueryAttribut
         }
 
         await _playlists.CreateAsync(name, Tracks.ToList());
+        NotifyPlaylistsChanged();
         _player.ShowInfo($"Плейлист «{name}» збережено в Бібліотеці");
     }
 
@@ -182,6 +186,7 @@ public sealed partial class PlaylistViewModel : ObservableObject, IQueryAttribut
 
         await _playlists.RenameAsync(playlistId, name);
         Title = name;
+        NotifyPlaylistsChanged();
     }
 
     [RelayCommand]
@@ -194,6 +199,7 @@ public sealed partial class PlaylistViewModel : ObservableObject, IQueryAttribut
         }
 
         await _playlists.DeleteAsync(playlistId);
+        NotifyPlaylistsChanged();
         await _navigation.GoBackAsync();
     }
 
@@ -204,8 +210,12 @@ public sealed partial class PlaylistViewModel : ObservableObject, IQueryAttribut
         if (_request?.OwnPlaylistId is { } playlistId)
         {
             await _playlists.ReorderAsync(playlistId, Tracks.Select(t => t.Id).ToList());
+            NotifyPlaylistsChanged(); // the cover is the first track's one
         }
     }
+
+    // The sidebar and the library show the playlists too; they refresh when told.
+    private static void NotifyPlaylistsChanged() => WeakReferenceMessenger.Default.Send(new PlaylistsChangedMessage());
 
     partial void OnSelectedTrackChanged(Track? value)
     {

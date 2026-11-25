@@ -2,61 +2,51 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:YtMusicPlayer.ViewModels"
-             xmlns:controls="clr-namespace:YtMusicPlayer.Controls"
              x:Class="YtMusicPlayer.Views.LibraryPage"
              x:DataType="vm:LibraryViewModel"
              Title="Бібліотека">
 
-  <!-- Desktop top bar (back + sections) above the page content. -->
-  <Grid RowDefinitions="Auto,*">
-    <controls:TopBarView />
-    <Grid Grid.Row="1" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,*,Auto">
+  <!--
+    One scrolling list for the whole page: everything above "Liked" is the list's Header,
+    so the page scrolls as one piece and the liked tracks still load row by row.
+  -->
+  <CollectionView Margin="16,0"
+                  ItemsSource="{Binding LikedTracks}"
+                  ItemTemplate="{StaticResource TrackRowTemplate}"
+                  SelectionMode="Single"
+                  SelectedItem="{Binding SelectedLikedTrack}">
+    <CollectionView.Header>
+      <VerticalStackLayout Padding="8,8,8,0" Spacing="10">
 
-      <!-- My playlists: own and saved mixes. -->
-      <Grid ColumnDefinitions="*,Auto" Margin="24,16,24,8">
-        <Label Text="Мої плейлисти" Style="{StaticResource SectionTitle}" VerticalOptions="Center" />
-        <Button Grid.Column="1" Text="Новий плейлист" ImageSource="icon_add.png"
-                Style="{StaticResource SecondaryButton}" Command="{Binding CreatePlaylistCommand}" />
-      </Grid>
-      <CollectionView Grid.Row="1"
-                      Margin="24,0"
-                      HeightRequest="200"
-                      ItemsSource="{Binding MyPlaylists}"
-                      ItemTemplate="{StaticResource PlaylistCardTemplate}"
-                      ItemsLayout="HorizontalList"
-                      SelectionMode="Single"
-                      SelectedItem="{Binding SelectedPlaylist}">
-        <CollectionView.EmptyView>
-          <Label Text="Створіть плейлист або збережіть мікс, що сподобався (кнопка «Зберегти» на сторінці міксу)."
-                 Style="{StaticResource Secondary}" VerticalOptions="Center" />
-        </CollectionView.EmptyView>
-      </CollectionView>
+        <!-- My playlists: own and saved mixes. -->
+        <Grid ColumnDefinitions="*,Auto">
+          <Label Text="Мої плейлисти" Style="{StaticResource SectionTitle}" VerticalOptions="Center" />
+          <Button Grid.Column="1" Text="Новий плейлист" ImageSource="icon_add.png"
+                  Style="{StaticResource SecondaryButton}" Command="{Binding CreatePlaylistCommand}" />
+        </Grid>
+        <Label Text="Створіть плейлист або збережіть мікс, що сподобався (кнопка «Зберегти» на сторінці міксу)."
+               Style="{StaticResource Secondary}" IsVisible="{Binding HasNoPlaylists}" />
+        <CollectionView HeightRequest="200"
+                        IsVisible="{Binding HasPlaylists}"
+                        ItemsSource="{Binding MyPlaylists}"
+                        ItemTemplate="{StaticResource PlaylistCardTemplate}"
+                        ItemsLayout="HorizontalList"
+                        SelectionMode="Single"
+                        SelectedItem="{Binding SelectedPlaylist}" />
 
-      <Label Grid.Row="2" Text="Нещодавно прослухані" Style="{StaticResource SectionTitle}" Margin="24,8,24,8" />
+        <VerticalStackLayout Spacing="10" IsVisible="{Binding HasRecent}" Margin="0,12,0,0">
+          <Label Text="Нещодавно прослухані" Style="{StaticResource SectionTitle}" />
+          <CollectionView HeightRequest="215"
+                          ItemsSource="{Binding RecentlyPlayed}"
+                          ItemTemplate="{StaticResource TrackCardTemplate}"
+                          ItemsLayout="HorizontalList"
+                          SelectionMode="Single"
+                          SelectedItem="{Binding SelectedRecentTrack}" />
+        </VerticalStackLayout>
 
-      <!-- Horizontal shelf of cover cards, as in Spotify / YouTube Music. -->
-      <CollectionView Grid.Row="3"
-                      Margin="24,0"
-                      HeightRequest="215"
-                      ItemsSource="{Binding RecentlyPlayed}"
-                      ItemTemplate="{StaticResource TrackCardTemplate}"
-                      ItemsLayout="HorizontalList"
-                      SelectionMode="Single"
-                      SelectedItem="{Binding SelectedRecentTrack}" />
-
-      <Label Grid.Row="4" Text="Вподобані" Style="{StaticResource SectionTitle}" Margin="24,8,24,0" />
-
-      <Label Grid.Row="5" Text="{Binding StatusText}" IsVisible="{Binding HasStatus}"
-             Style="{StaticResource Secondary}" Margin="24,8" />
-
-      <CollectionView Grid.Row="6"
-                      Margin="16,0"
-                      ItemsSource="{Binding LikedTracks}"
-                      ItemTemplate="{StaticResource TrackRowTemplate}"
-                      SelectionMode="Single"
-                      SelectedItem="{Binding SelectedLikedTrack}" />
-
-      <controls:PlayerBarView x:Name="PlayerBar" Grid.Row="7" />
-    </Grid>
-  </Grid>
+        <Label Text="Вподобані" Style="{StaticResource SectionTitle}" Margin="0,12,0,0" />
+        <Label Text="{Binding StatusText}" IsVisible="{Binding HasStatus}" Style="{StaticResource Secondary}" />
+      </VerticalStackLayout>
+    </CollectionView.Header>
+  </CollectionView>
 </ContentPage>

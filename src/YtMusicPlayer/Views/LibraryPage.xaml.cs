@@ -6,12 +6,11 @@ public partial class LibraryPage : ContentPage
 {
     private readonly LibraryViewModel _viewModel;
 
-    public LibraryPage(LibraryViewModel viewModel, PlayerViewModel player)
+    public LibraryPage(LibraryViewModel viewModel)
     {
         InitializeComponent();
         _viewModel = viewModel;
         BindingContext = viewModel;
-        PlayerBar.BindingContext = player;
     }
 
     // Reload every time the tab is opened: likes and plays happen elsewhere.

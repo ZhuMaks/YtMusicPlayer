@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <!--
-  The player bar at the bottom of every page. Its BindingContext is the shared PlayerViewModel.
+  The player bar at the bottom of every page (see Layout.xaml). BindingContext: the shared PlayerViewModel.
   Layout follows Spotify / YouTube Music, so it feels familiar:
     left   - what is playing (+ like),
     center - transport controls and the progress bar,
@@ -17,7 +17,7 @@
     <!-- Thin divider line separating the bar from the page content. -->
     <BoxView Color="{StaticResource Divider}" />
 
-    <Grid Grid.Row="1" BackgroundColor="{StaticResource Surface}" Padding="16,10"
+    <Grid Grid.Row="1" BackgroundColor="{StaticResource PlayerBackground}" Padding="16,10"
           ColumnDefinitions="*,2*,*" ColumnSpacing="16">
 
       <!-- Left: cover, title, artist, like. -->
