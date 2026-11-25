@@ -23,7 +23,7 @@
     <Grid x:Name="RootGrid">
 
       <ScrollView>
-        <VerticalStackLayout Padding="28,20,28,28" Spacing="10">
+        <VerticalStackLayout Padding="{OnPlatform Default='28,20,28,28', Android='14,12,14,20'}" Spacing="10">
 
           <!-- Header: time-of-day greeting + refresh. -->
           <Grid ColumnDefinitions="*,Auto">
@@ -46,11 +46,12 @@
             </HorizontalStackLayout>
           </ScrollView>
 
-          <HorizontalStackLayout Spacing="8" IsVisible="{Binding HasStatus}">
+          <!-- Grid, not HorizontalStackLayout: the text gets the rest of the width and wraps. -->
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" IsVisible="{Binding HasStatus}">
             <ActivityIndicator IsRunning="{Binding IsLoading}" IsVisible="{Binding IsLoading}"
                                Color="{StaticResource Primary}" HeightRequest="18" WidthRequest="18" />
-            <Label Text="{Binding StatusText}" Style="{StaticResource Secondary}" VerticalOptions="Center" />
-          </HorizontalStackLayout>
+            <Label Grid.Column="1" Text="{Binding StatusText}" Style="{StaticResource Secondary}" VerticalOptions="Center" />
+          </Grid>
 
           <!-- Listen again: 4-row grid that fills the width and scrolls sideways. -->
           <VerticalStackLayout Spacing="10" IsVisible="{Binding HasQuickPicks}" Margin="0,10,0,0">

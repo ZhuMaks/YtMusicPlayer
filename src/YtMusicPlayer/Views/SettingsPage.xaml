@@ -22,7 +22,7 @@
   <!-- Sidebar, back button and player bar around the page (Controls/AppFrame.xaml). -->
   <controls:AppFrame>
     <ScrollView>
-      <VerticalStackLayout Padding="28,8,28,28" Spacing="12" MaximumWidthRequest="760" HorizontalOptions="Start">
+      <VerticalStackLayout Padding="{OnPlatform Default='28,8,28,28', Android='14,8,14,20'}" Spacing="12" MaximumWidthRequest="760" HorizontalOptions="Start">
         <Label Text="{loc:Tr Nav_Settings}" Style="{StaticResource Headline}" />
 
         <!-- Language: applied at once, the UI is rebuilt in it. -->

@@ -71,7 +71,7 @@
 
   <!-- Compact row for the "Listen again" grid (4 rows, scrolls sideways), like YouTube Music's quick picks. -->
   <DataTemplate x:Key="QuickPickTemplate" x:DataType="models:Track">
-    <Border WidthRequest="380" HeightRequest="60" StrokeThickness="0" StrokeShape="RoundRectangle 6" Margin="0,0,12,0">
+    <Border WidthRequest="{OnPlatform Default=380, Android=290}" HeightRequest="60" StrokeThickness="0" StrokeShape="RoundRectangle 6" Margin="0,0,12,0">
       <Border.BackgroundColor>
             <MultiBinding Converter="{StaticResource IsCurrentTrack}" ConverterParameter="background">
               <Binding Path="Id" />

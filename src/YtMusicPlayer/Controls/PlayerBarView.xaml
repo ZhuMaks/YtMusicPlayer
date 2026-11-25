@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <!--
   The player bar at the bottom of every page (see Layout.xaml). BindingContext: the shared PlayerViewModel.
-  Layout follows Spotify / YouTube Music, so it feels familiar:
+  Desktop layout follows Spotify / YouTube Music, so it feels familiar:
     left   - what is playing (+ like),
     center - transport controls and the progress bar,
     right  - radio, up next, volume.
+  On a phone a compact mini player is shown instead (see below).
 -->
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
@@ -14,12 +15,14 @@
              x:DataType="vm:PlayerViewModel"
              IsVisible="{Binding HasCurrentTrack}">
 
-  <Grid RowDefinitions="1,Auto">
+  <Grid RowDefinitions="1,Auto,Auto">
     <!-- Thin divider line separating the bar from the page content. -->
     <BoxView Color="{StaticResource Divider}" />
 
+    <!-- Desktop: the full bar in three zones. -->
     <Grid Grid.Row="1" BackgroundColor="{StaticResource PlayerBackground}" Padding="16,10"
-          ColumnDefinitions="*,2*,*" ColumnSpacing="16">
+          ColumnDefinitions="*,2*,*" ColumnSpacing="16"
+          IsVisible="{OnPlatform WinUI=True, Default=False}">
 
       <!-- Left: cover, title, artist, like. -->
       <Grid ColumnDefinitions="56,*,Auto" ColumnSpacing="12" VerticalOptions="Center">
@@ -79,6 +82,40 @@
                      Command="{Binding ToggleMuteCommand}" ToolTipProperties.Text="{loc:Tr Player_Mute}" />
         <Slider Minimum="0" Maximum="1" Value="{Binding Volume}" WidthRequest="110" VerticalOptions="Center" />
       </HorizontalStackLayout>
+    </Grid>
+
+    <!--
+      Phone: a compact mini player above the tabs, as in Spotify. A tap on it opens Now playing,
+      where the rest of the controls are. The thin line on top shows the progress.
+    -->
+    <Grid Grid.Row="2" BackgroundColor="{StaticResource PlayerBackground}" RowDefinitions="Auto,Auto,Auto"
+          IsVisible="{OnPlatform Android=True, Default=False}">
+      <ProgressBar Progress="{Binding Progress}" ProgressColor="{StaticResource Primary}" HeightRequest="2" />
+
+      <Grid Grid.Row="1" Padding="10,6" ColumnDefinitions="44,*,Auto,Auto,Auto" ColumnSpacing="8">
+        <Grid.GestureRecognizers>
+          <TapGestureRecognizer Command="{Binding ToggleQueuePageCommand}" />
+        </Grid.GestureRecognizers>
+        <Border WidthRequest="44" HeightRequest="44" StrokeThickness="0" StrokeShape="RoundRectangle 6"
+                BackgroundColor="{StaticResource SurfaceRaised}">
+          <Image Source="{Binding CurrentTrack.ThumbnailUrl, Converter={StaticResource UrlToImage}}" Aspect="AspectFill" />
+        </Border>
+        <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="1">
+          <Label Text="{Binding CurrentTrack.Title}" FontAttributes="Bold" FontSize="13" LineBreakMode="TailTruncation" />
+          <Label Text="{Binding CurrentTrack.Artist}" Style="{StaticResource Secondary}" FontSize="12" LineBreakMode="TailTruncation" />
+        </VerticalStackLayout>
+        <ImageButton Grid.Column="2" Source="{Binding LikeIcon}" Style="{StaticResource IconButton}"
+                     Command="{Binding ToggleLikeCommand}" />
+        <ImageButton Grid.Column="3" Source="{Binding PlayPauseIconLight}" Style="{StaticResource IconButton}"
+                     Command="{Binding TogglePlayPauseCommand}" />
+        <ImageButton Grid.Column="4" Source="icon_next.png" Style="{StaticResource IconButton}"
+                     Command="{Binding NextCommand}" />
+      </Grid>
+
+      <Label Grid.Row="2" Text="{Binding ErrorText}" IsVisible="{Binding HasError}" Margin="10,0,10,6"
+             TextColor="{StaticResource Primary}" FontSize="12" LineBreakMode="TailTruncation" />
+      <Label Grid.Row="2" Text="{Binding InfoText}" IsVisible="{Binding HasInfo}" Margin="10,0,10,6"
+             Style="{StaticResource Secondary}" FontSize="12" LineBreakMode="TailTruncation" />
     </Grid>
   </Grid>
 </ContentView>

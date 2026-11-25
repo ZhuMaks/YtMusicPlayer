@@ -46,11 +46,12 @@
         </HorizontalStackLayout>
       </Grid>
 
-      <HorizontalStackLayout Grid.Row="2" Spacing="8" Margin="24,0,24,8" IsVisible="{Binding HasStatus}">
+      <!-- Grid, not HorizontalStackLayout: the text gets the rest of the width and wraps. -->
+      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" Grid.Row="2" Margin="24,0,24,8" IsVisible="{Binding HasStatus}">
         <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}"
                            Color="{StaticResource Primary}" HeightRequest="18" WidthRequest="18" />
-        <Label Text="{Binding StatusText}" Style="{StaticResource Secondary}" VerticalOptions="Center" />
-      </HorizontalStackLayout>
+        <Label Grid.Column="1" Text="{Binding StatusText}" Style="{StaticResource Secondary}" VerticalOptions="Center" />
+      </Grid>
 
       <Label Grid.Row="3" Text="{loc:Tr Account_YouTubePlaylists}" Style="{StaticResource SectionTitle}"
              Margin="24,8" IsVisible="{Binding IsSignedIn}" />

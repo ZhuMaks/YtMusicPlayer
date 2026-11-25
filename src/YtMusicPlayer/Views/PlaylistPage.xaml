@@ -24,34 +24,43 @@
                       ReorderCompleted="OnReorderCompleted">
         <CollectionView.Header>
           <!-- Header: cover, title, actions. Part of the list, so it scrolls away like in Spotify. -->
-          <Grid Padding="12,20,12,16" ColumnDefinitions="180,*" ColumnSpacing="24">
-            <Border WidthRequest="180" HeightRequest="180" StrokeThickness="0" StrokeShape="RoundRectangle 8"
+          <!-- Desktop: cover left of the title. Phone: cover above it, in one column. -->
+          <Grid Padding="{OnPlatform Default='12,20,12,16', Android='4,12,4,12'}"
+                ColumnDefinitions="{OnPlatform Default='180,*', Android='*'}"
+                RowDefinitions="{OnPlatform Default='*', Android='Auto,Auto'}"
+                ColumnSpacing="24" RowSpacing="14">
+            <Border WidthRequest="{OnPlatform Default=180, Android=170}" HeightRequest="{OnPlatform Default=180, Android=170}"
+                    HorizontalOptions="{OnPlatform Default=Fill, Android=Center}"
+                    StrokeThickness="0" StrokeShape="RoundRectangle 8"
                     BackgroundColor="{StaticResource Surface}">
               <Image Source="{Binding ThumbnailUrl}" Aspect="AspectFill" />
             </Border>
-            <VerticalStackLayout Grid.Column="1" VerticalOptions="End" Spacing="10">
+            <VerticalStackLayout Grid.Column="{OnPlatform Default=1, Android=0}" Grid.Row="{OnPlatform Default=0, Android=1}"
+                                 VerticalOptions="End" Spacing="10">
               <Label Text="{Binding KindText}" Style="{StaticResource Caption}" />
-              <Label Text="{Binding Title}" FontSize="34" FontAttributes="Bold" LineBreakMode="TailTruncation" />
-              <HorizontalStackLayout Spacing="8">
+              <Label Text="{Binding Title}" FontSize="{OnPlatform Default=34, Android=24}" FontAttributes="Bold" LineBreakMode="TailTruncation" />
+              <!-- Grid, not HorizontalStackLayout: the text gets the rest of the width and wraps. -->
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
                 <ActivityIndicator IsRunning="{Binding IsLoading}" IsVisible="{Binding IsLoading}"
                                    Color="{StaticResource Primary}" HeightRequest="18" WidthRequest="18" />
-                <Label Text="{Binding StatusText}" Style="{StaticResource Secondary}" VerticalOptions="Center" />
-              </HorizontalStackLayout>
-              <HorizontalStackLayout Spacing="8">
-                <Button Text="{loc:Tr Playlist_Play}" ImageSource="icon_play.png" Style="{StaticResource PrimaryButton}" Command="{Binding PlayAllCommand}" />
-                <Button Text="{loc:Tr Player_Shuffle}" ImageSource="icon_shuffle.png" Style="{StaticResource SecondaryButton}" Command="{Binding ShufflePlayCommand}" />
+                <Label Grid.Column="1" Text="{Binding StatusText}" Style="{StaticResource Secondary}" VerticalOptions="Center" />
+              </Grid>
+              <!-- FlexLayout wraps the buttons onto a second line when the screen is narrow. -->
+              <FlexLayout Wrap="Wrap">
+                <Button Margin="0,0,8,8" Text="{loc:Tr Playlist_Play}" ImageSource="icon_play.png" Style="{StaticResource PrimaryButton}" Command="{Binding PlayAllCommand}" />
+                <Button Margin="0,0,8,8" Text="{loc:Tr Player_Shuffle}" ImageSource="icon_shuffle.png" Style="{StaticResource SecondaryButton}" Command="{Binding ShufflePlayCommand}" />
 
                 <!-- Mixes, charts, YouTube lists: keep a copy as an own playlist. -->
-                <Button Text="{loc:Tr Common_Save}" ImageSource="icon_add.png" Style="{StaticResource SecondaryButton}"
+                <Button Margin="0,0,8,8" Text="{loc:Tr Common_Save}" ImageSource="icon_add.png" Style="{StaticResource SecondaryButton}"
                         IsVisible="{Binding IsReadOnlyList}" Command="{Binding SaveAsPlaylistCommand}"
                         ToolTipProperties.Text="{loc:Tr Playlist_SaveTooltip}" />
 
                 <!-- Own playlists: manage. -->
-                <Button Text="{loc:Tr Playlist_Rename}" Style="{StaticResource SecondaryButton}"
+                <Button Margin="0,0,8,8" Text="{loc:Tr Playlist_Rename}" Style="{StaticResource SecondaryButton}"
                         IsVisible="{Binding IsOwnPlaylist}" Command="{Binding RenameCommand}" />
-                <Button Text="{loc:Tr Playlist_Delete}" Style="{StaticResource SecondaryButton}"
+                <Button Margin="0,0,8,8" Text="{loc:Tr Playlist_Delete}" Style="{StaticResource SecondaryButton}"
                         IsVisible="{Binding IsOwnPlaylist}" Command="{Binding DeleteCommand}" />
-              </HorizontalStackLayout>
+              </FlexLayout>
             </VerticalStackLayout>
           </Grid>
         </CollectionView.Header>

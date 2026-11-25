@@ -130,10 +130,15 @@ public sealed partial class PlayerViewModel : ObservableObject, ITrackListHost, 
     public partial double Volume { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Progress))]
     public partial double PositionSeconds { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Progress))]
     public partial double DurationSeconds { get; set; }
+
+    /// <summary>Position as 0..1, for the thin progress line of the phone mini player.</summary>
+    public double Progress => DurationSeconds > 0 ? Math.Clamp(PositionSeconds / DurationSeconds, 0, 1) : 0;
 
     [ObservableProperty]
     public partial string PositionText { get; set; }

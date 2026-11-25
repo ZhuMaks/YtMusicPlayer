@@ -12,7 +12,9 @@
   <!-- Sidebar, back button and player bar around the page (Controls/AppFrame.xaml). -->
   <controls:AppFrame>
     <Grid>
-      <Grid Padding="28,20" ColumnDefinitions="2*,3*" ColumnSpacing="40">
+      <!-- Desktop: now playing on the left, up next on the right. -->
+      <Grid Padding="28,20" ColumnDefinitions="2*,3*" ColumnSpacing="40"
+            IsVisible="{OnPlatform WinUI=True, Default=False}">
 
         <!-- Left: the current track, big. -->
         <VerticalStackLayout Spacing="14" VerticalOptions="Start">
@@ -60,6 +62,76 @@
         </Grid>
       </Grid>
 
+
+      <!--
+        Phone: one scrolling list. The header is a full player (the mini player at the bottom
+        only has play / next): big cover, progress, all controls, then "Up next".
+      -->
+      <CollectionView IsVisible="{OnPlatform Android=True, Default=False}"
+                      Margin="12,0"
+                      CanReorderItems="True"
+                      ReorderCompleted="OnReorderCompleted"
+                      ItemsSource="{Binding UpNext}"
+                      ItemTemplate="{StaticResource TrackRowTemplate}"
+                      SelectionMode="Single"
+                      SelectedItem="{Binding SelectedUpNext}">
+        <CollectionView.Header>
+          <VerticalStackLayout Padding="4,12,4,8" Spacing="10">
+            <Border StrokeThickness="0" StrokeShape="RoundRectangle 12" BackgroundColor="{StaticResource Surface}"
+                    WidthRequest="260" HeightRequest="260" HorizontalOptions="Center">
+              <Image Source="{Binding CurrentTrack.ThumbnailUrl, Converter={StaticResource UrlToImage}}" Aspect="AspectFill" />
+            </Border>
+
+            <Grid ColumnDefinitions="*,Auto" Margin="0,6,0,0">
+              <VerticalStackLayout Spacing="2">
+                <Label Text="{Binding CurrentTrack.Title}" FontSize="20" FontAttributes="Bold" LineBreakMode="TailTruncation" />
+                <Label Text="{Binding CurrentTrack.Artist}" Style="{StaticResource Secondary}" FontSize="14" LineBreakMode="TailTruncation" />
+              </VerticalStackLayout>
+              <ImageButton Grid.Column="1" Source="{Binding LikeIcon}" Style="{StaticResource IconButton}"
+                           Command="{Binding ToggleLikeCommand}" VerticalOptions="Center" />
+            </Grid>
+
+            <Slider Minimum="0"
+                    Maximum="{Binding DurationSeconds}"
+                    Value="{Binding PositionSeconds}"
+                    DragStartedCommand="{Binding SeekStartedCommand}"
+                    DragCompletedCommand="{Binding SeekCompletedCommand}" />
+            <Grid ColumnDefinitions="*,*" Margin="0,-8,0,0">
+              <Label Text="{Binding PositionText}" Style="{StaticResource Secondary}" FontSize="12" />
+              <Label Grid.Column="1" Text="{Binding DurationText}" Style="{StaticResource Secondary}" FontSize="12"
+                     HorizontalTextAlignment="End" />
+            </Grid>
+
+            <HorizontalStackLayout HorizontalOptions="Center" Spacing="18">
+              <ImageButton Source="icon_shuffle.png" Style="{StaticResource IconButton}" Opacity="{Binding ShuffleOpacity}"
+                           Command="{Binding ToggleShuffleCommand}" />
+              <ImageButton Source="icon_previous.png" Style="{StaticResource IconButton}" Command="{Binding PreviousCommand}" />
+              <ImageButton Source="{Binding PlayPauseIcon}" Style="{StaticResource PlayButton}"
+                           WidthRequest="56" HeightRequest="56" CornerRadius="28" Padding="14"
+                           Command="{Binding TogglePlayPauseCommand}" />
+              <ImageButton Source="icon_next.png" Style="{StaticResource IconButton}" Command="{Binding NextCommand}" />
+              <ImageButton Source="{Binding RepeatIcon}" Style="{StaticResource IconButton}" Opacity="{Binding RepeatOpacity}"
+                           Command="{Binding CycleRepeatCommand}" />
+            </HorizontalStackLayout>
+
+            <FlexLayout Wrap="Wrap" JustifyContent="Center">
+              <Button Margin="4" Text="{loc:Tr Player_RadioFromTrack}" ImageSource="icon_radio.png" Style="{StaticResource PrimaryButton}"
+                      Command="{Binding StartRadioFromCurrentCommand}" />
+              <Button Margin="4" Text="{loc:Tr Common_Save}" ImageSource="icon_add.png" Style="{StaticResource SecondaryButton}"
+                      Command="{Binding SaveQueueAsPlaylistCommand}" />
+            </FlexLayout>
+
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" Margin="0,10,0,0">
+              <Label Text="{loc:Tr Player_UpNext}" Style="{StaticResource SectionTitle}" VerticalOptions="Center" />
+              <Label Grid.Column="1" Text="{loc:Tr Queue_Autoplay}" Style="{StaticResource Secondary}" VerticalOptions="Center" />
+              <Switch Grid.Column="2" IsToggled="{Binding IsAutoplayEnabled}" VerticalOptions="Center" />
+            </Grid>
+          </VerticalStackLayout>
+        </CollectionView.Header>
+        <CollectionView.EmptyView>
+          <Label Text="{loc:Tr Queue_Empty}" Style="{StaticResource Secondary}" Margin="8,16" />
+        </CollectionView.EmptyView>
+      </CollectionView>
     </Grid>
   </controls:AppFrame>
 </ContentPage>
