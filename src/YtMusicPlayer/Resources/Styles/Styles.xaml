@@ -12,6 +12,9 @@
 
   <Style TargetType="ContentPage" ApplyToDerivedTypes="True">
     <Setter Property="BackgroundColor" Value="{StaticResource Background}" />
+    <!-- On Windows the app's own TopBarView replaces Shell's tab strip and navigation bar. -->
+    <Setter Property="Shell.NavBarIsVisible" Value="{OnPlatform WinUI=False, Default=True}" />
+    <Setter Property="Shell.TabBarIsVisible" Value="{OnPlatform WinUI=False, Default=True}" />
   </Style>
 
   <Style TargetType="Shell" ApplyToDerivedTypes="True">

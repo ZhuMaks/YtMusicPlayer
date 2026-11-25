@@ -8,26 +8,30 @@
              Title="Пошук">
 
   <!-- x:DataType enables compiled bindings: binding errors become build errors. -->
-  <Grid x:Name="RootGrid" RowDefinitions="Auto,*,Auto">
+  <!-- Desktop top bar (back + sections) above the page content. -->
+  <Grid RowDefinitions="Auto,*">
+    <controls:TopBarView />
+    <Grid Grid.Row="1" x:Name="RootGrid" RowDefinitions="Auto,*,Auto">
 
-    <VerticalStackLayout Padding="24,16,24,8" Spacing="12">
-      <SearchBar Placeholder="Трек, виконавець або ключові слова"
-                 Text="{Binding SearchQuery}"
-                 SearchCommand="{Binding SearchCommand}" />
-      <HorizontalStackLayout Spacing="8">
-        <ActivityIndicator IsRunning="{Binding IsSearching}" IsVisible="{Binding IsSearching}"
-                           Color="{StaticResource Primary}" HeightRequest="18" WidthRequest="18" />
-        <Label Text="{Binding StatusText}" Style="{StaticResource Secondary}" VerticalOptions="Center" />
-      </HorizontalStackLayout>
-    </VerticalStackLayout>
+      <VerticalStackLayout Padding="24,16,24,8" Spacing="12">
+        <SearchBar Placeholder="Трек, виконавець або ключові слова"
+                   Text="{Binding SearchQuery}"
+                   SearchCommand="{Binding SearchCommand}" />
+        <HorizontalStackLayout Spacing="8">
+          <ActivityIndicator IsRunning="{Binding IsSearching}" IsVisible="{Binding IsSearching}"
+                             Color="{StaticResource Primary}" HeightRequest="18" WidthRequest="18" />
+          <Label Text="{Binding StatusText}" Style="{StaticResource Secondary}" VerticalOptions="Center" />
+        </HorizontalStackLayout>
+      </VerticalStackLayout>
 
-    <CollectionView Grid.Row="1"
-                    Margin="16,0"
-                    ItemsSource="{Binding Results}"
-                    ItemTemplate="{StaticResource TrackRowTemplate}"
-                    SelectionMode="Single"
-                    SelectedItem="{Binding SelectedTrack}" />
+      <CollectionView Grid.Row="1"
+                      Margin="16,0"
+                      ItemsSource="{Binding Results}"
+                      ItemTemplate="{StaticResource TrackRowTemplate}"
+                      SelectionMode="Single"
+                      SelectedItem="{Binding SelectedTrack}" />
 
-    <controls:PlayerBarView x:Name="PlayerBar" Grid.Row="2" />
+      <controls:PlayerBarView x:Name="PlayerBar" Grid.Row="2" />
+    </Grid>
   </Grid>
 </ContentPage>

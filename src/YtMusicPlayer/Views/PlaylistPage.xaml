@@ -7,51 +7,55 @@
              x:DataType="vm:PlaylistViewModel"
              Title="{Binding Title}">
 
-  <Grid RowDefinitions="Auto,*,Auto">
+  <!-- Desktop top bar (back + sections) above the page content. -->
+  <Grid RowDefinitions="Auto,*">
+    <controls:TopBarView />
+    <Grid Grid.Row="1" RowDefinitions="Auto,*,Auto">
 
-    <!-- Header: cover, title, actions. -->
-    <Grid Padding="28,20" ColumnDefinitions="180,*" ColumnSpacing="24">
-      <Border WidthRequest="180" HeightRequest="180" StrokeThickness="0" StrokeShape="RoundRectangle 8"
-              BackgroundColor="{StaticResource Surface}">
-        <Image Source="{Binding ThumbnailUrl}" Aspect="AspectFill" />
-      </Border>
-      <VerticalStackLayout Grid.Column="1" VerticalOptions="End" Spacing="10">
-        <Label Text="{Binding KindText}" Style="{StaticResource Caption}" />
-        <Label Text="{Binding Title}" FontSize="34" FontAttributes="Bold" LineBreakMode="TailTruncation" />
-        <HorizontalStackLayout Spacing="8">
-          <ActivityIndicator IsRunning="{Binding IsLoading}" IsVisible="{Binding IsLoading}"
-                             Color="{StaticResource Primary}" HeightRequest="18" WidthRequest="18" />
-          <Label Text="{Binding StatusText}" Style="{StaticResource Secondary}" VerticalOptions="Center" />
-        </HorizontalStackLayout>
-        <HorizontalStackLayout Spacing="8">
-          <Button Text="Відтворити" ImageSource="icon_play.png" Style="{StaticResource PrimaryButton}" Command="{Binding PlayAllCommand}" />
-          <Button Text="Перемішати" ImageSource="icon_shuffle.png" Style="{StaticResource SecondaryButton}" Command="{Binding ShufflePlayCommand}" />
+      <!-- Header: cover, title, actions. -->
+      <Grid Padding="28,20" ColumnDefinitions="180,*" ColumnSpacing="24">
+        <Border WidthRequest="180" HeightRequest="180" StrokeThickness="0" StrokeShape="RoundRectangle 8"
+                BackgroundColor="{StaticResource Surface}">
+          <Image Source="{Binding ThumbnailUrl}" Aspect="AspectFill" />
+        </Border>
+        <VerticalStackLayout Grid.Column="1" VerticalOptions="End" Spacing="10">
+          <Label Text="{Binding KindText}" Style="{StaticResource Caption}" />
+          <Label Text="{Binding Title}" FontSize="34" FontAttributes="Bold" LineBreakMode="TailTruncation" />
+          <HorizontalStackLayout Spacing="8">
+            <ActivityIndicator IsRunning="{Binding IsLoading}" IsVisible="{Binding IsLoading}"
+                               Color="{StaticResource Primary}" HeightRequest="18" WidthRequest="18" />
+            <Label Text="{Binding StatusText}" Style="{StaticResource Secondary}" VerticalOptions="Center" />
+          </HorizontalStackLayout>
+          <HorizontalStackLayout Spacing="8">
+            <Button Text="Відтворити" ImageSource="icon_play.png" Style="{StaticResource PrimaryButton}" Command="{Binding PlayAllCommand}" />
+            <Button Text="Перемішати" ImageSource="icon_shuffle.png" Style="{StaticResource SecondaryButton}" Command="{Binding ShufflePlayCommand}" />
 
-          <!-- Mixes, charts, YouTube lists: keep a copy as an own playlist. -->
-          <Button Text="Зберегти" ImageSource="icon_add.png" Style="{StaticResource SecondaryButton}"
-                  IsVisible="{Binding IsReadOnlyList}" Command="{Binding SaveAsPlaylistCommand}"
-                  ToolTipProperties.Text="Зберегти як мій плейлист у поточному порядку" />
+            <!-- Mixes, charts, YouTube lists: keep a copy as an own playlist. -->
+            <Button Text="Зберегти" ImageSource="icon_add.png" Style="{StaticResource SecondaryButton}"
+                    IsVisible="{Binding IsReadOnlyList}" Command="{Binding SaveAsPlaylistCommand}"
+                    ToolTipProperties.Text="Зберегти як мій плейлист у поточному порядку" />
 
-          <!-- Own playlists: manage. -->
-          <Button Text="Перейменувати" Style="{StaticResource SecondaryButton}"
-                  IsVisible="{Binding IsOwnPlaylist}" Command="{Binding RenameCommand}" />
-          <Button Text="Видалити" Style="{StaticResource SecondaryButton}"
-                  IsVisible="{Binding IsOwnPlaylist}" Command="{Binding DeleteCommand}" />
-        </HorizontalStackLayout>
-      </VerticalStackLayout>
+            <!-- Own playlists: manage. -->
+            <Button Text="Перейменувати" Style="{StaticResource SecondaryButton}"
+                    IsVisible="{Binding IsOwnPlaylist}" Command="{Binding RenameCommand}" />
+            <Button Text="Видалити" Style="{StaticResource SecondaryButton}"
+                    IsVisible="{Binding IsOwnPlaylist}" Command="{Binding DeleteCommand}" />
+          </HorizontalStackLayout>
+        </VerticalStackLayout>
+      </Grid>
+
+      <!-- CanReorderItems: drag and drop to change the order (own playlists only). -->
+      <CollectionView x:Name="TrackList"
+                      Grid.Row="1"
+                      Margin="16,0"
+                      ItemsSource="{Binding Tracks}"
+                      ItemTemplate="{StaticResource TrackRowTemplate}"
+                      SelectionMode="Single"
+                      SelectedItem="{Binding SelectedTrack}"
+                      CanReorderItems="{Binding IsOwnPlaylist}"
+                      ReorderCompleted="OnReorderCompleted" />
+
+      <controls:PlayerBarView x:Name="PlayerBar" Grid.Row="2" />
     </Grid>
-
-    <!-- CanReorderItems: drag and drop to change the order (own playlists only). -->
-    <CollectionView x:Name="TrackList"
-                    Grid.Row="1"
-                    Margin="16,0"
-                    ItemsSource="{Binding Tracks}"
-                    ItemTemplate="{StaticResource TrackRowTemplate}"
-                    SelectionMode="Single"
-                    SelectedItem="{Binding SelectedTrack}"
-                    CanReorderItems="{Binding IsOwnPlaylist}"
-                    ReorderCompleted="OnReorderCompleted" />
-
-    <controls:PlayerBarView x:Name="PlayerBar" Grid.Row="2" />
   </Grid>
 </ContentPage>
