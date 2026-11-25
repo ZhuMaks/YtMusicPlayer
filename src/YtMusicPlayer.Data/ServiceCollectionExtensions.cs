@@ -13,6 +13,11 @@ public static class ServiceCollectionExtensions
         services.AddDbContextFactory<LibraryDbContext>(options => options.UseSqlite($"Data Source={databasePath}"));
         services.AddSingleton<ILibraryRepository, SqliteLibraryRepository>();
         services.AddSingleton<IPlaylistRepository, SqlitePlaylistRepository>();
+        services.AddSingleton<ILibrarySyncRepository, SqliteLibrarySyncRepository>();
+
+        // One notifier: the repositories raise it through the concrete type, sync listens through the interface.
+        services.AddSingleton<LibraryChangeNotifier>();
+        services.AddSingleton<ILibraryChangeNotifier>(sp => sp.GetRequiredService<LibraryChangeNotifier>());
         return services;
     }
 

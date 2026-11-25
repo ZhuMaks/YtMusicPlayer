@@ -25,8 +25,8 @@ public sealed class SqlitePlaylistRepositoryTests : IDisposable
             LibraryDatabaseMigrator.Migrate(db);
         }
 
-        _playlists = new SqlitePlaylistRepository(factory, TimeProvider.System);
-        _library = new SqliteLibraryRepository(factory);
+        _playlists = new SqlitePlaylistRepository(factory, TimeProvider.System, new LibraryChangeNotifier());
+        _library = new SqliteLibraryRepository(factory, new LibraryChangeNotifier());
     }
 
     public void Dispose() => _connection.Dispose();

@@ -26,7 +26,7 @@ public sealed class SqliteLibraryRepositoryTests : IDisposable
             db.Database.EnsureCreated();
         }
 
-        _repository = new SqliteLibraryRepository(factory);
+        _repository = new SqliteLibraryRepository(factory, new LibraryChangeNotifier());
     }
 
     public void Dispose() => _connection.Dispose();

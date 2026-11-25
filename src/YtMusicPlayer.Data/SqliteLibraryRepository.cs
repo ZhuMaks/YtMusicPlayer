@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using YtMusicPlayer.Core.Abstractions;
 using YtMusicPlayer.Core.Models;
+using YtMusicPlayer.Core.Sync;
 using YtMusicPlayer.Data.Entities;
 
 namespace YtMusicPlayer.Data;
@@ -10,7 +11,7 @@ namespace YtMusicPlayer.Data;
 /// A short-lived DbContext is created per operation from a factory: DbContext is not
 /// thread-safe, and in a desktop/mobile app there is no request scope to own it.
 /// </remarks>
-public sealed class SqliteLibraryRepository(IDbContextFactory<LibraryDbContext> contextFactory) : ILibraryRepository
+public sealed class SqliteLibraryRepository(IDbContextFactory<LibraryDbContext> contextFactory, LibraryChangeNotifier changes) : ILibraryRepository
 {
     public async Task<bool> IsLikedAsync(string trackId, CancellationToken cancellationToken = default)
     {
@@ -25,17 +26,25 @@ public sealed class SqliteLibraryRepository(IDbContextFactory<LibraryDbContext> 
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var existing = await db.LikedTracks.FindAsync([track.Id], cancellationToken);
 
+        var now = DateTime.UtcNow;
         if (isLiked && existing is null)
         {
             await UpsertTrackAsync(db, track, cancellationToken);
-            db.LikedTracks.Add(new LikedTrackEntity { TrackId = track.Id, LikedAtUtc = DateTime.UtcNow });
+            db.LikedTracks.Add(new LikedTrackEntity { TrackId = track.Id, LikedAtUtc = now });
+            await Tombstones.ClearAsync(db, SyncItemKind.Like, track.Id, cancellationToken);
         }
         else if (!isLiked && existing is not null)
         {
             db.LikedTracks.Remove(existing);
+            await Tombstones.MarkDeletedAsync(db, SyncItemKind.Like, track.Id, now, cancellationToken);
+        }
+        else
+        {
+            return; // already in the requested state
         }
 
         await db.SaveChangesAsync(cancellationToken);
+        changes.NotifyChanged();
     }
 
     public async Task<IReadOnlyList<Track>> GetLikedTracksAsync(CancellationToken cancellationToken = default)

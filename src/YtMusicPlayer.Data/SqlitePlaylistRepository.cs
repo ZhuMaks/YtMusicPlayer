@@ -1,12 +1,13 @@
 using Microsoft.EntityFrameworkCore;
 using YtMusicPlayer.Core.Abstractions;
 using YtMusicPlayer.Core.Models;
+using YtMusicPlayer.Core.Sync;
 using YtMusicPlayer.Data.Entities;
 
 namespace YtMusicPlayer.Data;
 
 /// <summary><see cref="IPlaylistRepository"/> in the local SQLite database.</summary>
-public sealed class SqlitePlaylistRepository(IDbContextFactory<LibraryDbContext> contextFactory, TimeProvider time) : IPlaylistRepository
+public sealed class SqlitePlaylistRepository(IDbContextFactory<LibraryDbContext> contextFactory, TimeProvider time, LibraryChangeNotifier changes) : IPlaylistRepository
 {
     public async Task<IReadOnlyList<PlaylistInfo>> GetPlaylistsAsync(CancellationToken cancellationToken = default)
     {
@@ -66,6 +67,7 @@ public sealed class SqlitePlaylistRepository(IDbContextFactory<LibraryDbContext>
         playlist.Tracks.AddRange(list.Select((t, i) => new PlaylistTrackEntity { PlaylistId = playlist.Id, TrackId = t.Id, Position = i }));
         db.Playlists.Add(playlist);
         await db.SaveChangesAsync(cancellationToken);
+        changes.NotifyChanged();
         return playlist.Id;
     }
 
@@ -76,18 +78,30 @@ public sealed class SqlitePlaylistRepository(IDbContextFactory<LibraryDbContext>
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
 
         // ExecuteUpdate: one SQL UPDATE without loading the row first.
-        await db.Playlists
+        var updated = await db.Playlists
             .Where(p => p.Id == playlistId)
             .ExecuteUpdateAsync(set => set
                 .SetProperty(p => p.Name, name.Trim())
                 .SetProperty(p => p.UpdatedAtUtc, time.GetUtcNow().UtcDateTime), cancellationToken);
+
+        if (updated > 0)
+        {
+            changes.NotifyChanged();
+        }
     }
 
     public async Task DeleteAsync(string playlistId, CancellationToken cancellationToken = default)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         await db.PlaylistTracks.Where(t => t.PlaylistId == playlistId).ExecuteDeleteAsync(cancellationToken);
-        await db.Playlists.Where(p => p.Id == playlistId).ExecuteDeleteAsync(cancellationToken);
+        if (await db.Playlists.Where(p => p.Id == playlistId).ExecuteDeleteAsync(cancellationToken) == 0)
+        {
+            return;
+        }
+
+        await Tombstones.MarkDeletedAsync(db, SyncItemKind.Playlist, playlistId, time.GetUtcNow().UtcDateTime, cancellationToken);
+        await db.SaveChangesAsync(cancellationToken);
+        changes.NotifyChanged();
     }
 
     public async Task<int> AddTracksAsync(string playlistId, IEnumerable<Track> tracks, CancellationToken cancellationToken = default)
@@ -114,6 +128,7 @@ public sealed class SqlitePlaylistRepository(IDbContextFactory<LibraryDbContext>
 
         playlist.UpdatedAtUtc = time.GetUtcNow().UtcDateTime;
         await db.SaveChangesAsync(cancellationToken);
+        changes.NotifyChanged();
         return toAdd.Count;
     }
 
@@ -122,6 +137,7 @@ public sealed class SqlitePlaylistRepository(IDbContextFactory<LibraryDbContext>
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         await db.PlaylistTracks.Where(t => t.PlaylistId == playlistId && t.TrackId == trackId).ExecuteDeleteAsync(cancellationToken);
         await TouchAsync(db, playlistId, cancellationToken);
+        changes.NotifyChanged();
     }
 
     public async Task ReorderAsync(string playlistId, IReadOnlyList<string> orderedTrackIds, CancellationToken cancellationToken = default)
@@ -144,6 +160,7 @@ public sealed class SqlitePlaylistRepository(IDbContextFactory<LibraryDbContext>
 
         await db.SaveChangesAsync(cancellationToken);
         await TouchAsync(db, playlistId, cancellationToken);
+        changes.NotifyChanged();
     }
 
     private Task<int> TouchAsync(LibraryDbContext db, string playlistId, CancellationToken cancellationToken) =>

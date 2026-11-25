@@ -16,6 +16,8 @@ public sealed class LibraryDbContext(DbContextOptions<LibraryDbContext> options)
 
     public DbSet<PlaylistTrackEntity> PlaylistTracks => Set<PlaylistTrackEntity>();
 
+    public DbSet<SyncTombstoneEntity> SyncTombstones => Set<SyncTombstoneEntity>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
@@ -52,6 +54,12 @@ public sealed class LibraryDbContext(DbContextOptions<LibraryDbContext> options)
             entry.HasKey(e => e.Id);
             entry.HasOne(e => e.Track).WithMany().HasForeignKey(e => e.TrackId);
             entry.HasIndex(e => new { e.PlaylistId, e.Position });
+        });
+
+        // Keep in sync with LibraryDatabaseMigrator.UpgradeTo5.
+        modelBuilder.Entity<SyncTombstoneEntity>(tombstone =>
+        {
+            tombstone.HasKey(t => new { t.Kind, t.ItemId });
         });
     }
 }

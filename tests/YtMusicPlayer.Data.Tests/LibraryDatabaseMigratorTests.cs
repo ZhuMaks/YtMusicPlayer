@@ -25,7 +25,7 @@ public sealed class LibraryDatabaseMigratorTests : IDisposable
         }
 
         Assert.Equal(LibraryDatabaseMigrator.CurrentVersion, Scalar("PRAGMA user_version;"));
-        Assert.Empty(await new SqliteLibraryRepository(_factory).GetRecentlyPlayedAsync(10));
+        Assert.Empty(await new SqliteLibraryRepository(_factory, new LibraryChangeNotifier()).GetRecentlyPlayedAsync(10));
     }
 
     [Fact]
@@ -50,11 +50,11 @@ public sealed class LibraryDatabaseMigratorTests : IDisposable
             LibraryDatabaseMigrator.Migrate(db);
         }
 
-        var repository = new SqliteLibraryRepository(_factory);
+        var repository = new SqliteLibraryRepository(_factory, new LibraryChangeNotifier());
         Assert.Equal(LibraryDatabaseMigrator.CurrentVersion, Scalar("PRAGMA user_version;"));
 
         // Tables added by later versions work in the upgraded database.
-        var playlists = new SqlitePlaylistRepository(_factory, TimeProvider.System);
+        var playlists = new SqlitePlaylistRepository(_factory, TimeProvider.System, new LibraryChangeNotifier());
         var id = await playlists.CreateAsync("Saved", [new Core.Models.Track("app", "App", "A", TimeSpan.FromMinutes(3))]);
         Assert.Single((await playlists.GetAsync(id))!.Tracks);
 

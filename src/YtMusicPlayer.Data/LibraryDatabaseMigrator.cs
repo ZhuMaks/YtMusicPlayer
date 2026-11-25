@@ -16,7 +16,7 @@ namespace YtMusicPlayer.Data;
 internal static class LibraryDatabaseMigrator
 {
     /// <summary>Version of the schema described by <see cref="LibraryDbContext"/>.</summary>
-    public const int CurrentVersion = 4;
+    public const int CurrentVersion = 5;
 
     public static void Migrate(LibraryDbContext db)
     {
@@ -48,6 +48,12 @@ internal static class LibraryDatabaseMigrator
             {
                 UpgradeTo4(db);
                 SetVersion(connection, 4);
+            }
+
+            if (version < 5)
+            {
+                UpgradeTo5(db);
+                SetVersion(connection, 5);
             }
         }
         finally
@@ -124,6 +130,18 @@ internal static class LibraryDatabaseMigrator
         db.Database.ExecuteSqlRaw("""CREATE INDEX IF NOT EXISTS "IX_PlaylistTracks_TrackId" ON "PlaylistTracks" ("TrackId");""");
 
         transaction.Commit();
+    }
+
+    // v5: library sync. Deletion markers ("tombstones"), so a deletion reaches the other devices.
+    private static void UpgradeTo5(LibraryDbContext db)
+    {
+        db.Database.ExecuteSqlRaw("""
+            CREATE TABLE IF NOT EXISTS "SyncTombstones" (
+                "Kind" INTEGER NOT NULL,
+                "ItemId" TEXT NOT NULL,
+                "DeletedAtUtc" TEXT NOT NULL,
+                CONSTRAINT "PK_SyncTombstones" PRIMARY KEY ("Kind", "ItemId"));
+            """);
     }
 
     private static int GetVersion(DbConnection connection)
