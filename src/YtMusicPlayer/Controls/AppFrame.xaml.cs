@@ -53,6 +53,12 @@ public partial class AppFrame : Grid
         {
             _page = page;
             _page.Appearing += (_, _) => RefreshBackButton();
+
+            // Shell draws its own back arrow in the window title bar; ours is enough on Windows.
+            if (DeviceInfo.Platform == DevicePlatform.WinUI)
+            {
+                Shell.SetBackButtonBehavior(page, new BackButtonBehavior { IsVisible = false });
+            }
         }
 
         if (_sidebar is not null)
