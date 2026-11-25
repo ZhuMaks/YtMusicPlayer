@@ -9,10 +9,11 @@ namespace YtMusicPlayer.YouTube.Auth;
 public sealed class GoogleOAuthClient
 {
     /// <summary>
-    /// Requested permissions: basic profile + read-only access to YouTube.
-    /// Least privilege: the app never asks for permission to change anything on YouTube.
+    /// Requested permissions: basic profile, read-only access to YouTube, and the app's own hidden
+    /// folder on Google Drive (library sync). Least privilege: the app never asks to change anything
+    /// on YouTube, and can't see the user's Drive files.
     /// </summary>
-    public const string Scopes = "openid email profile https://www.googleapis.com/auth/youtube.readonly";
+    public const string Scopes = "openid email profile https://www.googleapis.com/auth/youtube.readonly https://www.googleapis.com/auth/drive.appdata";
 
     private static readonly Uri s_authorizeEndpoint = new("https://accounts.google.com/o/oauth2/v2/auth");
     private static readonly Uri s_tokenEndpoint = new("https://oauth2.googleapis.com/token");

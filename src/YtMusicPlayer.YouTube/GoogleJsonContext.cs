@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using YtMusicPlayer.YouTube.Api;
 using YtMusicPlayer.YouTube.Auth;
+using YtMusicPlayer.YouTube.Drive;
 
 namespace YtMusicPlayer.YouTube;
 
@@ -17,6 +18,9 @@ namespace YtMusicPlayer.YouTube;
 [JsonSerializable(typeof(PlaylistListResponse))]
 [JsonSerializable(typeof(PlaylistItemListResponse))]
 [JsonSerializable(typeof(VideoListResponse))]
+[JsonSerializable(typeof(DriveFileList))]
+[JsonSerializable(typeof(DriveFile))]
+[JsonSerializable(typeof(DriveFileMetadata))]
 internal sealed partial class GoogleJsonContext : JsonSerializerContext
 {
 }

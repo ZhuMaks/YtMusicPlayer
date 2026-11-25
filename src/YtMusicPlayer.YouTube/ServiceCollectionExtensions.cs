@@ -4,6 +4,7 @@ using YoutubeExplode;
 using YtMusicPlayer.Core.Abstractions;
 using YtMusicPlayer.YouTube.Api;
 using YtMusicPlayer.YouTube.Auth;
+using YtMusicPlayer.YouTube.Drive;
 
 namespace YtMusicPlayer.YouTube;
 
@@ -35,7 +36,8 @@ public static class ServiceCollectionExtensions
     }
 
     /// <summary>
-    /// Adds Google sign-in (<see cref="IAuthService"/>) and YouTube playlists (<see cref="IPlaylistProvider"/>).
+    /// Adds Google sign-in (<see cref="IAuthService"/>), YouTube playlists (<see cref="IPlaylistProvider"/>)
+    /// and the cloud side of library sync (<see cref="IRemoteLibraryStore"/>).
     /// The app must also register <see cref="ITokenStore"/> and <see cref="IAuthorizationBroker"/>
     /// (how the sign-in page is shown depends on the platform).
     /// </summary>
@@ -64,6 +66,11 @@ public static class ServiceCollectionExtensions
         });
 
         services.AddSingleton<IPlaylistProvider>(sp => new YouTubePlaylistProvider(
+            sp.GetRequiredKeyedService<HttpClient>(GoogleHttpClientKey),
+            sp.GetRequiredService<IAuthService>()));
+
+        // Library sync between devices: one file in the app's hidden Google Drive folder.
+        services.AddSingleton<IRemoteLibraryStore>(sp => new GoogleDriveLibraryStore(
             sp.GetRequiredKeyedService<HttpClient>(GoogleHttpClientKey),
             sp.GetRequiredService<IAuthService>()));
 
