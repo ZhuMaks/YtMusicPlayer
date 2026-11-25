@@ -4,7 +4,8 @@ namespace YtMusicPlayer.Converters;
 
 /// <summary>
 /// MultiBinding converter: [row track id, playing track id] → is this row the playing track.
-/// With ConverterParameter "color" it returns the title colour instead (accent for the playing track).
+/// With ConverterParameter "background" it returns the row background instead: the raised surface
+/// for the playing track (the same tone as a hovered row), transparent for the others.
 /// </summary>
 public sealed class IsCurrentTrackConverter : IMultiValueConverter
 {
@@ -12,13 +13,14 @@ public sealed class IsCurrentTrackConverter : IMultiValueConverter
     {
         var isCurrent = values is [string rowId, string currentId, ..] && rowId == currentId;
 
-        if (parameter as string != "color")
+        if (parameter as string != "background")
         {
             return isCurrent;
         }
 
-        var key = isCurrent ? "Primary" : "TextPrimary";
-        return Application.Current!.Resources.TryGetValue(key, out var color) ? color : Colors.White;
+        return isCurrent && Application.Current!.Resources.TryGetValue("SurfaceRaised", out var color)
+            ? color
+            : Colors.Transparent;
     }
 
     public object[] ConvertBack(object? value, Type[] targetTypes, object? parameter, CultureInfo culture) =>
