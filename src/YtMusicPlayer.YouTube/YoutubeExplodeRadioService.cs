@@ -11,6 +11,13 @@ namespace YtMusicPlayer.YouTube;
 /// </summary>
 public sealed class YoutubeExplodeRadioService(YoutubeClient client) : IRadioService
 {
+    // Mixes of game and film soundtracks often contain videos about the game/film, not music.
+    private static readonly string[] s_nonMusicWords =
+    [
+        "review", "trailer", "gameplay", "walkthrough", "let's play", "lets play", "reaction",
+        "explained", "analysis", "teaser", "#shorts", "обзор", "огляд", "прохождение", "проходження",
+    ];
+
     public async Task<IReadOnlyList<Track>> GetRadioAsync(Track seed, int maxTracks, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(seed);
@@ -20,7 +27,7 @@ public sealed class YoutubeExplodeRadioService(YoutubeClient client) : IRadioSer
         await foreach (var video in client.Playlists.GetVideosAsync("RD" + seed.Id, cancellationToken))
         {
             // The mix starts with the seed itself; skip it and anything that is not a track.
-            if (video.Id.Value != seed.Id && VideoMapper.ToTrack(video) is { } track)
+            if (video.Id.Value != seed.Id && !LooksLikeNonMusic(video.Title) && VideoMapper.ToTrack(video) is { } track)
             {
                 tracks.Add(track);
             }
@@ -33,4 +40,7 @@ public sealed class YoutubeExplodeRadioService(YoutubeClient client) : IRadioSer
 
         return tracks;
     }
+
+    private static bool LooksLikeNonMusic(string title) =>
+        s_nonMusicWords.Any(word => title.Contains(word, StringComparison.OrdinalIgnoreCase));
 }
