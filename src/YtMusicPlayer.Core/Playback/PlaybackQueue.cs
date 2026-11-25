@@ -100,6 +100,39 @@ public sealed class PlaybackQueue
         return removedAny;
     }
 
+    /// <summary>
+    /// Puts the upcoming tracks into the order the user arranged (drag and drop in "Up next").
+    /// </summary>
+    /// <param name="trackIds">
+    /// Ids of upcoming tracks in the new order. It may cover only the start of the list (the UI
+    /// shows the first 100): tracks it does not mention keep their order after the listed ones.
+    /// Unknown ids are ignored.
+    /// </param>
+    /// <remarks>Only the play order changes: turning shuffle off or on builds a fresh order again.</remarks>
+    public void ReorderUpcoming(IReadOnlyList<string> trackIds)
+    {
+        ArgumentNullException.ThrowIfNull(trackIds);
+
+        // Upcoming entries of _order, still unassigned. A track can appear more than once
+        // (Load does not deduplicate), so each id takes the first unassigned entry with it.
+        var remaining = _order.Skip(_position + 1).ToList();
+        var reordered = new List<int>(remaining.Count);
+        foreach (var id in trackIds)
+        {
+            var i = remaining.FindIndex(index => _tracks[index].Id == id);
+            if (i >= 0)
+            {
+                reordered.Add(remaining[i]);
+                remaining.RemoveAt(i);
+            }
+        }
+
+        reordered.AddRange(remaining);
+        _order.RemoveRange(_position + 1, reordered.Count);
+        _order.InsertRange(_position + 1, reordered);
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
     /// <summary>Puts a track right after the current one (moves it if it is already upcoming).</summary>
     public void PlayNext(Track track)
     {

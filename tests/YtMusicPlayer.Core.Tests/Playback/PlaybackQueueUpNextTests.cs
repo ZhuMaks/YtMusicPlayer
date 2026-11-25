@@ -121,4 +121,44 @@ public class PlaybackQueueUpNextTests
         Assert.Equal(["a", "b"], changes);
         Assert.Equal("b", queue.Current?.Id);
     }
+
+    [Fact]
+    public void ReorderUpcoming_PutsTracksInTheGivenOrder_CurrentKeepsPlaying()
+    {
+        var queue = new PlaybackQueue();
+        queue.Load(s_tracks);
+        var changes = 0;
+        queue.Changed += (_, _) => changes++;
+
+        queue.ReorderUpcoming(["d", "b", "c"]);
+
+        Assert.Equal("a", queue.Current?.Id);
+        Assert.Equal(["d", "b", "c"], queue.Upcoming.Select(t => t.Id));
+        Assert.Equal(1, changes);
+        Assert.Equal("d", queue.MoveNext()?.Id);
+    }
+
+    [Fact]
+    public void ReorderUpcoming_PartialList_KeepsTheRestAfterIt()
+    {
+        // The UI shows only the start of a long queue; tracks beyond it must not get lost.
+        var queue = new PlaybackQueue();
+        queue.Load(s_tracks);
+
+        queue.ReorderUpcoming(["c", "unknown"]);
+
+        Assert.Equal(["c", "b", "d"], queue.Upcoming.Select(t => t.Id));
+    }
+
+    [Fact]
+    public void ReorderUpcoming_IgnoresTheCurrentTrack()
+    {
+        var queue = new PlaybackQueue();
+        queue.Load(s_tracks, startIndex: 1);
+
+        queue.ReorderUpcoming(["b", "d", "c"]);
+
+        Assert.Equal("b", queue.Current?.Id);
+        Assert.Equal(["d", "c"], queue.Upcoming.Select(t => t.Id));
+    }
 }
