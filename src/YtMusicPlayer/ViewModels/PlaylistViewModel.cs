@@ -172,6 +172,21 @@ public sealed partial class PlaylistViewModel : ObservableObject, IQueryAttribut
         _player.ShowInfo(Loc.Format(AppResources.Playlist_SavedFormat, name));
     }
 
+    // Phone: rename and delete live in a "..." menu, so the header keeps one row of buttons.
+    [RelayCommand]
+    private async Task ShowMenuAsync()
+    {
+        var choice = await _dialogs.ChooseAsync(Title, new[] { AppResources.Playlist_Rename }, destructive: AppResources.Playlist_Delete);
+        if (choice == AppResources.Playlist_Rename)
+        {
+            await RenameAsync();
+        }
+        else if (choice == AppResources.Playlist_Delete)
+        {
+            await DeleteAsync();
+        }
+    }
+
     [RelayCommand]
     private async Task RenameAsync()
     {

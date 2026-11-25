@@ -20,7 +20,7 @@
     <BoxView Color="{StaticResource Divider}" />
 
     <!-- Desktop: the full bar in three zones. -->
-    <Grid Grid.Row="1" BackgroundColor="{StaticResource PlayerBackground}" Padding="16,10"
+    <Grid x:Name="DesktopBar" Grid.Row="1" BackgroundColor="{StaticResource PlayerBackground}" Padding="16,10"
           ColumnDefinitions="*,2*,*" ColumnSpacing="16"
           IsVisible="{OnPlatform WinUI=True, Default=False}">
 
@@ -88,7 +88,7 @@
       Phone: a compact mini player above the tabs, as in Spotify. A tap on it opens Now playing,
       where the rest of the controls are. The thin line on top shows the progress.
     -->
-    <Grid Grid.Row="2" BackgroundColor="{StaticResource PlayerBackground}" RowDefinitions="Auto,Auto,Auto"
+    <Grid x:Name="PhoneBar" Grid.Row="2" BackgroundColor="{StaticResource PlayerBackground}" RowDefinitions="Auto,Auto,Auto"
           IsVisible="{OnPlatform Android=True, Default=False}">
       <ProgressBar Progress="{Binding Progress}" ProgressColor="{StaticResource Primary}" HeightRequest="2" />
 

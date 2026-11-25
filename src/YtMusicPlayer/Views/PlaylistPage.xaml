@@ -25,11 +25,11 @@
         <CollectionView.Header>
           <!-- Header: cover, title, actions. Part of the list, so it scrolls away like in Spotify. -->
           <!-- Desktop: cover left of the title. Phone: cover above it, in one column. -->
-          <Grid Padding="{OnPlatform Default='12,20,12,16', Android='4,12,4,12'}"
+          <Grid Padding="{OnPlatform Default='12,20,12,16', Android='8,12,8,12'}"
                 ColumnDefinitions="{OnPlatform Default='180,*', Android='*'}"
                 RowDefinitions="{OnPlatform Default='*', Android='Auto,Auto'}"
                 ColumnSpacing="24" RowSpacing="14">
-            <Border WidthRequest="{OnPlatform Default=180, Android=170}" HeightRequest="{OnPlatform Default=180, Android=170}"
+            <Border WidthRequest="{OnPlatform Default=180, Android=220}" HeightRequest="{OnPlatform Default=180, Android=220}"
                     HorizontalOptions="{OnPlatform Default=Fill, Android=Center}"
                     StrokeThickness="0" StrokeShape="RoundRectangle 8"
                     BackgroundColor="{StaticResource Surface}">
@@ -40,13 +40,26 @@
               <Label Text="{Binding KindText}" Style="{StaticResource Caption}" />
               <Label Text="{Binding Title}" FontSize="{OnPlatform Default=34, Android=24}" FontAttributes="Bold" LineBreakMode="TailTruncation" />
               <!-- Grid, not HorizontalStackLayout: the text gets the rest of the width and wraps. -->
-              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
-                <ActivityIndicator IsRunning="{Binding IsLoading}" IsVisible="{Binding IsLoading}"
+              <!-- No ColumnSpacing: it would indent the text even while the indicator is hidden. -->
+              <Grid ColumnDefinitions="Auto,*">
+                <ActivityIndicator IsRunning="{Binding IsLoading}" IsVisible="{Binding IsLoading}" Margin="0,0,8,0"
                                    Color="{StaticResource Primary}" HeightRequest="18" WidthRequest="18" />
                 <Label Grid.Column="1" Text="{Binding StatusText}" Style="{StaticResource Secondary}" VerticalOptions="Center" />
               </Grid>
-              <!-- FlexLayout wraps the buttons onto a second line when the screen is narrow. -->
-              <FlexLayout Wrap="Wrap">
+              <!-- Phone: one row of round buttons, the main action biggest and on the right (as in YouTube Music). -->
+              <Grid IsVisible="{OnPlatform Android=True, Default=False}" ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="12">
+                <ImageButton Source="icon_add.png" Style="{StaticResource RoundTonalButton}"
+                             IsVisible="{Binding IsReadOnlyList}" Command="{Binding SaveAsPlaylistCommand}" />
+                <ImageButton Grid.Column="1" Source="icon_more.png" Style="{StaticResource RoundTonalButton}"
+                             IsVisible="{Binding IsOwnPlaylist}" Command="{Binding ShowMenuCommand}" />
+                <ImageButton Grid.Column="3" Source="icon_shuffle.png" Style="{StaticResource RoundTonalButton}"
+                             VerticalOptions="Center" Command="{Binding ShufflePlayCommand}" />
+                <ImageButton Grid.Column="4" Source="icon_play.png" Style="{StaticResource RoundPrimaryButton}"
+                             Command="{Binding PlayAllCommand}" />
+              </Grid>
+
+              <!-- Desktop: text buttons; FlexLayout wraps them onto a second line when the window is narrow. -->
+              <FlexLayout Wrap="Wrap" IsVisible="{OnPlatform WinUI=True, Default=False}">
                 <Button Margin="0,0,8,8" Text="{loc:Tr Playlist_Play}" ImageSource="icon_play.png" Style="{StaticResource PrimaryButton}" Command="{Binding PlayAllCommand}" />
                 <Button Margin="0,0,8,8" Text="{loc:Tr Player_Shuffle}" ImageSource="icon_shuffle.png" Style="{StaticResource SecondaryButton}" Command="{Binding ShufflePlayCommand}" />
 

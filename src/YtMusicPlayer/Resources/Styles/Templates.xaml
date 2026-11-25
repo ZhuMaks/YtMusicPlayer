@@ -20,53 +20,43 @@
     "..." button opens the track menu. Every list page therefore gets both for free.
   -->
   <DataTemplate x:Key="TrackRowTemplate" x:DataType="models:Track">
-    <!-- The playing row gets the hover tone and an accent strip on the left. -->
-    <Border StrokeThickness="0" StrokeShape="RoundRectangle 6" Padding="0">
-      <Border.BackgroundColor>
-            <MultiBinding Converter="{StaticResource IsCurrentTrack}" ConverterParameter="background">
-              <Binding Path="Id" />
-              <Binding Path="CurrentTrack.Id" Source="{StaticResource Player}" x:DataType="vm:PlayerViewModel" />
-            </MultiBinding>
-          </Border.BackgroundColor>
-      <Grid ColumnDefinitions="3,56,*,Auto,Auto" ColumnSpacing="12" Padding="0,8,8,8">
-        <BoxView Color="{StaticResource Primary}" CornerRadius="2">
-          <BoxView.IsVisible>
-            <MultiBinding Converter="{StaticResource IsCurrentTrack}">
-              <Binding Path="Id" />
-              <Binding Path="CurrentTrack.Id" Source="{StaticResource Player}" x:DataType="vm:PlayerViewModel" />
-            </MultiBinding>
-          </BoxView.IsVisible>
-        </BoxView>
-        <ContentView Grid.Column="1">
-          <Border WidthRequest="56" HeightRequest="56" StrokeThickness="0" StrokeShape="RoundRectangle 6"
+    <!--
+      Kept flat on purpose: lists create and recycle rows while scrolling, and on a phone every
+      extra container and binding makes that slower. The playing row gets a tinted background and
+      an equalizer over its cover (as in SoundCloud).
+    -->
+    <Grid ColumnDefinitions="56,*,Auto,Auto" ColumnSpacing="12" Padding="8,6,0,6">
+      <Grid.BackgroundColor>
+        <MultiBinding Converter="{StaticResource IsCurrentTrack}" ConverterParameter="background">
+          <Binding Path="Id" />
+          <Binding Path="CurrentTrack.Id" Source="{StaticResource Player}" x:DataType="vm:PlayerViewModel" />
+        </MultiBinding>
+      </Grid.BackgroundColor>
+      <Border WidthRequest="56" HeightRequest="56" StrokeThickness="0" StrokeShape="RoundRectangle 6"
               BackgroundColor="{StaticResource Surface}">
-        <Grid>
-          <Image Source="{Binding ThumbnailUrl}" Aspect="AspectFill" />
-          <!-- Playing track: darkened cover with an equalizer on top (as in SoundCloud). -->
-          <Grid BackgroundColor="#99000000">
-            <Grid.IsVisible>
-            <MultiBinding Converter="{StaticResource IsCurrentTrack}">
-              <Binding Path="Id" />
-              <Binding Path="CurrentTrack.Id" Source="{StaticResource Player}" x:DataType="vm:PlayerViewModel" />
-            </MultiBinding>
-          </Grid.IsVisible>
-            <Image Source="icon_equalizer_white.png" WidthRequest="22" HeightRequest="22"
-                   HorizontalOptions="Center" VerticalOptions="Center" />
-          </Grid>
-        </Grid>
+        <Image Source="{Binding ThumbnailUrl}" Aspect="AspectFill" />
       </Border>
-        </ContentView>
-        <VerticalStackLayout Grid.Column="2" VerticalOptions="Center" Spacing="2">
-          <Label Text="{Binding Title}" FontAttributes="Bold" LineBreakMode="TailTruncation" />
-          <Label Text="{Binding Artist}" Style="{StaticResource Secondary}" LineBreakMode="TailTruncation" />
-        </VerticalStackLayout>
-        <Label Grid.Column="3" Text="{Binding Duration, Converter={StaticResource TimeText}}" Style="{StaticResource Secondary}"
-               VerticalOptions="Center" />
-        <ImageButton Grid.Column="4" Source="icon_more.png" Style="{StaticResource IconButton}"
-                     Command="{Binding ShowCommand, Source={StaticResource TrackMenu}, x:DataType=services:TrackMenu}"
-                     CommandParameter="{Binding .}" ToolTipProperties.Text="{loc:Tr Common_More}" />
-      </Grid>
-    </Border>
+      <Border WidthRequest="56" HeightRequest="56" StrokeThickness="0" StrokeShape="RoundRectangle 6"
+              BackgroundColor="#99000000">
+        <Border.IsVisible>
+          <MultiBinding Converter="{StaticResource IsCurrentTrack}">
+            <Binding Path="Id" />
+            <Binding Path="CurrentTrack.Id" Source="{StaticResource Player}" x:DataType="vm:PlayerViewModel" />
+          </MultiBinding>
+        </Border.IsVisible>
+        <Image Source="icon_equalizer_white.png" WidthRequest="22" HeightRequest="22"
+               HorizontalOptions="Center" VerticalOptions="Center" />
+      </Border>
+      <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
+        <Label Text="{Binding Title}" FontAttributes="Bold" LineBreakMode="TailTruncation" />
+        <Label Text="{Binding Artist}" Style="{StaticResource Secondary}" LineBreakMode="TailTruncation" />
+      </VerticalStackLayout>
+      <Label Grid.Column="2" Text="{Binding Duration, Converter={StaticResource TimeText}}" Style="{StaticResource Secondary}"
+             VerticalOptions="Center" />
+      <ImageButton Grid.Column="3" Source="icon_more.png" Style="{StaticResource IconButton}"
+                   Command="{Binding ShowCommand, Source={StaticResource TrackMenu}, x:DataType=services:TrackMenu}"
+                   CommandParameter="{Binding .}" ToolTipProperties.Text="{loc:Tr Common_More}" />
+    </Grid>
   </DataTemplate>
 
   <!-- Compact row for the "Listen again" grid (4 rows, scrolls sideways), like YouTube Music's quick picks. -->

@@ -15,6 +15,14 @@ public partial class QueuePage : ContentPage
         InitializeComponent();
         _player = player;
 
+        // The other platform's layout is removed, not just hidden: a hidden view still updates its
+        // bindings (position text twice a second), and every text change re-measures the page.
+#if WINDOWS
+        ((Layout)PhoneLayout.Parent).Remove(PhoneLayout);
+#else
+        ((Layout)DesktopLayout.Parent).Remove(DesktopLayout);
+#endif
+
         // The page is short-lived, PlayerViewModel lives for the whole app: attach the bindings
         // only while the page is on screen, so the long-lived object never keeps a dead page alive.
         Loaded += (_, _) => BindingContext = player;
