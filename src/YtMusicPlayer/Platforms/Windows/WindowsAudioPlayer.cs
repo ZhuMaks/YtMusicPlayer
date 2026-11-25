@@ -20,6 +20,10 @@ public sealed class WindowsAudioPlayer : IAudioPlayer, IDisposable
     private readonly MediaPlayer _player = new() { AudioCategory = MediaPlayerAudioCategory.Media };
     private bool _failed;
 
+    // MediaPlayer can still raise events while the app shuts down; after Dispose they are ignored,
+    // otherwise they would be dispatched to an already closed window (COMException on exit).
+    private volatile bool _disposed;
+
     public WindowsAudioPlayer()
     {
         _player.PlaybackSession.PlaybackStateChanged += OnPlaybackStateChanged;
@@ -111,6 +115,14 @@ public sealed class WindowsAudioPlayer : IAudioPlayer, IDisposable
 
     public void Dispose()
     {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed = true;
+        _player.Pause();
+        _player.Source = null;
         _player.PlaybackSession.PlaybackStateChanged -= OnPlaybackStateChanged;
         _player.MediaEnded -= OnMediaEnded;
         _player.MediaFailed -= OnMediaFailed;
@@ -121,27 +133,44 @@ public sealed class WindowsAudioPlayer : IAudioPlayer, IDisposable
 
     // MediaPlayer raises events on background threads; the rest of the app expects the UI thread.
     private void OnPlaybackStateChanged(MediaPlaybackSession sender, object args) =>
-        MainThread.BeginInvokeOnMainThread(() => StateChanged?.Invoke(this, State));
+        OnUi(() => StateChanged?.Invoke(this, State));
 
     private void OnMediaEnded(MediaPlayer sender, object args) =>
-        MainThread.BeginInvokeOnMainThread(() => PlaybackEnded?.Invoke(this, EventArgs.Empty));
+        OnUi(() => PlaybackEnded?.Invoke(this, EventArgs.Empty));
 
     private void OnNextReceived(MediaPlaybackCommandManager sender, MediaPlaybackCommandManagerNextReceivedEventArgs args)
     {
         args.Handled = true;
-        MainThread.BeginInvokeOnMainThread(() => NextRequested?.Invoke(this, EventArgs.Empty));
+        OnUi(() => NextRequested?.Invoke(this, EventArgs.Empty));
     }
 
     private void OnPreviousReceived(MediaPlaybackCommandManager sender, MediaPlaybackCommandManagerPreviousReceivedEventArgs args)
     {
         args.Handled = true;
-        MainThread.BeginInvokeOnMainThread(() => PreviousRequested?.Invoke(this, EventArgs.Empty));
+        OnUi(() => PreviousRequested?.Invoke(this, EventArgs.Empty));
     }
 
     private void OnMediaFailed(MediaPlayer sender, MediaPlayerFailedEventArgs args) =>
-        MainThread.BeginInvokeOnMainThread(() =>
+        OnUi(() =>
         {
             _failed = true;
             StateChanged?.Invoke(this, PlaybackState.Failed);
         });
+
+    // Checked twice: before dispatching and again on the UI thread, where Dispose may have run meanwhile.
+    private void OnUi(Action action)
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        MainThread.BeginInvokeOnMainThread(() =>
+        {
+            if (!_disposed)
+            {
+                action();
+            }
+        });
+    }
 }

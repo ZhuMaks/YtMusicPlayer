@@ -60,6 +60,9 @@ public static class MauiProgram
         builder.Logging.AddDebug();
 #endif
 
+        // EF Core logs every SQL command at Information level: keep only its warnings and errors.
+        builder.Logging.AddFilter("Microsoft.EntityFrameworkCore", LogLevel.Warning);
+
         var app = builder.Build();
 
         // Create the library database file and tables on first launch.
@@ -82,6 +85,8 @@ public static class MauiProgram
         services.AddSingleton<IExternalBrowser, LauncherExternalBrowser>();
         services.AddGoogleAccountServices(GoogleClientSecretsLoader.Load());
         services.AddSingleton<INavigationService, ShellNavigationService>();
+        services.AddSingleton<IDialogService, ShellDialogService>();
+        services.AddSingleton<TrackMenu>();
         services.AddLibraryDatabase(Path.Combine(FileSystem.AppDataDirectory, "library.db3"));
 
         services.AddSingleton(_ => new PlaybackQueue());

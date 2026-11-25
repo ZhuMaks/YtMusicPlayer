@@ -15,7 +15,7 @@ public sealed class AutoplayServiceTests : IDisposable
 
     public AutoplayServiceTests()
     {
-        _player = new PlayerService(new PlaybackQueue(new Random(1)), new FakeStreamResolver(), _audio);
+        _player = new PlayerService(new PlaybackQueue(new Random(1)), new FakeStreamResolver(), _audio, retryDelay: TimeSpan.Zero);
         _autoplay = new AutoplayService(_player, _radio);
         _radio.Stations["seed"] = [T("r1"), T("r2"), T("r3")];
         _radio.Stations["last"] = [T("n1"), T("n2")];

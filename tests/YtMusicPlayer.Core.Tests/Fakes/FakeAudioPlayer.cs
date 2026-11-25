@@ -24,8 +24,17 @@ internal sealed class FakeAudioPlayer : IAudioPlayer
 
     public double Volume { get; set; } = 1;
 
+    /// <summary>How many next PlayAsync calls should fail (like a broken stream link).</summary>
+    public int FailNextPlays { get; set; }
+
     public Task PlayAsync(Track track, AudioStreamInfo stream, CancellationToken cancellationToken = default)
     {
+        if (FailNextPlays > 0)
+        {
+            FailNextPlays--;
+            throw new InvalidOperationException("The stream could not be opened.");
+        }
+
         PlayedTracks.Add(track);
         Position = TimeSpan.Zero;
         SetState(PlaybackState.Playing);
@@ -43,6 +52,9 @@ internal sealed class FakeAudioPlayer : IAudioPlayer
         Position = position;
         return Task.CompletedTask;
     }
+
+    /// <summary>Simulates the audio breaking in the middle of a track.</summary>
+    public void FailPlayback() => SetState(PlaybackState.Failed);
 
     /// <summary>Simulates the current track playing to its end.</summary>
     public void FinishTrack() => PlaybackEnded?.Invoke(this, EventArgs.Empty);

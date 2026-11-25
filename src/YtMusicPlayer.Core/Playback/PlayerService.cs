@@ -31,11 +31,22 @@ public sealed class PlayerService : IDisposable
     private static readonly TimeSpan s_expirySafetyMargin = TimeSpan.FromMinutes(5);
     private readonly Dictionary<string, AudioStreamInfo> _streamCache = [];
 
-    public PlayerService(PlaybackQueue queue, IAudioStreamResolver resolver, IAudioPlayer player)
+    // Pause before the second attempt to play a track (network hiccups usually pass by then).
+    private readonly TimeSpan _retryDelay;
+
+    // Id of the track already recovered once after a failure in the middle of playback.
+    private string? _recoveredTrackId;
+
+    /// <param name="queue">The play queue.</param>
+    /// <param name="resolver">Finds the audio stream of a track.</param>
+    /// <param name="player">Platform audio output.</param>
+    /// <param name="retryDelay">Pause before retrying a failed track (tests pass zero).</param>
+    public PlayerService(PlaybackQueue queue, IAudioStreamResolver resolver, IAudioPlayer player, TimeSpan? retryDelay = null)
     {
         _queue = queue;
         _resolver = resolver;
         _player = player;
+        _retryDelay = retryDelay ?? TimeSpan.FromSeconds(1);
 
         _player.StateChanged += OnPlayerStateChanged;
         _player.PlaybackEnded += OnPlaybackEnded;
@@ -174,12 +185,19 @@ public sealed class PlayerService : IDisposable
         _loadCts?.Dispose();
     }
 
-    private async Task PlayCurrentAsync()
+    /// <param name="resumeAt">Position to continue from (after recovering a failed stream).</param>
+    private async Task PlayCurrentAsync(TimeSpan? resumeAt = null)
     {
         var track = _queue.Current;
         if (track is null)
         {
             return;
+        }
+
+        if (resumeAt is null)
+        {
+            // A new track gets its own chance to recover from a failure.
+            _recoveredTrackId = null;
         }
 
         // Cancel a previous, still-loading track. The old source is not disposed here on purpose:
@@ -192,10 +210,12 @@ public sealed class PlayerService : IDisposable
         SetLoading(true);
         try
         {
-            var stream = await GetStreamAsync(track, token);
-            token.ThrowIfCancellationRequested();
+            await PlayWithRetryAsync(track, token);
 
-            await _player.PlayAsync(track, stream, token);
+            if (resumeAt is { } position)
+            {
+                await _player.SeekAsync(position, token);
+            }
 
             // Fire-and-forget: errors are swallowed inside, the next track just loads normally.
             _ = PrefetchAsync(_queue.PeekNext(), token);
@@ -215,6 +235,29 @@ public sealed class PlayerService : IDisposable
                 SetLoading(false);
             }
         }
+    }
+
+    // Stream links expire after a few hours and networks drop: one more try with a fresh link
+    // fixes most failures, so the user does not have to press play again.
+    private async Task PlayWithRetryAsync(Track track, CancellationToken token)
+    {
+        try
+        {
+            await ResolveAndPlayAsync(track, token);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _streamCache.Remove(track.Id);
+            await Task.Delay(_retryDelay, token);
+            await ResolveAndPlayAsync(track, token);
+        }
+    }
+
+    private async Task ResolveAndPlayAsync(Track track, CancellationToken token)
+    {
+        var stream = await GetStreamAsync(track, token);
+        token.ThrowIfCancellationRequested();
+        await _player.PlayAsync(track, stream, token);
     }
 
     private async Task<AudioStreamInfo> GetStreamAsync(Track track, CancellationToken token)
@@ -291,10 +334,28 @@ public sealed class PlayerService : IDisposable
 
     private void OnPlayerStateChanged(object? sender, PlaybackState state)
     {
-        if (!_isLoading)
+        if (_isLoading)
         {
-            StateChanged?.Invoke(this, state);
+            return;
         }
+
+        // The audio broke in the middle of a track (typically an expired link after a long pause):
+        // get a fresh link once and continue from the same position.
+        if (state == PlaybackState.Failed && _queue.Current is { } track && _recoveredTrackId != track.Id)
+        {
+            _recoveredTrackId = track.Id;
+            var position = _player.Position;
+            _streamCache.Remove(track.Id);
+            _ = PlayCurrentAsync(position);
+            return;
+        }
+
+        if (state == PlaybackState.Failed && _queue.Current is { } failedTrack)
+        {
+            PlaybackFailed?.Invoke(this, new PlaybackErrorEventArgs(failedTrack, new InvalidOperationException("The audio stream stopped working.")));
+        }
+
+        StateChanged?.Invoke(this, state);
     }
 
     private void SetLoading(bool isLoading)

@@ -21,7 +21,7 @@ public sealed class PlayerServiceTests : IDisposable
 
     public PlayerServiceTests()
     {
-        _service = new PlayerService(new PlaybackQueue(new Random(1)), _resolver, _player);
+        _service = new PlayerService(new PlaybackQueue(new Random(1)), _resolver, _player, retryDelay: TimeSpan.Zero);
     }
 
     public void Dispose() => _service.Dispose();
@@ -166,5 +166,62 @@ public sealed class PlayerServiceTests : IDisposable
         await _service.SeekByAsync(TimeSpan.FromSeconds(deltaSeconds));
 
         Assert.Equal(TimeSpan.FromSeconds(expectedSeconds), _service.Position);
+    }
+
+    [Fact]
+    public async Task PlayFailingOnce_IsRetriedWithFreshStream()
+    {
+        var failures = 0;
+        _service.PlaybackFailed += (_, _) => failures++;
+        _player.FailNextPlays = 1;
+
+        await _service.PlayAsync(s_tracks);
+
+        Assert.Equal(0, failures);
+        Assert.Equal(PlaybackState.Playing, _service.State);
+        Assert.Equal(["a"], _player.PlayedTracks.Select(t => t.Id));
+    }
+
+    [Fact]
+    public async Task PlayFailingTwice_IsReported()
+    {
+        PlaybackErrorEventArgs? error = null;
+        _service.PlaybackFailed += (_, e) => error = e;
+        _player.FailNextPlays = 2;
+
+        await _service.PlayAsync(s_tracks);
+
+        Assert.Equal("a", error?.Track.Id);
+        Assert.Empty(_player.PlayedTracks);
+    }
+
+    [Fact]
+    public async Task StreamBreakingMidTrack_ResumesFromSamePosition()
+    {
+        await _service.PlayAsync(s_tracks);
+        await _service.SeekAsync(TimeSpan.FromSeconds(60));
+        var resolvesBefore = _resolver.CallCount;
+
+        _player.FailPlayback();
+        await Task.Yield();
+
+        Assert.Equal(["a", "a"], _player.PlayedTracks.Select(t => t.Id));
+        Assert.Equal(TimeSpan.FromSeconds(60), _service.Position);
+        Assert.True(_resolver.CallCount > resolvesBefore); // a fresh link was requested
+    }
+
+    [Fact]
+    public async Task StreamBreakingTwice_IsReported()
+    {
+        var failures = 0;
+        _service.PlaybackFailed += (_, _) => failures++;
+        await _service.PlayAsync(s_tracks);
+
+        _player.FailPlayback();
+        await Task.Yield();
+        _player.FailPlayback();
+
+        Assert.Equal(1, failures);
+        Assert.Equal(PlaybackState.Failed, _service.State);
     }
 }
