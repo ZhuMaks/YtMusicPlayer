@@ -59,13 +59,26 @@ create your own OAuth client (free); the app never ships anyone's credentials:
 5. *Clients → Create client* → type **Desktop app** → **Download JSON**.
 6. Save the file as `src/YtMusicPlayer/google-client.local.json` and rebuild.
 
-The file is git-ignored (`*.local.json`) and embedded into the app at build time.
+For **Android** create a second client in the same project:
+
+7. *Clients → Create client* → type **Android**, package name `com.ytmusicplayer.app`, and the
+   SHA-1 of your signing certificate. For debug builds that is the .NET Android debug keystore
+   (`%LOCALAPPDATA%\Xamarin\Mono for Android\debug.keystore`, password `android`):
+   `keytool -list -v -keystore "<path>" -storepass android`.
+8. Open the client → *Advanced settings* → enable **Custom URI scheme** → *Save*.
+9. Save the client id as `src/YtMusicPlayer/google-client.android.local.json`:
+   `{ "android": { "client_id": "....apps.googleusercontent.com" } }` (Android clients have no secret).
+
+The files are git-ignored (`*.local.json`) and embedded into the app at build time: Windows
+builds take the Desktop client, Android builds the Android one.
 While the Google Cloud app is in *Testing* status, Google ends the session after 7 days and
 you sign in again.
 
-How it works: OAuth 2.0 authorization code flow with PKCE and a loopback redirect
-(`http://127.0.0.1:<random port>/`, RFC 8252) in the system browser; tokens are kept in the
-OS secure storage. The app requests read-only access.
+How it works: OAuth 2.0 authorization code flow with PKCE. On Windows the Google page opens in
+the system browser and the redirect comes to a loopback address
+(`http://127.0.0.1:<random port>/`, RFC 8252); on Android it opens in a Chrome Custom Tab and
+the redirect comes back through the custom URI scheme `com.ytmusicplayer.app:/oauth2redirect`.
+Tokens are kept in the OS secure storage. The app requests read-only access.
 
 ## License
 

@@ -4,8 +4,9 @@ using YtMusicPlayer.YouTube.Auth;
 namespace YtMusicPlayer.Services;
 
 /// <summary>
-/// Loads the Google OAuth client from google-client.local.json, embedded into the app at build
-/// time when the file exists (see YtMusicPlayer.csproj). The file is git-ignored.
+/// Loads the Google OAuth client embedded into the app at build time (see YtMusicPlayer.csproj):
+/// google-client.local.json (Desktop client) on Windows, google-client.android.local.json
+/// (Android client) on Android, both under the resource name below. The files are git-ignored.
 /// </summary>
 internal static class GoogleClientSecretsLoader
 {

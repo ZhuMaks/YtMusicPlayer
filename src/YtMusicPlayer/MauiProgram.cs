@@ -86,6 +86,14 @@ public static class MauiProgram
         // the system browser) are implemented here in the app and handed to the library.
         services.AddSingleton<ITokenStore, SecureStorageTokenStore>();
         services.AddSingleton<IExternalBrowser, LauncherExternalBrowser>();
+
+        // How the Google sign-in page is shown: a loopback port on desktop, a browser tab with a
+        // custom URI scheme on Android (Google allows loopback redirects for desktop clients only).
+#if ANDROID
+        services.AddSingleton<IAuthorizationBroker, WebAuthenticatorBroker>();
+#else
+        services.AddSingleton<IAuthorizationBroker>(sp => new LoopbackAuthorizationBroker(sp.GetRequiredService<IExternalBrowser>()));
+#endif
         services.AddGoogleAccountServices(GoogleClientSecretsLoader.Load());
         services.AddSingleton<INavigationService, ShellNavigationService>();
         services.AddSingleton<IDialogService, ShellDialogService>();

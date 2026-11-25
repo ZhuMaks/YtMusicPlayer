@@ -61,10 +61,15 @@
     </Compile>
   </ItemGroup>
 
-  <!-- Google OAuth client (git-ignored, each developer creates their own - see README).
-       Embedded only if present, so the project still builds without it. -->
-  <ItemGroup Condition="Exists('google-client.local.json')">
+  <!-- Google OAuth clients (git-ignored, each developer creates their own - see README).
+       Desktop builds use the "Desktop app" client, Android builds the "Android" client; both are
+       embedded under the same name, so the loading code is the same. Embedded only if present,
+       so the project still builds without them. -->
+  <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) != 'android' And Exists('google-client.local.json')">
     <EmbeddedResource Include="google-client.local.json" LogicalName="google-client.local.json" />
+  </ItemGroup>
+  <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android' And Exists('google-client.android.local.json')">
+    <EmbeddedResource Include="google-client.android.local.json" LogicalName="google-client.local.json" />
   </ItemGroup>
 
   <ItemGroup>
