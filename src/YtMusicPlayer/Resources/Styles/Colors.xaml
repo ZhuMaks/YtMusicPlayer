@@ -1,16 +1,27 @@
 <?xml version="1.0" encoding="UTF-8" ?>
+<!--
+  Colour palette. Close to YouTube Music: near-black layers that get lighter the "higher" they are
+  (sidebar < page < cards < hovered cards), white text, one accent colour for what matters.
+-->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
-  <Color x:Key="Background">#121212</Color>
-  <Color x:Key="Surface">#1E1E1E</Color>
-  <Color x:Key="Primary">#FF3D57</Color>
-  <Color x:Key="TextPrimary">#FFFFFF</Color>
-  <Color x:Key="TextSecondary">#B3B3B3</Color>
-  <!-- Interaction layers: a light veil over a surface on hover / press. -->
-  <Color x:Key="SurfaceRaised">#282828</Color>
-  <Color x:Key="HoverVeil">#1FFFFFFF</Color>
-  <Color x:Key="PressedVeil">#33FFFFFF</Color>
-  <Color x:Key="PrimaryHover">#FF5A70</Color>
-  <Color x:Key="Divider">#2A2A2A</Color>
+  <!-- Layers, darkest first. -->
+  <Color x:Key="SidebarBackground">#050505</Color>
+  <Color x:Key="Background">#0F0F0F</Color>
+  <!-- Top of the page background gradient: a faint cool tint (see Layout.xaml). -->
+  <Color x:Key="BackgroundGlow">#1A1F2B</Color>
+  <Color x:Key="Surface">#1C1C1C</Color>
+  <Color x:Key="SurfaceRaised">#2A2A2A</Color>
+  <Color x:Key="PlayerBackground">#181818</Color>
 
+  <Color x:Key="Primary">#FF3D57</Color>
+  <Color x:Key="PrimaryHover">#FF5A70</Color>
+  <Color x:Key="TextPrimary">#FFFFFF</Color>
+  <Color x:Key="TextSecondary">#AAAAAA</Color>
+  <Color x:Key="Divider">#262626</Color>
+
+  <!-- Translucent white layers: work on any background, so hover looks the same everywhere. -->
+  <Color x:Key="Tonal">#14FFFFFF</Color>
+  <Color x:Key="HoverVeil">#1FFFFFFF</Color>
+  <Color x:Key="PressedVeil">#2EFFFFFF</Color>
 </ResourceDictionary>
