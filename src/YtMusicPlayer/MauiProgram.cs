@@ -31,6 +31,9 @@ public static class MauiProgram
 #if ANDROID
         // Foreground service = background playback + media notification on Android.
         builder.UseMauiCommunityToolkitMediaElement(isAndroidForegroundServiceEnabled: true);
+
+        // Tapping the open tab again returns to its first page (see Platforms/Android/AppShellRenderer.cs).
+        builder.ConfigureMauiHandlers(handlers => handlers.AddHandler<Shell, AppShellRenderer>());
 #endif
 
 #if WINDOWS
