@@ -2,36 +2,66 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:YtMusicPlayer.ViewModels"
-             xmlns:controls="clr-namespace:YtMusicPlayer.Controls"
              x:Class="YtMusicPlayer.Views.SearchPage"
              x:DataType="vm:SearchViewModel"
              Title="Пошук">
 
   <!-- x:DataType enables compiled bindings: binding errors become build errors. -->
-  <!-- Desktop top bar (back + sections) above the page content. -->
-  <Grid RowDefinitions="Auto,*">
-    <controls:TopBarView />
-    <Grid Grid.Row="1" x:Name="RootGrid" RowDefinitions="Auto,*,Auto">
+  <Grid x:Name="RootGrid" RowDefinitions="Auto,*">
 
-      <VerticalStackLayout Padding="24,16,24,8" Spacing="12">
-        <SearchBar Placeholder="Трек, виконавець або ключові слова"
+    <VerticalStackLayout Padding="24,16,24,8" Spacing="12">
+      <!-- A rounded box around the native search field, like the search bar of YouTube Music. -->
+      <Border StrokeThickness="1" Stroke="{StaticResource Divider}" StrokeShape="RoundRectangle 8"
+              BackgroundColor="{StaticResource Surface}" Padding="4,2" MaximumWidthRequest="720">
+        <SearchBar Placeholder="Шукати пісні, виконавців, ключові слова"
                    Text="{Binding SearchQuery}"
                    SearchCommand="{Binding SearchCommand}" />
-        <HorizontalStackLayout Spacing="8">
-          <ActivityIndicator IsRunning="{Binding IsSearching}" IsVisible="{Binding IsSearching}"
-                             Color="{StaticResource Primary}" HeightRequest="18" WidthRequest="18" />
-          <Label Text="{Binding StatusText}" Style="{StaticResource Secondary}" VerticalOptions="Center" />
-        </HorizontalStackLayout>
+      </Border>
+      <HorizontalStackLayout Spacing="8">
+        <ActivityIndicator IsRunning="{Binding IsSearching}" IsVisible="{Binding IsSearching}"
+                           Color="{StaticResource Primary}" HeightRequest="18" WidthRequest="18" />
+        <Label Text="{Binding StatusText}" Style="{StaticResource Secondary}" VerticalOptions="Center" />
+      </HorizontalStackLayout>
+    </VerticalStackLayout>
+
+    <CollectionView Grid.Row="1"
+                    Margin="16,0"
+                    ItemsSource="{Binding Results}"
+                    ItemTemplate="{StaticResource TrackRowTemplate}"
+                    SelectionMode="Single"
+                    SelectedItem="{Binding SelectedTrack}" />
+
+    <!-- Recent queries: shown while the search box is empty. -->
+    <ScrollView Grid.Row="1" IsVisible="{Binding ShowHistory}">
+      <VerticalStackLayout Padding="24,4,24,16" Spacing="2">
+        <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,8">
+          <Label Text="Нещодавні пошуки" Style="{StaticResource SectionTitle}" VerticalOptions="Center" />
+          <Button Grid.Column="1" Text="Очистити" Style="{StaticResource SecondaryButton}"
+                  HeightRequest="32" FontSize="12" Padding="14,0" Command="{Binding ClearHistoryCommand}" />
+        </Grid>
+        <VerticalStackLayout BindableLayout.ItemsSource="{Binding RecentSearches}" Spacing="2">
+          <BindableLayout.ItemTemplate>
+            <DataTemplate x:DataType="x:String">
+              <Border StrokeThickness="0" StrokeShape="RoundRectangle 8" Padding="12,6" Style="{StaticResource HoverRow}">
+                <Border.GestureRecognizers>
+                  <TapGestureRecognizer
+                      Command="{Binding UseRecentCommand, Source={RelativeSource AncestorType={x:Type vm:SearchViewModel}}, x:DataType=vm:SearchViewModel}"
+                      CommandParameter="{Binding .}" />
+                </Border.GestureRecognizers>
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                  <Image Source="icon_history.png" WidthRequest="20" HeightRequest="20" VerticalOptions="Center" />
+                  <Label Grid.Column="1" Text="{Binding .}" FontSize="15" VerticalOptions="Center" LineBreakMode="TailTruncation" />
+                  <ImageButton Grid.Column="2" Source="icon_close.png" Style="{StaticResource IconButton}"
+                               WidthRequest="32" HeightRequest="32" Padding="7"
+                               Command="{Binding RemoveRecentCommand, Source={RelativeSource AncestorType={x:Type vm:SearchViewModel}}, x:DataType=vm:SearchViewModel}"
+                               CommandParameter="{Binding .}" ToolTipProperties.Text="Прибрати з історії" />
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </BindableLayout.ItemTemplate>
+        </VerticalStackLayout>
       </VerticalStackLayout>
+    </ScrollView>
 
-      <CollectionView Grid.Row="1"
-                      Margin="16,0"
-                      ItemsSource="{Binding Results}"
-                      ItemTemplate="{StaticResource TrackRowTemplate}"
-                      SelectionMode="Single"
-                      SelectedItem="{Binding SelectedTrack}" />
-
-      <controls:PlayerBarView x:Name="PlayerBar" Grid.Row="2" />
-    </Grid>
   </Grid>
 </ContentPage>

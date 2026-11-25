@@ -3,14 +3,20 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using YtMusicPlayer.Core.Abstractions;
 using YtMusicPlayer.Core.Models;
+using YtMusicPlayer.Core.Search;
 
 namespace YtMusicPlayer.ViewModels;
 
 /// <summary>ViewModel for the search page: query, results, status.</summary>
 public sealed partial class SearchViewModel : ObservableObject, IDisposable
 {
+    // Saved as lines in Preferences (a query never contains a line break).
+    private const string HistoryKey = "search.history";
+    private const string DefaultStatus = "Введіть запит, щоб знайти музику.";
+
     private readonly ITrackSearchService _search;
     private readonly PlayerViewModel _player;
+    private readonly RecentSearches _history;
     private CancellationTokenSource? _searchCts;
 
     public SearchViewModel(ITrackSearchService search, PlayerViewModel player)
@@ -18,14 +24,24 @@ public sealed partial class SearchViewModel : ObservableObject, IDisposable
         _search = search;
         _player = player;
         SearchQuery = string.Empty;
-        StatusText = "Введіть запит, щоб знайти музику.";
+        StatusText = DefaultStatus;
+
+        _history = new RecentSearches(Preferences.Default.Get(HistoryKey, string.Empty).Split('\n'));
+        RefreshHistory();
     }
+
+    /// <summary>Recent queries, shown while the search box is empty.</summary>
+    public ObservableCollection<string> RecentSearches { get; } = [];
+
+    /// <summary>True when the recent queries should be shown instead of results.</summary>
+    public bool ShowHistory => SearchQuery.Length == 0 && RecentSearches.Count > 0;
 
     /// <summary>Search results.</summary>
     public ObservableCollection<Track> Results { get; } = [];
 
     /// <summary>Text in the search box.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowHistory))]
     public partial string SearchQuery { get; set; }
 
     /// <summary>Status or error message under the search box.</summary>
@@ -75,6 +91,11 @@ public sealed partial class SearchViewModel : ObservableObject, IDisposable
             }
 
             StatusText = tracks.Count == 0 ? "Нічого не знайдено." : $"Знайдено треків: {tracks.Count}";
+            if (tracks.Count > 0)
+            {
+                _history.Add(query);
+                SaveHistory();
+            }
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
@@ -88,6 +109,56 @@ public sealed partial class SearchViewModel : ObservableObject, IDisposable
         {
             IsSearching = false;
         }
+    }
+
+    /// <summary>Searches a recent query again.</summary>
+    [RelayCommand]
+    private Task UseRecentAsync(string query)
+    {
+        SearchQuery = query;
+        return SearchAsync();
+    }
+
+    [RelayCommand]
+    private void RemoveRecent(string query)
+    {
+        _history.Remove(query);
+        SaveHistory();
+    }
+
+    [RelayCommand]
+    private void ClearHistory()
+    {
+        _history.Clear();
+        SaveHistory();
+    }
+
+    // A cleared search box goes back to the start screen with the recent queries.
+    partial void OnSearchQueryChanged(string value)
+    {
+        if (value.Length == 0)
+        {
+            _searchCts?.Cancel();
+            Results.Clear();
+            StatusText = DefaultStatus;
+        }
+    }
+
+    private void SaveHistory()
+    {
+        Preferences.Default.Set(HistoryKey, string.Join('\n', _history.Items));
+        RefreshHistory();
+    }
+
+    private void RefreshHistory()
+    {
+        RecentSearches.Clear();
+        foreach (var query in _history.Items)
+        {
+            RecentSearches.Add(query);
+        }
+
+        OnPropertyChanged(nameof(ShowHistory));
     }
 
     // Generated partial method: runs whenever SelectedTrack changes.
