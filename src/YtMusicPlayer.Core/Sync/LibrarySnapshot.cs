@@ -7,6 +7,9 @@ public enum SyncItemKind
 {
     Like = 0,
     Playlist = 1,
+
+    /// <summary>A removed search query (the id is <see cref="Search.RecentSearches.Key"/>).</summary>
+    SearchQuery = 2,
 }
 
 /// <summary>A liked track. <paramref name="LikedAtUtc"/> is also the version of the like.</summary>
@@ -14,6 +17,12 @@ public sealed record SyncedLike(string TrackId, DateTime LikedAtUtc);
 
 /// <summary>An own playlist; <paramref name="UpdatedAtUtc"/> changes with every edit and is its version.</summary>
 public sealed record SyncedPlaylist(string Id, string Name, DateTime CreatedAtUtc, DateTime UpdatedAtUtc, IReadOnlyList<string> TrackIds);
+
+/// <summary>A query from the search history; the time is also its version.</summary>
+public sealed record SyncedSearch(string Query, DateTime SearchedAtUtc);
+
+/// <summary>An app setting that follows the user to every device (e.g. autoplay).</summary>
+public sealed record SyncedSetting(string Key, string Value, DateTime UpdatedAtUtc);
 
 /// <summary>One play from the listening history.</summary>
 public sealed record SyncedPlay(string TrackId, DateTime PlayedAtUtc);
@@ -25,7 +34,7 @@ public sealed record SyncedPlay(string TrackId, DateTime PlayedAtUtc);
 public sealed record SyncTombstone(SyncItemKind Kind, string Id, DateTime DeletedAtUtc);
 
 /// <summary>
-/// The main sync file: likes, own playlists and deletions, plus the metadata of the tracks they
+/// The main sync file: likes, own playlists, search history, settings and deletions, plus the metadata of the tracks they
 /// reference. The listening history is kept in separate monthly files (<see cref="HistoryMonthSnapshot"/>).
 /// </summary>
 /// <remarks>
@@ -50,6 +59,12 @@ public sealed record LibrarySnapshot
     public IReadOnlyList<SyncedPlay> History { get; init; } = [];
 
     public IReadOnlyList<SyncTombstone> Tombstones { get; init; } = [];
+
+    /// <summary>The latest search queries, newest first.</summary>
+    public IReadOnlyList<SyncedSearch> SearchHistory { get; init; } = [];
+
+    /// <summary>Synced settings, by key.</summary>
+    public IReadOnlyList<SyncedSetting> Settings { get; init; } = [];
 
     public static LibrarySnapshot Empty { get; } = new();
 }

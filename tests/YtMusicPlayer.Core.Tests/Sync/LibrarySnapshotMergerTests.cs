@@ -103,6 +103,43 @@ public class LibrarySnapshotMergerTests
     }
 
     [Fact]
+    public void SearchHistory_RemovalsWin_CaseDoesNotMatter_NewestFirst()
+    {
+        var local = new LibrarySnapshot { SearchHistory = [new("Daft Punk", At(1)), new("abba", At(2))] };
+        var remote = new LibrarySnapshot
+        {
+            SearchHistory = [new("ABBA", At(5)), new("queen", At(4))],
+            Tombstones = [new(SyncItemKind.SearchQuery, "DAFT PUNK", At(3))],
+        };
+
+        var merged = LibrarySnapshotMerger.Merge(local, remote);
+
+        Assert.Equal(["ABBA", "queen"], merged.SearchHistory.Select(s => s.Query));
+    }
+
+    [Fact]
+    public void SearchHistory_KeepsOnlyTheNewestQueries()
+    {
+        var many = Enumerable.Range(0, 20).Select(i => new SyncedSearch("q" + i, At(i))).ToList();
+
+        var merged = LibrarySnapshotMerger.Merge(new LibrarySnapshot { SearchHistory = many }, LibrarySnapshot.Empty);
+
+        Assert.Equal(15, merged.SearchHistory.Count);
+        Assert.Equal("q19", merged.SearchHistory[0].Query);
+    }
+
+    [Fact]
+    public void Settings_LaterChangeWins()
+    {
+        var local = new LibrarySnapshot { Settings = [new("player.autoplay", "false", At(5)), new("x", "1", At(1))] };
+        var remote = new LibrarySnapshot { Settings = [new("player.autoplay", "true", At(2))] };
+
+        var merged = LibrarySnapshotMerger.Merge(local, remote);
+
+        Assert.Equal([("player.autoplay", "false"), ("x", "1")], merged.Settings.Select(s => (s.Key, s.Value)));
+    }
+
+    [Fact]
     public void Result_DoesNotDependOnWhichSideIsLocal()
     {
         var tracks = new[] { TrackOf("a"), TrackOf("b"), TrackOf("c") };
@@ -113,6 +150,8 @@ public class LibrarySnapshotMergerTests
             Playlists = [new("p", "Mine", At(0), At(5), ["a", "c"])],
             History = [new("c", At(7))],
             Tombstones = [new(SyncItemKind.Like, "c", At(4))],
+            SearchHistory = [new("Song", At(2))],
+            Settings = [new("player.autoplay", "true", At(1))],
         };
         var b = new LibrarySnapshot
         {
@@ -120,6 +159,8 @@ public class LibrarySnapshotMergerTests
             Likes = [new("c", At(3))],
             Playlists = [new("p", "Theirs", At(0), At(6), ["b"]), new("q", "Other", At(1), At(1), [])],
             Tombstones = [new(SyncItemKind.Like, "b", At(8))],
+            SearchHistory = [new("song", At(2))],
+            Settings = [new("player.autoplay", "false", At(1))],
         };
 
         var ab = LibrarySnapshotSerializer.ToJson(LibrarySnapshotMerger.Merge(a, b));

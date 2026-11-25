@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using YtMusicPlayer.Core.Abstractions;
 using YtMusicPlayer.Core.Models;
+using YtMusicPlayer.Core.Search;
 using YtMusicPlayer.Core.Sync;
 using YtMusicPlayer.Data.Entities;
 
@@ -122,6 +123,8 @@ public sealed class SqliteLibrarySyncRepository(IDbContextFactory<LibraryDbConte
         var changed = UpsertTracks(db, tracks, remote.Tracks);
         changed |= await ApplyLikesAsync(db, tracks, merged.Likes, cancellationToken);
         changed |= await ApplyPlaylistsAsync(db, tracks, merged.Playlists, cancellationToken);
+        changed |= await ApplySearchesAsync(db, merged.SearchHistory, cancellationToken);
+        changed |= await ApplySettingsAsync(db, merged.Settings, cancellationToken);
         await ApplyTombstonesAsync(db, merged.Tombstones, cancellationToken);
         changed |= await AddMissingPlaysAsync(db, tracks, remote.History, cancellationToken) > 0;
 
@@ -153,6 +156,8 @@ public sealed class SqliteLibrarySyncRepository(IDbContextFactory<LibraryDbConte
             .ToListAsync(cancellationToken);
 
         var tombstones = await db.SyncTombstones.AsNoTracking().ToListAsync(cancellationToken);
+        var searches = await db.SearchHistory.AsNoTracking().ToListAsync(cancellationToken);
+        var settings = await db.Settings.AsNoTracking().ToListAsync(cancellationToken);
 
         var snapshot = new LibrarySnapshot
         {
@@ -173,6 +178,16 @@ public sealed class SqliteLibrarySyncRepository(IDbContextFactory<LibraryDbConte
                 .Select(t => new SyncTombstone(t.Kind, t.ItemId, Utc(t.DeletedAtUtc)))
                 .OrderBy(t => t.Kind)
                 .ThenBy(t => t.Id, StringComparer.Ordinal)
+                .ToList(),
+            SearchHistory = searches
+                .Select(s => new SyncedSearch(s.Query, Utc(s.SearchedAtUtc)))
+                .OrderByDescending(s => s.SearchedAtUtc)
+                .ThenBy(s => s.Query, StringComparer.Ordinal)
+                .Take(RecentSearches.MaxCount)
+                .ToList(),
+            Settings = settings
+                .Select(s => new SyncedSetting(s.Key, s.Value, Utc(s.UpdatedAtUtc)))
+                .OrderBy(s => s.Key, StringComparer.Ordinal)
                 .ToList(),
         };
 
@@ -316,6 +331,59 @@ public sealed class SqliteLibrarySyncRepository(IDbContextFactory<LibraryDbConte
         {
             playlist.Tracks.Add(new PlaylistTrackEntity { PlaylistId = playlist.Id, TrackId = trackId, Position = position++ });
         }
+    }
+
+    private static async Task<bool> ApplySearchesAsync(LibraryDbContext db, IReadOnlyList<SyncedSearch> searches, CancellationToken cancellationToken)
+    {
+        var changed = false;
+        var wanted = searches.ToDictionary(s => RecentSearches.Key(s.Query), StringComparer.Ordinal);
+
+        foreach (var row in await db.SearchHistory.ToListAsync(cancellationToken))
+        {
+            if (!wanted.Remove(row.Key, out var merged))
+            {
+                db.SearchHistory.Remove(row);
+                changed = true;
+            }
+            else if (row.Query != merged.Query || row.SearchedAtUtc != merged.SearchedAtUtc)
+            {
+                row.Query = merged.Query;
+                row.SearchedAtUtc = merged.SearchedAtUtc;
+                changed = true;
+            }
+        }
+
+        foreach (var (key, merged) in wanted)
+        {
+            db.SearchHistory.Add(new SearchHistoryEntity { Key = key, Query = merged.Query, SearchedAtUtc = merged.SearchedAtUtc });
+            changed = true;
+        }
+
+        return changed;
+    }
+
+    private static async Task<bool> ApplySettingsAsync(LibraryDbContext db, IReadOnlyList<SyncedSetting> settings, CancellationToken cancellationToken)
+    {
+        var changed = false;
+        var wanted = settings.ToDictionary(s => s.Key, StringComparer.Ordinal);
+
+        foreach (var row in await db.Settings.ToListAsync(cancellationToken))
+        {
+            if (wanted.Remove(row.Key, out var merged) && (row.Value != merged.Value || row.UpdatedAtUtc != merged.UpdatedAtUtc))
+            {
+                row.Value = merged.Value;
+                row.UpdatedAtUtc = merged.UpdatedAtUtc;
+                changed = true;
+            }
+        }
+
+        foreach (var merged in wanted.Values)
+        {
+            db.Settings.Add(new SettingEntity { Key = merged.Key, Value = merged.Value, UpdatedAtUtc = merged.UpdatedAtUtc });
+            changed = true;
+        }
+
+        return changed;
     }
 
     // Deletion markers are bookkeeping: changing them changes nothing the user sees.

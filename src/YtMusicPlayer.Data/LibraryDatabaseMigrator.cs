@@ -16,7 +16,7 @@ namespace YtMusicPlayer.Data;
 internal static class LibraryDatabaseMigrator
 {
     /// <summary>Version of the schema described by <see cref="LibraryDbContext"/>.</summary>
-    public const int CurrentVersion = 6;
+    public const int CurrentVersion = 7;
 
     public static void Migrate(LibraryDbContext db)
     {
@@ -60,6 +60,12 @@ internal static class LibraryDatabaseMigrator
             {
                 UpgradeTo6(db);
                 SetVersion(connection, 6);
+            }
+
+            if (version < 7)
+            {
+                UpgradeTo7(db);
+                SetVersion(connection, 7);
             }
         }
         finally
@@ -160,6 +166,23 @@ internal static class LibraryDatabaseMigrator
                 "RemoteVersion" INTEGER NOT NULL,
                 "Fingerprint" TEXT NOT NULL,
                 CONSTRAINT "PK_SyncFileStates" PRIMARY KEY ("AccountId", "Name"));
+            """);
+    }
+
+    // v7: search history and synced settings move from the device preferences into the library.
+    private static void UpgradeTo7(LibraryDbContext db)
+    {
+        db.Database.ExecuteSqlRaw("""
+            CREATE TABLE IF NOT EXISTS "SearchHistory" (
+                "Key" TEXT NOT NULL CONSTRAINT "PK_SearchHistory" PRIMARY KEY,
+                "Query" TEXT NOT NULL,
+                "SearchedAtUtc" TEXT NOT NULL);
+            """);
+        db.Database.ExecuteSqlRaw("""
+            CREATE TABLE IF NOT EXISTS "Settings" (
+                "Key" TEXT NOT NULL CONSTRAINT "PK_Settings" PRIMARY KEY,
+                "Value" TEXT NOT NULL,
+                "UpdatedAtUtc" TEXT NOT NULL);
             """);
     }
 

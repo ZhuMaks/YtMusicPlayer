@@ -49,8 +49,11 @@ public sealed class RecentSearches
     /// <summary>Forgets all queries.</summary>
     public void Clear() => _items.Clear();
 
-    // Extra spaces inside the query are collapsed: "  daft   punk " and "daft punk" are one query.
-    private static string? Normalize(string? query)
+    /// <summary>
+    /// Trims the query and collapses extra spaces: "  daft   punk " and "daft punk" are one query.
+    /// Null for a blank query.
+    /// </summary>
+    public static string? Normalize(string? query)
     {
         if (string.IsNullOrWhiteSpace(query))
         {
@@ -58,6 +61,13 @@ public sealed class RecentSearches
         }
 
         return string.Join(' ', query.Split(' ', StringSplitOptions.RemoveEmptyEntries));
+    }
+
+    /// <summary>Identity of a query regardless of letter case ("Daft Punk" = "daft punk").</summary>
+    public static string Key(string query)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        return query.ToUpperInvariant();
     }
 
     private bool Contains(string query) =>

@@ -12,27 +12,34 @@ using YtMusicPlayer.Resources.Strings;
 namespace YtMusicPlayer.ViewModels;
 
 /// <summary>ViewModel for the search page: query, results, status.</summary>
-public sealed partial class SearchViewModel : ObservableObject, IRecipient<LanguageChangedMessage>, IDisposable
+public sealed partial class SearchViewModel : ObservableObject, IRecipient<LanguageChangedMessage>, IRecipient<LibrarySyncedMessage>, IDisposable
 {
-    // Saved as lines in Preferences (a query never contains a line break).
-    private const string HistoryKey = "search.history";
+    // Older app versions kept the history here, as lines (a query never contains a line break).
+    private const string LegacyHistoryKey = "search.history";
 
     private readonly ITrackSearchService _search;
     private readonly PlayerViewModel _player;
-    private readonly RecentSearches _history;
+    private readonly ISearchHistoryRepository _historyStore;
+
+    // In-memory copy for an instant UI; the repository keeps it (and syncs it to other devices).
+    private RecentSearches _history = new();
     private CancellationTokenSource? _searchCts;
 
-    public SearchViewModel(ITrackSearchService search, PlayerViewModel player)
+    public SearchViewModel(ITrackSearchService search, PlayerViewModel player, ISearchHistoryRepository historyStore)
     {
         _search = search;
         _player = player;
+        _historyStore = historyStore;
         SearchQuery = string.Empty;
         StatusText = AppResources.Search_Prompt;
 
-        _history = new RecentSearches(Preferences.Default.Get(HistoryKey, string.Empty).Split('\n'));
-        RefreshHistory();
-        WeakReferenceMessenger.Default.Register(this);
+        WeakReferenceMessenger.Default.Register<LanguageChangedMessage>(this);
+        WeakReferenceMessenger.Default.Register<LibrarySyncedMessage>(this);
+        _ = LoadHistoryAsync();
     }
+
+    // Another device may have searched or removed queries.
+    public void Receive(LibrarySyncedMessage message) => _ = LoadHistoryAsync();
 
     // The status line is built in C#: say it again in the new language.
     public void Receive(LanguageChangedMessage message) =>
@@ -104,7 +111,8 @@ public sealed partial class SearchViewModel : ObservableObject, IRecipient<Langu
             if (tracks.Count > 0)
             {
                 _history.Add(query);
-                SaveHistory();
+                RefreshHistory();
+                await SaveAsync(() => _historyStore.AddAsync(query));
             }
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
@@ -130,17 +138,19 @@ public sealed partial class SearchViewModel : ObservableObject, IRecipient<Langu
     }
 
     [RelayCommand]
-    private void RemoveRecent(string query)
+    private Task RemoveRecentAsync(string query)
     {
         _history.Remove(query);
-        SaveHistory();
+        RefreshHistory();
+        return SaveAsync(() => _historyStore.RemoveAsync(query));
     }
 
     [RelayCommand]
-    private void ClearHistory()
+    private Task ClearHistoryAsync()
     {
         _history.Clear();
-        SaveHistory();
+        RefreshHistory();
+        return SaveAsync(() => _historyStore.ClearAsync());
     }
 
     // A cleared search box goes back to the start screen with the recent queries.
@@ -154,10 +164,42 @@ public sealed partial class SearchViewModel : ObservableObject, IRecipient<Langu
         }
     }
 
-    private void SaveHistory()
+    private async Task LoadHistoryAsync()
     {
-        Preferences.Default.Set(HistoryKey, string.Join('\n', _history.Items));
-        RefreshHistory();
+        try
+        {
+            // One-time move from the old storage; oldest first, so the newest query ends up on top.
+            var legacy = Preferences.Default.Get(LegacyHistoryKey, string.Empty);
+            if (legacy.Length > 0)
+            {
+                foreach (var query in legacy.Split('\n').Reverse())
+                {
+                    await _historyStore.AddAsync(query);
+                }
+
+                Preferences.Default.Remove(LegacyHistoryKey);
+            }
+
+            _history = new RecentSearches(await _historyStore.GetRecentAsync());
+            RefreshHistory();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // The history is a convenience: without it search still works.
+            System.Diagnostics.Debug.WriteLine($"[Search] Loading the history failed: {ex}");
+        }
+    }
+
+    private static async Task SaveAsync(Func<Task> save)
+    {
+        try
+        {
+            await save();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            System.Diagnostics.Debug.WriteLine($"[Search] Saving the history failed: {ex}");
+        }
     }
 
     private void RefreshHistory()

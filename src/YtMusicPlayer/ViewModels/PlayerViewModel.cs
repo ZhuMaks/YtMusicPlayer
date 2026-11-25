@@ -17,10 +17,12 @@ namespace YtMusicPlayer.ViewModels;
 /// State and commands of the player bar and the "Up next" page. One instance for the whole app
 /// (singleton), so every page shows the same player.
 /// </summary>
-public sealed partial class PlayerViewModel : ObservableObject, ITrackListHost, IDisposable
+public sealed partial class PlayerViewModel : ObservableObject, ITrackListHost, IRecipient<LibrarySyncedMessage>, IDisposable
 {
-    // Keys under which settings are remembered between app launches.
+    // Volume belongs to the device (a phone and a PC have different speakers): local preferences.
     private const string VolumeKey = "player.volume";
+
+    // Autoplay follows the user to every device: synced settings (older versions kept it in preferences).
     private const string AutoplayKey = "player.autoplay";
 
     // The "Up next" list shows this many tracks (a radio queue can grow long).
@@ -28,6 +30,7 @@ public sealed partial class PlayerViewModel : ObservableObject, ITrackListHost, 
 
     private readonly PlayerService _player;
     private readonly AutoplayService _autoplay;
+    private readonly ISettingsRepository _settings;
     private readonly ILibraryRepository _library;
     private readonly INavigationService _navigation;
     private readonly IPlaylistRepository _playlists;
@@ -38,6 +41,7 @@ public sealed partial class PlayerViewModel : ObservableObject, ITrackListHost, 
 
     // While the user drags the progress slider, the timer must not move it.
     private bool _isSeeking;
+    private bool _applyingSettings;
 
     // Volume before muting, restored by the next click on the speaker icon.
     private double _volumeBeforeMute = 0.8;
@@ -48,8 +52,10 @@ public sealed partial class PlayerViewModel : ObservableObject, ITrackListHost, 
         ILibraryRepository library,
         INavigationService navigation,
         IPlaylistRepository playlists,
-        IDialogService dialogs)
+        IDialogService dialogs,
+        ISettingsRepository settings)
     {
+        _settings = settings;
         _player = player;
         _autoplay = autoplay;
         _library = library;
@@ -69,7 +75,9 @@ public sealed partial class PlayerViewModel : ObservableObject, ITrackListHost, 
         // Preferences = small key/value storage provided by MAUI on every platform.
         // Setting the properties here also applies them (see the OnXChanged methods).
         Volume = Preferences.Default.Get(VolumeKey, 0.8);
-        IsAutoplayEnabled = Preferences.Default.Get(AutoplayKey, true);
+        IsAutoplayEnabled = true;
+        _ = LoadSettingsAsync(migrate: true);
+        WeakReferenceMessenger.Default.Register<LibrarySyncedMessage>(this);
 
         // Named handlers (not lambdas) so they can be unsubscribed in Dispose.
         _player.StateChanged += OnPlayerStateChanged;
@@ -394,8 +402,63 @@ public sealed partial class PlayerViewModel : ObservableObject, ITrackListHost, 
     partial void OnIsAutoplayEnabledChanged(bool value)
     {
         _autoplay.IsEnabled = value;
-        Preferences.Default.Set(AutoplayKey, value);
+
+        // A value loaded from the store is not a new change (it would get a new time and "win" everywhere).
+        if (!_applyingSettings)
+        {
+            _ = SaveSettingAsync(AutoplayKey, value);
+        }
     }
+
+    // Another device may have changed settings or likes.
+    public void Receive(LibrarySyncedMessage message)
+    {
+        _ = LoadSettingsAsync(migrate: false);
+        _ = RefreshLikeAsync();
+    }
+
+    private async Task LoadSettingsAsync(bool migrate)
+    {
+        try
+        {
+            if (migrate && Preferences.Default.ContainsKey(AutoplayKey))
+            {
+                await _settings.SetIfMissingAsync(AutoplayKey, BoolText(Preferences.Default.Get(AutoplayKey, true)));
+                Preferences.Default.Remove(AutoplayKey);
+            }
+
+            if (await _settings.GetAsync(AutoplayKey) is { } autoplay)
+            {
+                _applyingSettings = true;
+                try
+                {
+                    IsAutoplayEnabled = bool.TryParse(autoplay, out var enabled) && enabled;
+                }
+                finally
+                {
+                    _applyingSettings = false;
+                }
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            System.Diagnostics.Debug.WriteLine($"[Player] Loading settings failed: {ex}");
+        }
+    }
+
+    private async Task SaveSettingAsync(string key, bool value)
+    {
+        try
+        {
+            await _settings.SetAsync(key, BoolText(value));
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            System.Diagnostics.Debug.WriteLine($"[Player] Saving the setting {key} failed: {ex}");
+        }
+    }
+
+    private static string BoolText(bool value) => value ? "true" : "false";
 
     partial void OnSelectedUpNextChanged(Track? value)
     {

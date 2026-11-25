@@ -1,4 +1,5 @@
 using YtMusicPlayer.Core.Models;
+using YtMusicPlayer.Core.Search;
 
 namespace YtMusicPlayer.Core.Sync;
 
@@ -12,6 +13,8 @@ namespace YtMusicPlayer.Core.Sync;
 /// <item>Two versions of a playlist: the one changed later wins as a whole (name and tracks).
 /// A deletion wins over versions older than it.</item>
 /// <item>History plays are only ever added, so both histories are simply joined.</item>
+/// <item>Search queries: like likes (the later of "searched" and "removed" wins), the newest
+/// <see cref="RecentSearches.MaxCount"/> are kept. Settings: the later change wins.</item>
 /// </list>
 /// <para>Except for track metadata (where the cloud copy wins), the result does not depend on which
 /// side is "local": every device ends up with the same library, whatever the order of syncs.</para>
@@ -56,6 +59,26 @@ public static class LibrarySnapshotMerger
             playlists.Add(playlist);
         }
 
+        var searches = new List<SyncedSearch>();
+        foreach (var group in local.SearchHistory.Concat(remote.SearchHistory).GroupBy(s => RecentSearches.Key(s.Query), StringComparer.Ordinal))
+        {
+            var search = group.Aggregate(PickNewer);
+            if (IsDeletedAfter(tombstones, SyncItemKind.SearchQuery, group.Key, search.SearchedAtUtc))
+            {
+                continue;
+            }
+
+            tombstones.Remove((SyncItemKind.SearchQuery, group.Key));
+            searches.Add(search);
+        }
+
+        var settings = local.Settings
+            .Concat(remote.Settings)
+            .GroupBy(s => s.Key, StringComparer.Ordinal)
+            .Select(g => g.Aggregate(PickNewer))
+            .OrderBy(s => s.Key, StringComparer.Ordinal)
+            .ToList();
+
         var history = local.History
             .Concat(remote.History)
             .DistinctBy(p => (p.TrackId, p.PlayedAtUtc))
@@ -73,6 +96,12 @@ public static class LibrarySnapshotMerger
                 .OrderBy(t => t.Kind)
                 .ThenBy(t => t.Id, StringComparer.Ordinal)
                 .ToList(),
+            SearchHistory = searches
+                .OrderByDescending(s => s.SearchedAtUtc)
+                .ThenBy(s => s.Query, StringComparer.Ordinal)
+                .Take(RecentSearches.MaxCount)
+                .ToList(),
+            Settings = settings,
         };
     }
 
@@ -90,6 +119,19 @@ public static class LibrarySnapshotMerger
         // Same time, different content (practically never): any fixed rule works, as long as every
         // device picks the same version.
         return string.CompareOrdinal(Fingerprint(a), Fingerprint(b)) >= 0 ? a : b;
+    }
+
+    // Ties (practically never) are broken by the text, so every device picks the same version.
+    private static SyncedSearch PickNewer(SyncedSearch a, SyncedSearch b)
+    {
+        var byTime = a.SearchedAtUtc.CompareTo(b.SearchedAtUtc);
+        return byTime != 0 ? (byTime > 0 ? a : b) : (string.CompareOrdinal(a.Query, b.Query) >= 0 ? a : b);
+    }
+
+    private static SyncedSetting PickNewer(SyncedSetting a, SyncedSetting b)
+    {
+        var byTime = a.UpdatedAtUtc.CompareTo(b.UpdatedAtUtc);
+        return byTime != 0 ? (byTime > 0 ? a : b) : (string.CompareOrdinal(a.Value, b.Value) >= 0 ? a : b);
     }
 
     private static string Fingerprint(SyncedPlaylist playlist) =>

@@ -20,6 +20,10 @@ public sealed class LibraryDbContext(DbContextOptions<LibraryDbContext> options)
 
     public DbSet<SyncFileStateEntity> SyncFileStates => Set<SyncFileStateEntity>();
 
+    public DbSet<SearchHistoryEntity> SearchHistory => Set<SearchHistoryEntity>();
+
+    public DbSet<SettingEntity> Settings => Set<SettingEntity>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
@@ -68,6 +72,17 @@ public sealed class LibraryDbContext(DbContextOptions<LibraryDbContext> options)
         modelBuilder.Entity<SyncFileStateEntity>(state =>
         {
             state.HasKey(s => new { s.AccountId, s.Name });
+        });
+
+        // Keep in sync with LibraryDatabaseMigrator.UpgradeTo7.
+        modelBuilder.Entity<SearchHistoryEntity>(search =>
+        {
+            search.HasKey(s => s.Key);
+        });
+
+        modelBuilder.Entity<SettingEntity>(setting =>
+        {
+            setting.HasKey(s => s.Key);
         });
     }
 }
