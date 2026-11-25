@@ -30,7 +30,20 @@ public static class LibrarySnapshotSerializer
                 $"The library was synced by a newer version of the app (format {snapshot.FormatVersion}).");
         }
 
-        return snapshot;
+        // A file from an older app version lacks the newer lists. The source-generated code sets an
+        // init-only property it finds no value for to null, replacing the "= []" default, so the
+        // missing lists are filled in here. (Null-coalescing on "non-nullable" properties is on purpose.)
+        return snapshot with
+        {
+            Tracks = snapshot.Tracks ?? [],
+            Likes = snapshot.Likes ?? [],
+            Playlists = snapshot.Playlists ?? [],
+            History = snapshot.History ?? [],
+            Tombstones = snapshot.Tombstones ?? [],
+            SearchHistory = snapshot.SearchHistory ?? [],
+            Settings = snapshot.Settings ?? [],
+            Sessions = snapshot.Sessions ?? [],
+        };
     }
 
     public static string ToJson(HistoryMonthSnapshot month) =>
@@ -50,7 +63,13 @@ public static class LibrarySnapshotSerializer
                 $"The history was synced by a newer version of the app (format {month.FormatVersion}).");
         }
 
-        return month;
+        // Same as above: fields missing in the file arrive as null.
+        return month with
+        {
+            Month = month.Month ?? string.Empty,
+            Tracks = month.Tracks ?? [],
+            Plays = month.Plays ?? [],
+        };
     }
 
     /// <summary>Short text that changes whenever the JSON changes (SHA-256).</summary>

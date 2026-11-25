@@ -27,6 +27,22 @@ public class LibrarySnapshotSerializerTests
     }
 
     [Fact]
+    public void FileFromOlderAppVersion_GetsEmptyListsForWhatItLacks()
+    {
+        // Written before search history, settings and sessions were synced.
+        const string json = """{"formatVersion":2,"tracks":[],"likes":[{"trackId":"a","likedAtUtc":"2026-11-01T12:00:00Z"}],"playlists":[],"history":[],"tombstones":[]}""";
+
+        var snapshot = LibrarySnapshotSerializer.FromJson(json);
+        var merged = LibrarySnapshotMerger.Merge(LibrarySnapshot.Empty, snapshot);
+
+        Assert.Empty(snapshot.SearchHistory);
+        Assert.Empty(snapshot.Settings);
+        Assert.Empty(snapshot.Sessions);
+        Assert.Equal("a", Assert.Single(merged.Likes).TrackId);
+        Assert.Empty(LibrarySnapshotSerializer.HistoryFromJson("""{"formatVersion":1,"month":"2026-11"}""").Plays);
+    }
+
+    [Fact]
     public void FileFromNewerAppVersion_IsRejected()
     {
         var ex = Assert.Throws<LibrarySyncException>(() => LibrarySnapshotSerializer.FromJson("""{"formatVersion":99}"""));
