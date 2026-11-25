@@ -1,29 +1,55 @@
+using System.ComponentModel;
+using YtMusicPlayer.ViewModels;
+
 namespace YtMusicPlayer.Controls;
 
 /// <summary>
-/// Desktop sidebar (see the XAML comment). The playlist part is MVVM (SidebarViewModel);
-/// the navigation part only reads Shell's state and navigates, so it lives in code-behind.
+/// Desktop sidebar (see the XAML comment). Playlists and the expanded/collapsed state are MVVM
+/// (SidebarViewModel); highlighting the open section only reads Shell's state, so it lives here.
 /// </summary>
 public partial class SideBarView : ContentView
 {
+    /// <summary>Width of the expanded sidebar; AppFrame gives its column this width.</summary>
+    internal const double ExpandedWidth = 240;
+
+    /// <summary>Width of the collapsed sidebar (icons only).</summary>
+    internal const double CollapsedWidth = 72;
+
+    private readonly (Button Button, string Route, string Text)[] _sections;
+    private readonly SidebarViewModel? _viewModel;
     private Page? _page;
 
     public SideBarView()
     {
         InitializeComponent();
-        Loaded += OnLoaded;
 
-        // Each page has its own sidebar (the layout template is applied per page), but they all
-        // show one app-wide SidebarViewModel. Detaching on unload keeps that long-lived object
-        // from holding pages that Shell has already thrown away.
-        Unloaded += (_, _) => BindingContext = null;
+        // The names are kept here so the collapsed sidebar can hide them and bring them back.
+        _sections =
+        [
+            (HomeTab, "home", HomeTab.Text),
+            (SearchTab, "search", SearchTab.Text),
+            (LibraryTab, "library", LibraryTab.Text),
+            (AccountTab, "account", AccountTab.Text),
+        ];
+
+        // Each page has its own sidebar (AppFrame), all showing one app-wide SidebarViewModel.
+        // Bindings hold it weakly; only the PropertyChanged handler below is attached/detached.
+        _viewModel = Application.Current?.Resources["Sidebar"] as SidebarViewModel;
+        BindingContext = _viewModel;
+
+        Loaded += OnLoaded;
+        Unloaded += OnUnloaded;
     }
 
-    // Shell reuses pages, so the bar refreshes every time its page appears, not only once.
     private void OnLoaded(object? sender, EventArgs e)
     {
-        BindingContext = Application.Current?.Resources["Sidebar"];
+        if (_viewModel is not null)
+        {
+            _viewModel.PropertyChanged -= OnViewModelPropertyChanged; // never twice
+            _viewModel.PropertyChanged += OnViewModelPropertyChanged;
+        }
 
+        // Shell reuses pages, so the highlight refreshes every time the page appears.
         if (_page is null)
         {
             Element? parent = Parent;
@@ -39,7 +65,61 @@ public partial class SideBarView : ContentView
             }
         }
 
+        ApplyExpanded();
         Refresh();
+    }
+
+    // A plain event handler is a strong reference: detached so the long-lived view model does not
+    // keep pages alive that Shell has already thrown away.
+    private void OnUnloaded(object? sender, EventArgs e)
+    {
+        if (_viewModel is not null)
+        {
+            _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
+        }
+    }
+
+    private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(SidebarViewModel.IsExpanded))
+        {
+            ApplyExpanded();
+        }
+    }
+
+    // Collapsed: a narrow strip of icons (names become tooltips), playlists hidden.
+    // The width itself is the column width AppFrame gives the sidebar.
+    private void ApplyExpanded()
+    {
+        var expanded = _viewModel?.IsExpanded ?? true;
+
+        AppName.IsVisible = expanded;
+        PlaylistsCaption.IsVisible = expanded;
+        PlaylistList.IsVisible = expanded;
+
+        foreach (var (button, _, text) in _sections)
+        {
+            ShowText(button, text, expanded);
+        }
+
+        ShowText(NewPlaylistButton, "Новий плейлист", expanded);
+    }
+
+    // Without text the icon must sit exactly in the middle: no padding, no icon-to-text gap.
+    private static void ShowText(Button button, string text, bool show)
+    {
+        button.Text = show ? text : string.Empty;
+        if (show)
+        {
+            button.ClearValue(ToolTipProperties.TextProperty);
+        }
+        else
+        {
+            ToolTipProperties.SetText(button, text);
+        }
+
+        button.Padding = show ? new Thickness(14, 0) : new Thickness(0);
+        button.ContentLayout = new Button.ButtonContentLayout(Button.ButtonContentLayout.ImagePosition.Left, show ? 12 : 0);
     }
 
     private void Refresh()
@@ -49,22 +129,11 @@ public partial class SideBarView : ContentView
             return;
         }
 
-        // "Back" is always there (nothing jumps), but only active when there is a page to go back to.
-        BackButton.IsEnabled = shell.Navigation.NavigationStack.Count > 1;
-
         // The location looks like "//home/playlist": its first segment is the section.
         var section = shell.CurrentState.Location.OriginalString.TrimStart('/').Split('/')[0];
-        foreach (var (button, route) in new[] { (HomeTab, "home"), (SearchTab, "search"), (LibraryTab, "library"), (AccountTab, "account") })
+        foreach (var (button, route, _) in _sections)
         {
             button.Style = (Style)Resources[route == section ? "ActiveNavItem" : "NavItem"];
-        }
-    }
-
-    private async void OnBackClicked(object? sender, EventArgs e)
-    {
-        if (Shell.Current is { } shell && shell.Navigation.NavigationStack.Count > 1)
-        {
-            await shell.GoToAsync("..");
         }
     }
 

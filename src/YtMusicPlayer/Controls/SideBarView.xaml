@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <!--
-  Desktop sidebar, modelled on YouTube Music: back, the main sections, "new playlist" and the list
-  of own playlists. It replaces Shell's tab strip on Windows: switching sections is instant (no
-  NavigationView animation), and a click on a section always opens its start page, also when that
-  section is already open. BindingContext is the app-wide SidebarViewModel, attached while the view is loaded.
+  Desktop sidebar, modelled on YouTube Music: the main sections, "new playlist" and the list of own
+  playlists. The menu button collapses it to a narrow strip of icons.
+  It replaces Shell's tab strip on Windows: switching sections is instant (no NavigationView
+  animation), and a click on a section always opens its start page, also when that section is
+  already open. BindingContext is the app-wide SidebarViewModel (set in code-behind).
 -->
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
@@ -11,8 +12,7 @@
              xmlns:models="clr-namespace:YtMusicPlayer.Core.Models;assembly=YtMusicPlayer.Core"
              x:Class="YtMusicPlayer.Controls.SideBarView"
              x:DataType="vm:SidebarViewModel"
-             IsVisible="{OnPlatform WinUI=True, Default=False}"
-             WidthRequest="240">
+             IsVisible="{OnPlatform WinUI=True, Default=False}">
 
   <ContentView.Resources>
     <!-- Plain Button (not ImageButton): its hover state is fully ours, no native highlight on top. -->
@@ -61,12 +61,11 @@
 
   <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,*" Padding="12,12,12,8" BackgroundColor="{StaticResource SidebarBackground}">
 
-    <!-- Back + app name. -->
-    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10" Margin="0,0,0,12">
-      <Button x:Name="BackButton" ImageSource="icon_back.png" Style="{StaticResource NavItem}"
-              WidthRequest="40" HeightRequest="40" Padding="0" HorizontalOptions="Start"
-              Clicked="OnBackClicked" ToolTipProperties.Text="Назад" />
-      <Label Grid.Column="1" VerticalOptions="Center" FontSize="18" FontAttributes="Bold">
+    <!-- Collapse / expand + app name. The menu button keeps its place in both modes. -->
+    <Grid ColumnDefinitions="48,*" ColumnSpacing="8" Margin="0,0,0,12">
+      <ImageButton Source="icon_menu.png" Style="{StaticResource IconButton}"
+                   Command="{Binding ToggleExpandedCommand}" ToolTipProperties.Text="Згорнути / розгорнути панель" />
+      <Label x:Name="AppName" Grid.Column="1" VerticalOptions="Center" FontSize="18" FontAttributes="Bold">
         <Label.FormattedText>
           <FormattedString>
             <Span Text="Yt" TextColor="{StaticResource Primary}" />
@@ -89,12 +88,12 @@
 
     <BoxView Grid.Row="2" HeightRequest="1" Color="{StaticResource Divider}" Margin="4,14" />
 
-    <Button Grid.Row="3" Text="Новий плейлист" ImageSource="icon_add.png" Style="{StaticResource SecondaryButton}"
+    <Button x:Name="NewPlaylistButton" Grid.Row="3" Text="Новий плейлист" ImageSource="icon_add.png" Style="{StaticResource SecondaryButton}"
             HeightRequest="38" HorizontalOptions="Fill" Command="{Binding CreatePlaylistCommand}" />
 
-    <Label Grid.Row="4" Text="Мої плейлисти" Style="{StaticResource Caption}" Margin="6,16,6,6" />
+    <Label x:Name="PlaylistsCaption" Grid.Row="4" Text="Мої плейлисти" Style="{StaticResource Caption}" Margin="6,16,6,6" />
 
-    <CollectionView Grid.Row="5"
+    <CollectionView x:Name="PlaylistList" Grid.Row="5"
                     ItemsSource="{Binding Playlists}"
                     SelectionMode="Single"
                     SelectedItem="{Binding SelectedPlaylist}">

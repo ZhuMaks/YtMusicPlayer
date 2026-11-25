@@ -15,6 +15,8 @@ namespace YtMusicPlayer.ViewModels;
 /// </summary>
 public sealed partial class SidebarViewModel : ObservableObject, IRecipient<PlaylistsChangedMessage>
 {
+    private const string ExpandedKey = "sidebar.expanded";
+
     private readonly IPlaylistRepository _playlists;
     private readonly IDialogService _dialogs;
     private readonly INavigationService _navigation;
@@ -25,6 +27,7 @@ public sealed partial class SidebarViewModel : ObservableObject, IRecipient<Play
         _dialogs = dialogs;
         _navigation = navigation;
 
+        IsExpanded = Preferences.Default.Get(ExpandedKey, true);
         WeakReferenceMessenger.Default.Register(this);
         _ = RefreshAsync();
     }
@@ -33,6 +36,16 @@ public sealed partial class SidebarViewModel : ObservableObject, IRecipient<Play
 
     [ObservableProperty]
     public partial PlaylistInfo? SelectedPlaylist { get; set; }
+
+    /// <summary>Full sidebar (icons + names + playlists) or a narrow strip of icons.</summary>
+    [ObservableProperty]
+    public partial bool IsExpanded { get; set; }
+
+    // The choice is remembered between launches, like in YouTube Music.
+    partial void OnIsExpandedChanged(bool value) => Preferences.Default.Set(ExpandedKey, value);
+
+    [RelayCommand]
+    private void ToggleExpanded() => IsExpanded = !IsExpanded;
 
     public void Receive(PlaylistsChangedMessage message) => _ = RefreshAsync();
 
