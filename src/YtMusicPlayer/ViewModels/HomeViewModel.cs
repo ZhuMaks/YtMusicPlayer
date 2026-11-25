@@ -71,13 +71,16 @@ public sealed partial class HomeViewModel : ObservableObject, IRecipient<Languag
 
     public string ContinueCaption => ContinueSession is { } session ? Loc.Format(AppResources.Home_ContinueFromFormat, session.DeviceName) : string.Empty;
 
-    public string ContinueTitle => ContinueSession?.Tracks.FirstOrDefault()?.Title ?? string.Empty;
+    public string ContinueTitle => ContinueTrack?.Title ?? string.Empty;
 
     public string ContinueDetail => ContinueSession is { Tracks: [var track, ..] } session
         ? Loc.Format(AppResources.Home_StoppedAtFormat, track.Artist, TimeFormatter.Format(session.Position))
         : string.Empty;
 
-    public string? ContinueThumbnail => ContinueSession?.Tracks.FirstOrDefault()?.ThumbnailUrl;
+    public string? ContinueThumbnail => ContinueTrack?.ThumbnailUrl;
+
+    // The track the other device stopped on (the list pattern reads index 0 directly, no LINQ).
+    private Track? ContinueTrack => ContinueSession is { Tracks: [var track, ..] } ? track : null;
 
     // Card subtitles, greeting and status were built in the old language: rebuild on next appearing.
     public void Receive(LanguageChangedMessage message)
