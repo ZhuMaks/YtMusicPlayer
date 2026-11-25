@@ -1,0 +1,110 @@
+using System.ComponentModel;
+using YtMusicPlayer.ViewModels;
+
+namespace YtMusicPlayer.Controls;
+
+/// <summary>
+/// The frame around every page (see the XAML comment). <see cref="Body"/> is the page's own
+/// content; [ContentProperty] makes whatever is written inside &lt;AppFrame&gt; in XAML go there.
+/// </summary>
+[ContentProperty(nameof(Body))]
+public partial class AppFrame : Grid
+{
+    public static readonly BindableProperty BodyProperty = BindableProperty.Create(
+        nameof(Body), typeof(View), typeof(AppFrame), propertyChanged: OnBodyChanged);
+
+    private readonly SidebarViewModel? _sidebar;
+    private Page? _page;
+
+    public AppFrame()
+    {
+        InitializeComponent();
+        _sidebar = Application.Current?.Resources["Sidebar"] as SidebarViewModel;
+        UpdateSidebarColumn();
+
+        Loaded += OnLoaded;
+        Unloaded += OnUnloaded;
+    }
+
+    public View? Body
+    {
+        get => (View?)GetValue(BodyProperty);
+        set => SetValue(BodyProperty, value);
+    }
+
+    private static void OnBodyChanged(BindableObject bindable, object? oldValue, object? newValue)
+    {
+        var area = ((AppFrame)bindable).ContentArea;
+        if (oldValue is View oldBody)
+        {
+            area.Remove(oldBody);
+        }
+
+        if (newValue is View body)
+        {
+            area.Add(body, column: 0, row: 1);
+        }
+    }
+
+    private void OnLoaded(object? sender, EventArgs e)
+    {
+        // Shell reuses tab pages, so the back button is refreshed every time the page appears.
+        if (_page is null && Parent is Page page)
+        {
+            _page = page;
+            _page.Appearing += (_, _) => RefreshBackButton();
+        }
+
+        if (_sidebar is not null)
+        {
+            _sidebar.PropertyChanged -= OnSidebarPropertyChanged; // never twice
+            _sidebar.PropertyChanged += OnSidebarPropertyChanged;
+        }
+
+        UpdateSidebarColumn();
+        RefreshBackButton();
+    }
+
+    // A plain event handler is a strong reference: detached so the app-wide view model does not
+    // keep pages alive that Shell has already thrown away.
+    private void OnUnloaded(object? sender, EventArgs e)
+    {
+        if (_sidebar is not null)
+        {
+            _sidebar.PropertyChanged -= OnSidebarPropertyChanged;
+        }
+    }
+
+    private void OnSidebarPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(SidebarViewModel.IsExpanded))
+        {
+            UpdateSidebarColumn();
+        }
+    }
+
+    // The sidebar exists on Windows only; Android navigates with Shell's tab bar.
+    private void UpdateSidebarColumn()
+    {
+        double width = 0;
+        if (DeviceInfo.Platform == DevicePlatform.WinUI)
+        {
+            width = _sidebar?.IsExpanded ?? true ? SideBarView.ExpandedWidth : SideBarView.CollapsedWidth;
+        }
+
+        ColumnDefinitions[0].Width = new GridLength(width);
+    }
+
+    private void RefreshBackButton() =>
+        // On Android the system back button and Shell's navigation bar do this job.
+        BackButton.IsVisible = DeviceInfo.Platform == DevicePlatform.WinUI
+            && Shell.Current?.Navigation.NavigationStack.Count > 1;
+
+    private async void OnBackClicked(object? sender, EventArgs e)
+    {
+        if (Shell.Current is { } shell && shell.Navigation.NavigationStack.Count > 1)
+        {
+            await shell.GoToAsync("..");
+        }
+    }
+}

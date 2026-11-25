@@ -10,7 +10,19 @@
 
   <!-- ===== Pages, Shell, text ===== -->
 
-  <!-- The page style (background, app layout) is in Layout.xaml, next to the layout itself. -->
+  <Style TargetType="ContentPage" ApplyToDerivedTypes="True">
+    <Setter Property="BackgroundColor" Value="{StaticResource Background}" />
+    <!-- A faint cool glow at the top of the content, fading into the background (YouTube Music). -->
+    <Setter Property="Background">
+      <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="{StaticResource BackgroundGlow}" Offset="0" />
+        <GradientStop Color="{StaticResource Background}" Offset="0.5" />
+      </LinearGradientBrush>
+    </Setter>
+    <!-- On Windows the app's own sidebar (Controls/AppFrame) replaces Shell's tabs and navigation bar. -->
+    <Setter Property="Shell.NavBarIsVisible" Value="{OnPlatform WinUI=False, Default=True}" />
+    <Setter Property="Shell.TabBarIsVisible" Value="{OnPlatform WinUI=False, Default=True}" />
+  </Style>
 
   <Style TargetType="Shell" ApplyToDerivedTypes="True">
     <Setter Property="Shell.BackgroundColor" Value="{StaticResource Background}" />

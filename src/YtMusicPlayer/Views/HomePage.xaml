@@ -2,6 +2,7 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:YtMusicPlayer.ViewModels"
+             xmlns:controls="clr-namespace:YtMusicPlayer.Controls"
              x:Class="YtMusicPlayer.Views.HomePage"
              x:DataType="vm:HomeViewModel"
              Title="Головна">
@@ -16,75 +17,78 @@
     </Style>
   </ContentPage.Resources>
 
-  <Grid x:Name="RootGrid">
+  <!-- Sidebar, back button and player bar around the page (Controls/AppFrame.xaml). -->
+  <controls:AppFrame>
+    <Grid x:Name="RootGrid">
 
-    <ScrollView>
-      <VerticalStackLayout Padding="28,20,28,28" Spacing="10">
+      <ScrollView>
+        <VerticalStackLayout Padding="28,20,28,28" Spacing="10">
 
-        <!-- Header: time-of-day greeting + refresh. -->
-        <Grid ColumnDefinitions="*,Auto">
-          <Label Text="{Binding Greeting}" Style="{StaticResource Headline}" VerticalOptions="Center" />
-          <ImageButton Grid.Column="1" Source="icon_refresh.png" Style="{StaticResource IconButton}"
-                       VerticalOptions="Center" Command="{Binding RefreshCommand}" ToolTipProperties.Text="Оновити добірки" />
-        </Grid>
+          <!-- Header: time-of-day greeting + refresh. -->
+          <Grid ColumnDefinitions="*,Auto">
+            <Label Text="{Binding Greeting}" Style="{StaticResource Headline}" VerticalOptions="Center" />
+            <ImageButton Grid.Column="1" Source="icon_refresh.png" Style="{StaticResource IconButton}"
+                         VerticalOptions="Center" Command="{Binding RefreshCommand}" ToolTipProperties.Text="Оновити добірки" />
+          </Grid>
 
-        <!-- Genre chips (YouTube Music's mood chips): a click opens that genre's trending tracks. -->
-        <ScrollView Orientation="Horizontal" HorizontalScrollBarVisibility="Never" Margin="0,4,0,0">
-          <HorizontalStackLayout BindableLayout.ItemsSource="{Binding Genres}">
-            <BindableLayout.ItemTemplate>
-              <DataTemplate x:DataType="vm:GenreTile">
-                <!-- The command lives on the page ViewModel, so the binding looks it up the tree. -->
-                <Button Text="{Binding Name}" Style="{StaticResource Chip}"
-                        Command="{Binding OpenGenreCommand, Source={RelativeSource AncestorType={x:Type vm:HomeViewModel}}, x:DataType=vm:HomeViewModel}"
-                        CommandParameter="{Binding .}" />
-              </DataTemplate>
-            </BindableLayout.ItemTemplate>
+          <!-- Genre chips (YouTube Music's mood chips): a click opens that genre's trending tracks. -->
+          <ScrollView Orientation="Horizontal" HorizontalScrollBarVisibility="Never" Margin="0,4,0,0">
+            <HorizontalStackLayout BindableLayout.ItemsSource="{Binding Genres}">
+              <BindableLayout.ItemTemplate>
+                <DataTemplate x:DataType="vm:GenreTile">
+                  <!-- The command lives on the page ViewModel, so the binding looks it up the tree. -->
+                  <Button Text="{Binding Name}" Style="{StaticResource Chip}"
+                          Command="{Binding OpenGenreCommand, Source={RelativeSource AncestorType={x:Type vm:HomeViewModel}}, x:DataType=vm:HomeViewModel}"
+                          CommandParameter="{Binding .}" />
+                </DataTemplate>
+              </BindableLayout.ItemTemplate>
+            </HorizontalStackLayout>
+          </ScrollView>
+
+          <HorizontalStackLayout Spacing="8" IsVisible="{Binding HasStatus}">
+            <ActivityIndicator IsRunning="{Binding IsLoading}" IsVisible="{Binding IsLoading}"
+                               Color="{StaticResource Primary}" HeightRequest="18" WidthRequest="18" />
+            <Label Text="{Binding StatusText}" Style="{StaticResource Secondary}" VerticalOptions="Center" />
           </HorizontalStackLayout>
-        </ScrollView>
 
-        <HorizontalStackLayout Spacing="8" IsVisible="{Binding HasStatus}">
-          <ActivityIndicator IsRunning="{Binding IsLoading}" IsVisible="{Binding IsLoading}"
-                             Color="{StaticResource Primary}" HeightRequest="18" WidthRequest="18" />
-          <Label Text="{Binding StatusText}" Style="{StaticResource Secondary}" VerticalOptions="Center" />
-        </HorizontalStackLayout>
+          <!-- Listen again: 4-row grid that fills the width and scrolls sideways. -->
+          <VerticalStackLayout Spacing="10" IsVisible="{Binding HasQuickPicks}" Margin="0,10,0,0">
+            <Label Text="Слухати знову" Style="{StaticResource SectionTitle}" />
+            <CollectionView HeightRequest="192" ItemsSource="{Binding QuickPicks}"
+                            ItemTemplate="{StaticResource QuickPickTemplate}"
+                            SelectionMode="Single" SelectedItem="{Binding SelectedQuickPick}">
+              <CollectionView.ItemsLayout>
+                <GridItemsLayout Orientation="Horizontal" Span="3" />
+              </CollectionView.ItemsLayout>
+            </CollectionView>
+          </VerticalStackLayout>
 
-        <!-- Listen again: 4-row grid that fills the width and scrolls sideways. -->
-        <VerticalStackLayout Spacing="10" IsVisible="{Binding HasQuickPicks}" Margin="0,10,0,0">
-          <Label Text="Слухати знову" Style="{StaticResource SectionTitle}" />
-          <CollectionView HeightRequest="192" ItemsSource="{Binding QuickPicks}"
-                          ItemTemplate="{StaticResource QuickPickTemplate}"
-                          SelectionMode="Single" SelectedItem="{Binding SelectedQuickPick}">
-            <CollectionView.ItemsLayout>
-              <GridItemsLayout Orientation="Horizontal" Span="3" />
-            </CollectionView.ItemsLayout>
-          </CollectionView>
+          <VerticalStackLayout Spacing="10" IsVisible="{Binding HasMixes}" Margin="0,14,0,0">
+            <Label Text="Ваші мікси" Style="{StaticResource SectionTitle}" />
+            <CollectionView Style="{StaticResource Shelf}" ItemsSource="{Binding Mixes}" SelectedItem="{Binding SelectedCard}" />
+          </VerticalStackLayout>
+
+          <VerticalStackLayout Spacing="10" IsVisible="{Binding HasBecauseYouListened}" Margin="0,14,0,0">
+            <Label Text="Тому що ви слухали" Style="{StaticResource SectionTitle}" />
+            <CollectionView Style="{StaticResource Shelf}" ItemsSource="{Binding BecauseYouListened}" SelectedItem="{Binding SelectedCard}" />
+          </VerticalStackLayout>
+
+          <!-- New for you: never-played tracks in the user's taste; a tap starts a radio. -->
+          <VerticalStackLayout Spacing="10" IsVisible="{Binding HasNewForYou}" Margin="0,14,0,0">
+            <Label Text="Нове для вас" Style="{StaticResource SectionTitle}" />
+            <Label Text="Треки, яких ви ще не слухали, схожі на ваших улюблених виконавців" Style="{StaticResource Secondary}" FontSize="13" Margin="0,-6,0,0" />
+            <CollectionView HeightRequest="215" ItemsSource="{Binding NewForYou}"
+                            ItemTemplate="{StaticResource TrackCardTemplate}" ItemsLayout="HorizontalList"
+                            SelectionMode="Single" SelectedItem="{Binding SelectedNewTrack}" />
+          </VerticalStackLayout>
+
+          <VerticalStackLayout Spacing="10" IsVisible="{Binding HasArtistRadios}" Margin="0,14,0,0">
+            <Label Text="Радіо улюблених виконавців" Style="{StaticResource SectionTitle}" />
+            <CollectionView Style="{StaticResource Shelf}" ItemsSource="{Binding ArtistRadios}" SelectedItem="{Binding SelectedCard}" />
+          </VerticalStackLayout>
         </VerticalStackLayout>
+      </ScrollView>
 
-        <VerticalStackLayout Spacing="10" IsVisible="{Binding HasMixes}" Margin="0,14,0,0">
-          <Label Text="Ваші мікси" Style="{StaticResource SectionTitle}" />
-          <CollectionView Style="{StaticResource Shelf}" ItemsSource="{Binding Mixes}" SelectedItem="{Binding SelectedCard}" />
-        </VerticalStackLayout>
-
-        <VerticalStackLayout Spacing="10" IsVisible="{Binding HasBecauseYouListened}" Margin="0,14,0,0">
-          <Label Text="Тому що ви слухали" Style="{StaticResource SectionTitle}" />
-          <CollectionView Style="{StaticResource Shelf}" ItemsSource="{Binding BecauseYouListened}" SelectedItem="{Binding SelectedCard}" />
-        </VerticalStackLayout>
-
-        <!-- New for you: never-played tracks in the user's taste; a tap starts a radio. -->
-        <VerticalStackLayout Spacing="10" IsVisible="{Binding HasNewForYou}" Margin="0,14,0,0">
-          <Label Text="Нове для вас" Style="{StaticResource SectionTitle}" />
-          <Label Text="Треки, яких ви ще не слухали, схожі на ваших улюблених виконавців" Style="{StaticResource Secondary}" FontSize="13" Margin="0,-6,0,0" />
-          <CollectionView HeightRequest="215" ItemsSource="{Binding NewForYou}"
-                          ItemTemplate="{StaticResource TrackCardTemplate}" ItemsLayout="HorizontalList"
-                          SelectionMode="Single" SelectedItem="{Binding SelectedNewTrack}" />
-        </VerticalStackLayout>
-
-        <VerticalStackLayout Spacing="10" IsVisible="{Binding HasArtistRadios}" Margin="0,14,0,0">
-          <Label Text="Радіо улюблених виконавців" Style="{StaticResource SectionTitle}" />
-          <CollectionView Style="{StaticResource Shelf}" ItemsSource="{Binding ArtistRadios}" SelectedItem="{Binding SelectedCard}" />
-        </VerticalStackLayout>
-      </VerticalStackLayout>
-    </ScrollView>
-
-  </Grid>
+    </Grid>
+  </controls:AppFrame>
 </ContentPage>

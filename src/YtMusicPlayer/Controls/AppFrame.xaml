@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+  The frame around every page: sidebar on the left (desktop), back button above the page,
+  player bar at the bottom across the whole width. A page puts its own content inside:
+
+    <controls:AppFrame>
+      ...page content...
+    </controls:AppFrame>
+
+  Layout rules learned the hard way (both pushed the player bar off screen):
+  - No page ControlTemplate + ContentPresenter: on Windows it did not pass the window size down.
+  - No view spanning an Auto row and a * row: Grid then grows the Auto row to the whole view.
+    That is why the back button and the page sit in their own inner grid.
+  - The sidebar column has an explicit width (set in code: expanded / collapsed), not Auto.
+-->
+<Grid xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+      xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+      xmlns:controls="clr-namespace:YtMusicPlayer.Controls"
+      x:Class="YtMusicPlayer.Controls.AppFrame"
+      ColumnDefinitions="0,*"
+      RowDefinitions="*,Auto">
+
+  <!--
+    Explicit <Grid.Children>: AppFrame's [ContentProperty] is Body (the page content), so
+    without it these would be taken as Body too and replace one another.
+  -->
+  <Grid.Children>
+    <controls:SideBarView />
+
+    <!-- Back button above the page content; Body is added to row 1 of this grid. -->
+    <Grid x:Name="ContentArea" Grid.Column="1" RowDefinitions="Auto,*">
+      <!-- Top left of the content (as in Spotify), shown only when there is a page to go back to. -->
+      <Button x:Name="BackButton"
+              ImageSource="icon_back.png"
+              Style="{StaticResource SecondaryButton}"
+              WidthRequest="36" HeightRequest="36" Padding="0"
+              HorizontalOptions="Start" Margin="24,12,0,0"
+              IsVisible="False"
+              Clicked="OnBackClicked"
+              ToolTipProperties.Text="Назад" />
+    </Grid>
+
+    <controls:PlayerBarView Grid.Row="1" Grid.ColumnSpan="2" />
+  </Grid.Children>
+</Grid>

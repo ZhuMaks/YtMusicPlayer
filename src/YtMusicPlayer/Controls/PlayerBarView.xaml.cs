@@ -1,8 +1,8 @@
 namespace YtMusicPlayer.Controls;
 
 /// <summary>
-/// The player bar of the app layout (Layout.xaml). Every page gets its own instance from the
-/// layout template; all of them show the one app-wide PlayerViewModel.
+/// The player bar of the app frame (AppFrame). Every page has its own instance; all of them show
+/// the one app-wide PlayerViewModel.
 /// </summary>
 public partial class PlayerBarView : ContentView
 {
@@ -10,10 +10,10 @@ public partial class PlayerBarView : ContentView
     {
         InitializeComponent();
 
-        // PlayerViewModel lives for the whole app, pages like PlaylistPage only for one visit.
-        // Attaching while loaded and detaching on unload means the long-lived view model never
-        // keeps a page alive that Shell has already thrown away.
-        Loaded += (_, _) => BindingContext = Application.Current?.Resources["Player"];
-        Unloaded += (_, _) => BindingContext = null;
+        // Set right away, not in Loaded: the bar is hidden while nothing plays, and a hidden view
+        // may never get Loaded - it would then stay without data and hidden forever.
+        // No leak: MAUI bindings listen to their source through weak references, so the
+        // long-lived PlayerViewModel does not keep short-lived pages alive.
+        BindingContext = Application.Current?.Resources["Player"];
     }
 }
