@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:YtMusicPlayer.ViewModels"
+             xmlns:controls="clr-namespace:YtMusicPlayer.Controls"
+             xmlns:loc="clr-namespace:YtMusicPlayer.Localization"
+             xmlns:services="clr-namespace:YtMusicPlayer.Services"
+             x:Class="YtMusicPlayer.Views.SettingsPage"
+             x:DataType="vm:SettingsViewModel"
+             Title="{loc:Tr Nav_Settings}">
+
+  <ContentPage.Resources>
+    <!-- One block of the page: a dark card with rounded corners. -->
+    <Style x:Key="SettingsCard" TargetType="Border">
+      <Setter Property="BackgroundColor" Value="{StaticResource Surface}" />
+      <Setter Property="StrokeThickness" Value="0" />
+      <Setter Property="StrokeShape" Value="RoundRectangle 10" />
+      <Setter Property="Padding" Value="18,14" />
+    </Style>
+  </ContentPage.Resources>
+
+  <!-- Sidebar, back button and player bar around the page (Controls/AppFrame.xaml). -->
+  <controls:AppFrame>
+    <ScrollView>
+      <VerticalStackLayout Padding="28,8,28,28" Spacing="12" MaximumWidthRequest="760" HorizontalOptions="Start">
+        <Label Text="{loc:Tr Nav_Settings}" Style="{StaticResource Headline}" />
+
+        <!-- Language: applied at once, the UI is rebuilt in it. -->
+        <Label Text="{loc:Tr Settings_Language}" Style="{StaticResource Caption}" Margin="0,10,0,0" />
+        <Border Style="{StaticResource SettingsCard}">
+          <Picker ItemsSource="{Binding Languages}"
+                  ItemDisplayBinding="{Binding Name, x:DataType=services:LanguageOption}"
+                  SelectedItem="{Binding SelectedLanguage}"
+                  TextColor="{StaticResource TextPrimary}"
+                  MinimumWidthRequest="240" HorizontalOptions="Start" />
+        </Border>
+
+        <!-- Playback: the same setting as the switch on the Now playing page. -->
+        <Label Text="{loc:Tr Settings_Playback}" Style="{StaticResource Caption}" Margin="0,10,0,0" />
+        <Border Style="{StaticResource SettingsCard}">
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+            <VerticalStackLayout Spacing="2" VerticalOptions="Center">
+              <Label Text="{loc:Tr Queue_Autoplay}" FontSize="15" />
+              <Label Text="{loc:Tr Settings_AutoplayHint}" Style="{StaticResource Secondary}" FontSize="12" />
+            </VerticalStackLayout>
+            <Switch Grid.Column="1" VerticalOptions="Center"
+                    IsToggled="{Binding IsAutoplayEnabled, Source={StaticResource Player}, x:DataType=vm:PlayerViewModel}" />
+          </Grid>
+        </Border>
+
+        <Label Text="{loc:Tr Settings_History}" Style="{StaticResource Caption}" Margin="0,10,0,0" />
+        <Border Style="{StaticResource SettingsCard}">
+          <Button Text="{loc:Tr Settings_ClearSearchHistory}" ImageSource="icon_history.png"
+                  Style="{StaticResource SecondaryButton}" HorizontalOptions="Start"
+                  Command="{Binding ClearSearchHistoryCommand}" />
+        </Border>
+
+        <Label Text="{loc:Tr Settings_About}" Style="{StaticResource Caption}" Margin="0,10,0,0" />
+        <Border Style="{StaticResource SettingsCard}">
+          <VerticalStackLayout Spacing="8">
+            <Label FontSize="16" FontAttributes="Bold">
+              <Label.FormattedText>
+                <FormattedString>
+                  <Span Text="Yt" TextColor="{StaticResource Primary}" />
+                  <Span Text="MusicPlayer" TextColor="{StaticResource TextPrimary}" />
+                </FormattedString>
+              </Label.FormattedText>
+            </Label>
+            <Label Text="{Binding VersionText}" Style="{StaticResource Secondary}" />
+            <Label Text="{loc:Tr Settings_AboutText}" Style="{StaticResource Secondary}" />
+            <Button Text="{loc:Tr Settings_SourceCode}" Style="{StaticResource SecondaryButton}"
+                    HorizontalOptions="Start" Command="{Binding OpenSourceCodeCommand}" />
+          </VerticalStackLayout>
+        </Border>
+      </VerticalStackLayout>
+    </ScrollView>
+  </controls:AppFrame>
+</ContentPage>

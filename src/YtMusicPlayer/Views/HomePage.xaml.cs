@@ -19,6 +19,13 @@ public partial class HomePage : ContentPage
         // the (invisible) player view. Windows needs no view.
         if (audioPlayer is MediaElementAudioPlayer mediaElementPlayer)
         {
+            // The view is app-wide; after a language change the Shell builds a new home page,
+            // so take the view out of the old one first (a view can have only one parent).
+            if (mediaElementPlayer.View.Parent is Layout oldParent)
+            {
+                oldParent.Remove(mediaElementPlayer.View);
+            }
+
             mediaElementPlayer.View.HorizontalOptions = LayoutOptions.Start;
             mediaElementPlayer.View.VerticalOptions = LayoutOptions.Start;
             RootGrid.Add(mediaElementPlayer.View);

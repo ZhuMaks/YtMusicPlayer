@@ -18,4 +18,8 @@ public partial class AccountPage : ContentPage
         base.OnAppearing();
         _viewModel.InitializeCommand.Execute(null);
     }
+
+    // Android only (Windows has the sidebar): settings open on top of the Account tab.
+    private async void OnSettingsClicked(object? sender, EventArgs e) =>
+        await Shell.Current.GoToAsync(SettingsPage.Route);
 }

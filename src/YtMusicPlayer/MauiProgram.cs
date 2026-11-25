@@ -21,6 +21,9 @@ public static class MauiProgram
 {
     public static MauiApp CreateMauiApp()
     {
+        // Before anything creates a view model or a page: their texts are read in this language.
+        LanguageService.ApplySavedLanguage();
+
         var builder = MauiApp.CreateBuilder();
         builder.UseMauiApp<App>();
 
@@ -86,6 +89,7 @@ public static class MauiProgram
         services.AddGoogleAccountServices(GoogleClientSecretsLoader.Load());
         services.AddSingleton<INavigationService, ShellNavigationService>();
         services.AddSingleton<IDialogService, ShellDialogService>();
+        services.AddSingleton<ILanguageService, LanguageService>();
         services.AddSingleton<TrackMenu>();
         services.AddLibraryDatabase(Path.Combine(FileSystem.AppDataDirectory, "library.db3"));
 
@@ -112,6 +116,9 @@ public static class MauiProgram
         services.AddTransient<LibraryViewModel>();
         services.AddSingleton<AccountViewModel>();
         services.AddTransient<PlaylistViewModel>();
+
+        // Transient: built with the page, so its texts (e.g. the language list) follow the language.
+        services.AddTransient<SettingsViewModel>();
     }
 
     // Transient: Shell creates each tab's page once and keeps it.
@@ -123,5 +130,6 @@ public static class MauiProgram
         services.AddTransient<AccountPage>();
         services.AddTransient<PlaylistPage>();
         services.AddTransient<QueuePage>();
+        services.AddTransient<SettingsPage>();
     }
 }
