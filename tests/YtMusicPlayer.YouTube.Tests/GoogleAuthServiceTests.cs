@@ -84,18 +84,69 @@ public sealed class GoogleAuthServiceTests : IDisposable
     [Fact]
     public async Task NotConfigured_CannotSignIn()
     {
-        using var service = new GoogleAuthService(null, _store, new FakeBrowser(), _time);
+        using var service = new GoogleAuthService(null, _store, new FakeAuthorizationBroker(), _time);
 
         Assert.False(service.IsConfigured);
         await Assert.ThrowsAsync<InvalidOperationException>(() => service.SignInAsync());
     }
 
-    private GoogleAuthService CreateService(Func<HttpRequestMessage, string, (HttpStatusCode, string)> respond)
+    [Fact]
+    public async Task SignIn_ExchangesTheCodeWithTheBrokersRedirect_AndSavesTokens()
+    {
+        var broker = new FakeAuthorizationBroker();
+        var service = CreateService(
+            (request, _) => request.RequestUri!.AbsolutePath == "/token"
+                ? (HttpStatusCode.OK, """{"access_token":"a","refresh_token":"r","expires_in":3600}""")
+                : (HttpStatusCode.OK, UserInfoJson),
+            broker);
+
+        var profile = await service.SignInAsync();
+
+        Assert.Equal("Max", profile.Name);
+        Assert.Equal("r", _store.Saved?.RefreshToken);
+        var exchange = Assert.Single(_handler!.Requests, r => r.Request.RequestUri!.AbsolutePath == "/token");
+        Assert.Contains("code=the-code", exchange.Body, StringComparison.Ordinal);
+        Assert.Contains("redirect_uri=" + Uri.EscapeDataString(FakeAuthorizationBroker.Redirect.ToString()), exchange.Body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task SignIn_WithForeignState_IsRejected()
+    {
+        var broker = new FakeAuthorizationBroker { OverrideState = "someone-else" };
+        var service = CreateService((_, _) => (HttpStatusCode.OK, UserInfoJson), broker);
+
+        var ex = await Assert.ThrowsAsync<GoogleAuthException>(() => service.SignInAsync());
+
+        Assert.Equal("invalid_state", ex.Error);
+        Assert.Null(_store.Saved);
+    }
+
+    [Fact]
+    public async Task AndroidClient_SendsNoSecret()
+    {
+        var service = CreateService(
+            (request, _) => request.RequestUri!.AbsolutePath == "/token"
+                ? (HttpStatusCode.OK, """{"access_token":"a","refresh_token":"r","expires_in":3600}""")
+                : (HttpStatusCode.OK, UserInfoJson),
+            new FakeAuthorizationBroker(),
+            new GoogleClientSecrets("android-id", ClientSecret: null));
+
+        await service.SignInAsync();
+
+        var exchange = Assert.Single(_handler!.Requests, r => r.Request.RequestUri!.AbsolutePath == "/token");
+        Assert.Contains("client_id=android-id", exchange.Body, StringComparison.Ordinal);
+        Assert.DoesNotContain("client_secret", exchange.Body, StringComparison.Ordinal);
+    }
+
+    private GoogleAuthService CreateService(
+        Func<HttpRequestMessage, string, (HttpStatusCode, string)> respond,
+        IAuthorizationBroker? broker = null,
+        GoogleClientSecrets? secrets = null)
     {
         _handler = new FakeHttpHandler(respond);
         _http = new HttpClient(_handler, disposeHandler: false);
-        var client = new GoogleOAuthClient(_http, new GoogleClientSecrets("id", "secret"), _time);
-        _service = new GoogleAuthService(client, _store, new FakeBrowser(), _time);
+        var client = new GoogleOAuthClient(_http, secrets ?? new GoogleClientSecrets("id", "secret"), _time);
+        _service = new GoogleAuthService(client, _store, broker ?? new FakeAuthorizationBroker(), _time);
         return _service;
     }
 }

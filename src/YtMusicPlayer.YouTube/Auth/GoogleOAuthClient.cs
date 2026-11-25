@@ -62,8 +62,6 @@ public sealed class GoogleOAuthClient
                 ["code"] = code,
                 ["code_verifier"] = codeVerifier,
                 ["redirect_uri"] = redirectUri.ToString(),
-                ["client_id"] = _secrets.ClientId,
-                ["client_secret"] = _secrets.ClientSecret,
             },
             previousRefreshToken: null,
             cancellationToken);
@@ -76,8 +74,6 @@ public sealed class GoogleOAuthClient
             {
                 ["grant_type"] = "refresh_token",
                 ["refresh_token"] = refreshToken,
-                ["client_id"] = _secrets.ClientId,
-                ["client_secret"] = _secrets.ClientSecret,
             },
             // Google usually does not send a new refresh token on refresh: keep the old one.
             previousRefreshToken: refreshToken,
@@ -116,6 +112,14 @@ public sealed class GoogleOAuthClient
         string? previousRefreshToken,
         CancellationToken cancellationToken)
     {
+        // Client credentials: a desktop client has a secret, a mobile (Android) client has none
+        // and is protected by PKCE alone.
+        form["client_id"] = _secrets.ClientId;
+        if (_secrets.ClientSecret is { } secret)
+        {
+            form["client_secret"] = secret;
+        }
+
         using var content = new FormUrlEncodedContent(form);
         using var response = await _http.PostAsync(s_tokenEndpoint, content, cancellationToken).ConfigureAwait(false);
 

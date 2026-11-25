@@ -15,8 +15,18 @@ public class GoogleClientSecretsTests
         Assert.Equal("s3cret", secrets.ClientSecret);
     }
 
+    [Fact]
+    public void Parse_AndroidSection_ReadsIdWithoutSecret()
+    {
+        var secrets = GoogleClientSecrets.Parse(ToStream("""{"android":{"client_id":"android.apps.googleusercontent.com"}}"""));
+
+        Assert.Equal("android.apps.googleusercontent.com", secrets.ClientId);
+        Assert.Null(secrets.ClientSecret);
+    }
+
     [Theory]
     [InlineData("""{"web":{"client_id":"a","client_secret":"b"}}""")]
+    [InlineData("""{"android":{"client_id":""}}""")]
     [InlineData("""{"installed":{"client_id":"a"}}""")]
     [InlineData("""{"installed":{"client_id":"","client_secret":"b"}}""")]
     public void Parse_WrongFile_ThrowsFormatException(string json)

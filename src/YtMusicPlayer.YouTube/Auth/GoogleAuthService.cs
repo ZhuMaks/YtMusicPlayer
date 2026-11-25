@@ -4,12 +4,13 @@ using YtMusicPlayer.Core.Models;
 namespace YtMusicPlayer.YouTube.Auth;
 
 /// <summary>
-/// Google sign-in for installed apps: authorization code flow + PKCE + loopback redirect.
+/// Google sign-in for installed apps: authorization code flow + PKCE.
 /// Keeps the tokens in memory and in <see cref="ITokenStore"/>, and refreshes them when needed.
 /// </summary>
 /// <remarks>
-/// Flow: open the Google page in the system browser → the user signs in there → Google redirects
-/// to http://127.0.0.1:{port}/?code=... → the app exchanges the code (+ PKCE verifier) for tokens.
+/// Flow: the broker shows the Google page → the user signs in there → Google redirects with
+/// ?code=... (to a loopback port on desktop, to a custom URI scheme on a phone) → the app exchanges
+/// the code (+ PKCE verifier) for tokens. Only the broker differs between platforms.
 /// </remarks>
 public sealed class GoogleAuthService : IAuthService, IDisposable
 {
@@ -18,7 +19,7 @@ public sealed class GoogleAuthService : IAuthService, IDisposable
 
     private readonly GoogleOAuthClient? _client;
     private readonly ITokenStore _store;
-    private readonly IExternalBrowser _browser;
+    private readonly IAuthorizationBroker _broker;
     private readonly TimeProvider _time;
 
     // Several API calls may need a token at the same moment: only one of them refreshes it.
@@ -28,13 +29,13 @@ public sealed class GoogleAuthService : IAuthService, IDisposable
 
     /// <param name="client">OAuth client, or null when the app has no Google client configured.</param>
     /// <param name="store">Persistent token storage.</param>
-    /// <param name="browser">Opens the sign-in page.</param>
+    /// <param name="broker">Shows the sign-in page and brings back the redirect.</param>
     /// <param name="time">Clock (replaceable in tests).</param>
-    public GoogleAuthService(GoogleOAuthClient? client, ITokenStore store, IExternalBrowser browser, TimeProvider time)
+    public GoogleAuthService(GoogleOAuthClient? client, ITokenStore store, IAuthorizationBroker broker, TimeProvider time)
     {
         _client = client;
         _store = store;
-        _browser = browser;
+        _broker = broker;
         _time = time;
     }
 
@@ -83,17 +84,15 @@ public sealed class GoogleAuthService : IAuthService, IDisposable
     {
         var client = _client ?? throw new InvalidOperationException("Google sign-in is not configured.");
 
-        using var listener = new LoopbackRedirectListener();
         var verifier = Pkce.CreateVerifier();
         var state = Pkce.CreateState();
 
-        await _browser
-            .OpenAsync(client.BuildAuthorizationUri(listener.RedirectUri, state, Pkce.CreateChallenge(verifier)), cancellationToken)
-            .ConfigureAwait(false);
-
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(s_signInTimeout);
-        var query = await listener.WaitForCallbackAsync(timeout.Token).ConfigureAwait(false);
+        var response = await _broker
+            .AuthorizeAsync(redirectUri => client.BuildAuthorizationUri(redirectUri, state, Pkce.CreateChallenge(verifier)), timeout.Token)
+            .ConfigureAwait(false);
+        var query = response.Parameters;
 
         if (query.TryGetValue("error", out var error))
         {
@@ -112,7 +111,7 @@ public sealed class GoogleAuthService : IAuthService, IDisposable
             throw new GoogleAuthException("missing_code", "Google did not return an authorization code.");
         }
 
-        var tokens = await client.ExchangeCodeAsync(code, verifier, listener.RedirectUri, cancellationToken).ConfigureAwait(false);
+        var tokens = await client.ExchangeCodeAsync(code, verifier, response.RedirectUri, cancellationToken).ConfigureAwait(false);
         var profile = await client.GetUserProfileAsync(tokens.AccessToken, cancellationToken).ConfigureAwait(false);
 
         await SetTokensAsync(tokens, persist: true, cancellationToken).ConfigureAwait(false);

@@ -30,7 +30,8 @@ public static class ServiceCollectionExtensions
 
     /// <summary>
     /// Adds Google sign-in (<see cref="IAuthService"/>) and YouTube playlists (<see cref="IPlaylistProvider"/>).
-    /// The app must also register <see cref="ITokenStore"/> and <see cref="IExternalBrowser"/>.
+    /// The app must also register <see cref="ITokenStore"/> and <see cref="IAuthorizationBroker"/>
+    /// (how the sign-in page is shown depends on the platform).
     /// </summary>
     /// <param name="services">DI container.</param>
     /// <param name="secrets">OAuth client, or null if not configured (sign-in is then unavailable).</param>
@@ -53,7 +54,7 @@ public static class ServiceCollectionExtensions
                 ? null
                 : new GoogleOAuthClient(sp.GetRequiredKeyedService<HttpClient>(GoogleHttpClientKey), secrets, time);
 
-            return new GoogleAuthService(client, sp.GetRequiredService<ITokenStore>(), sp.GetRequiredService<IExternalBrowser>(), time);
+            return new GoogleAuthService(client, sp.GetRequiredService<ITokenStore>(), sp.GetRequiredService<IAuthorizationBroker>(), time);
         });
 
         services.AddSingleton<IPlaylistProvider>(sp => new YouTubePlaylistProvider(
