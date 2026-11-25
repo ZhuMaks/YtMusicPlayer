@@ -37,6 +37,12 @@ public sealed class PlayerService : IDisposable
     // Id of the track already recovered once after a failure in the middle of playback.
     private string? _recoveredTrackId;
 
+    // Unplayable tracks reached automatically (previous track ended, "Next") are skipped, as in
+    // Spotify, but not endlessly: after this many failures in a row the player stops, because then
+    // the problem is the network or YouTube itself. A track the user picked is never skipped.
+    private const int MaxConsecutiveSkips = 3;
+    private int _consecutiveFailures;
+
     /// <param name="queue">The play queue.</param>
     /// <param name="resolver">Finds the audio stream of a track.</param>
     /// <param name="player">Platform audio output.</param>
@@ -113,7 +119,7 @@ public sealed class PlayerService : IDisposable
             return Task.CompletedTask;
         }
 
-        return PlayCurrentAsync();
+        return PlayCurrentAsync(skipOnFailure: true);
     }
 
     /// <summary>Restarts the track, or goes to the previous one if the track has just started.</summary>
@@ -186,7 +192,9 @@ public sealed class PlayerService : IDisposable
     }
 
     /// <param name="resumeAt">Position to continue from (after recovering a failed stream).</param>
-    private async Task PlayCurrentAsync(TimeSpan? resumeAt = null)
+    /// <param name="skipOnFailure">Move on to the next track if this one can't be played
+    /// (true only when the track was reached automatically, not picked by the user).</param>
+    private async Task PlayCurrentAsync(TimeSpan? resumeAt = null, bool skipOnFailure = false)
     {
         var track = _queue.Current;
         if (track is null)
@@ -217,6 +225,8 @@ public sealed class PlayerService : IDisposable
                 await _player.SeekAsync(position, token);
             }
 
+            _consecutiveFailures = 0;
+
             // Fire-and-forget: errors are swallowed inside, the next track just loads normally.
             _ = PrefetchAsync(_queue.PeekNext(), token);
         }
@@ -226,7 +236,20 @@ public sealed class PlayerService : IDisposable
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            PlaybackFailed?.Invoke(this, new PlaybackErrorEventArgs(track, ex));
+            _consecutiveFailures++;
+            var skip = skipOnFailure
+                && _consecutiveFailures < MaxConsecutiveSkips
+                && _queue.PeekNext() is { } next
+                && next.Id != track.Id;
+            PlaybackFailed?.Invoke(this, new PlaybackErrorEventArgs(track, ex, skip));
+
+            if (skip && !token.IsCancellationRequested)
+            {
+                SetLoading(false);
+                _queue.MoveNext(userInitiated: true);
+                await PlayCurrentAsync(skipOnFailure: true);
+                return;
+            }
         }
         finally
         {
@@ -324,7 +347,7 @@ public sealed class PlayerService : IDisposable
             return;
         }
 
-        _ = PlayCurrentAsync();
+        _ = PlayCurrentAsync(skipOnFailure: true);
     }
 
     // System media controls behave exactly like the app's own buttons.

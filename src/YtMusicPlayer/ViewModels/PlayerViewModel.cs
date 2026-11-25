@@ -380,8 +380,27 @@ public sealed partial class PlayerViewModel : ObservableObject, ITrackListHost, 
     private void OnPlayerStateChanged(object? sender, PlaybackState state) =>
         OnUi(() => IsPlaying = state is PlaybackState.Playing or PlaybackState.Loading);
 
-    private void OnPlaybackFailed(object? sender, PlaybackErrorEventArgs e) =>
-        OnUi(() => ErrorText = $"Не вдалося відтворити «{e.Track.Title}»: {e.Error.Message}");
+    private void OnPlaybackFailed(object? sender, PlaybackErrorEventArgs e) => OnUi(() =>
+    {
+        // YouTube regularly changes its protection; until the YouTube library catches up some
+        // tracks cannot be streamed. That is not the user's fault, so say it plainly.
+        var reason = e.Error.Message.Contains("cipher", StringComparison.OrdinalIgnoreCase)
+            ? "YouTube зараз не віддає цей трек"
+            : "трек недоступний";
+
+        var message = e.SkippedToNext
+            ? $"«{e.Track.Title}»: {reason} — граю наступний"
+            : $"«{e.Track.Title}»: {reason}";
+
+        if (e.SkippedToNext)
+        {
+            ShowInfo(message);
+        }
+        else
+        {
+            ErrorText = message;
+        }
+    });
 
     private void OnRadioFailed(object? sender, Exception e) =>
         OnUi(() => ErrorText = $"Не вдалося підібрати схожі треки: {e.Message}");

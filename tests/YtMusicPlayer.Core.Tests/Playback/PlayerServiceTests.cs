@@ -149,8 +149,60 @@ public sealed class PlayerServiceTests : IDisposable
 
         await _service.PlayAsync(s_tracks);
 
+        // The user picked this track: report it and stay on it, never jump to something else.
         Assert.Equal("a", error?.Track.Id);
+        Assert.False(error?.SkippedToNext);
         Assert.Empty(_player.PlayedTracks);
+        Assert.Equal("a", _service.Queue.Current?.Id);
+    }
+
+    [Fact]
+    public async Task BrokenTrackReachedAutomatically_IsSkipped()
+    {
+        _resolver.FailingIds.Add("b");
+        PlaybackErrorEventArgs? error = null;
+        _service.PlaybackFailed += (_, e) => error = e;
+        await _service.PlayAsync(s_tracks);
+
+        _player.FinishTrack(); // "a" ends -> "b" is broken -> "c" plays
+
+        Assert.True(error?.SkippedToNext);
+        Assert.Equal(["a", "c"], _player.PlayedTracks.Select(t => t.Id));
+    }
+
+    [Fact]
+    public async Task ManyBrokenTracksInARow_StopSkipping()
+    {
+        var tracks = Enumerable.Range(0, 6).Select(i => new Track($"t{i}", $"T{i}", "X", TimeSpan.FromMinutes(3))).ToList();
+        foreach (var track in tracks)
+        {
+            _resolver.FailingIds.Add(track.Id);
+        }
+
+        _resolver.FailingIds.Remove("t0");
+        var failures = 0;
+        _service.PlaybackFailed += (_, _) => failures++;
+        await _service.PlayAsync(tracks);
+
+        _player.FinishTrack(); // t1, t2, t3 fail -> stop there
+
+        Assert.Equal(3, failures);
+        Assert.Equal(["t0"], _player.PlayedTracks.Select(t => t.Id));
+        Assert.Equal("t3", _service.Queue.Current?.Id);
+    }
+
+    [Fact]
+    public async Task BrokenLastTrack_IsNotSkippedAnywhere()
+    {
+        _resolver.FailingIds.Add("c");
+        PlaybackErrorEventArgs? error = null;
+        _service.PlaybackFailed += (_, e) => error = e;
+
+        await _service.PlayAsync(s_tracks, startIndex: 1);
+        _player.FinishTrack();
+
+        Assert.False(error?.SkippedToNext);
+        Assert.Equal("c", _service.Queue.Current?.Id);
     }
 
     [Theory]
