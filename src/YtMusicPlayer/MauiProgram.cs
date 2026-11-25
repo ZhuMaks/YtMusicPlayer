@@ -4,6 +4,7 @@ using Microsoft.Maui.LifecycleEvents;
 using YtMusicPlayer.Core.Abstractions;
 using YtMusicPlayer.Core.Playback;
 using YtMusicPlayer.Core.Recommendations;
+using YtMusicPlayer.Core.Sync;
 using YtMusicPlayer.Data;
 using YtMusicPlayer.Services;
 using YtMusicPlayer.ViewModels;
@@ -112,6 +113,9 @@ public static class MauiProgram
         services.AddSingleton<PlayerService>();
         services.AddSingleton<AutoplayService>();
         services.AddSingleton<RecommendationEngine>();
+
+        // Library sync between devices (Core logic; local side from Data, cloud side from the Google project).
+        services.AddSingleton<LibrarySyncService>();
     }
 
     // PlayerViewModel is shared by every page; SearchViewModel keeps results while switching tabs.

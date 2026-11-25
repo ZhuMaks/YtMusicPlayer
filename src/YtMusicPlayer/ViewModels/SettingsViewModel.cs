@@ -1,5 +1,8 @@
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using YtMusicPlayer.Core.Abstractions;
+using YtMusicPlayer.Core.Sync;
 using YtMusicPlayer.Localization;
 using YtMusicPlayer.Resources.Strings;
 using YtMusicPlayer.Services;
@@ -7,7 +10,7 @@ using YtMusicPlayer.YouTube.Auth;
 
 namespace YtMusicPlayer.ViewModels;
 
-/// <summary>Settings page: language, playback, history, about.</summary>
+/// <summary>Settings page: language, library sync, playback, history, about.</summary>
 public sealed partial class SettingsViewModel : ObservableObject
 {
     private static readonly Uri s_sourceCode = new("https://github.com/ZhuMaks/YtMusicPlayer");
@@ -16,16 +19,35 @@ public sealed partial class SettingsViewModel : ObservableObject
     private readonly SearchViewModel _search;
     private readonly PlayerViewModel _player;
     private readonly IExternalBrowser _browser;
+    private readonly IAuthService _auth;
+    private readonly LibrarySyncService _sync;
+    private readonly INavigationService _navigation;
+    private readonly IDispatcher _dispatcher;
 
-    public SettingsViewModel(ILanguageService languages, SearchViewModel search, PlayerViewModel player, IExternalBrowser browser)
+    public SettingsViewModel(
+        ILanguageService languages,
+        SearchViewModel search,
+        PlayerViewModel player,
+        IExternalBrowser browser,
+        IAuthService auth,
+        LibrarySyncService sync,
+        INavigationService navigation)
     {
         _languages = languages;
         _search = search;
         _player = player;
         _browser = browser;
+        _auth = auth;
+        _sync = sync;
+        _navigation = navigation;
+
+        _dispatcher = Dispatcher.GetForCurrentThread()
+            ?? throw new InvalidOperationException("SettingsViewModel must be created on the UI thread.");
 
         Languages = languages.Languages;
         SelectedLanguage = Languages.FirstOrDefault(l => l.Code == languages.CurrentCode) ?? Languages[0];
+        SyncStatusText = string.Empty;
+        UpdateSyncStatus();
     }
 
     public IReadOnlyList<LanguageOption> Languages { get; }
@@ -34,6 +56,35 @@ public sealed partial class SettingsViewModel : ObservableObject
     public partial LanguageOption? SelectedLanguage { get; set; }
 
     public string VersionText { get; } = Loc.Format(AppResources.Settings_VersionFormat, AppInfo.Current.VersionString);
+
+    [ObservableProperty]
+    public partial string SyncStatusText { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsSignedIn { get; set; }
+
+    /// <summary>Signed out while sign-in is possible: offer the Account page.</summary>
+    [ObservableProperty]
+    public partial bool NeedsSignIn { get; set; }
+
+    /// <summary>Signed in without Drive access: signing in again asks for it.</summary>
+    [ObservableProperty]
+    public partial bool NeedsSignInAgain { get; set; }
+
+    /// <summary>Called when the page appears: the status follows the sync while the page is visible.</summary>
+    public void Activate()
+    {
+        _sync.StateChanged += OnSyncStateChanged;
+        _auth.SignInStateChanged += OnSyncStateChanged;
+        UpdateSyncStatus();
+    }
+
+    /// <summary>Called when the page disappears, so the singleton services don't keep this view model alive.</summary>
+    public void Deactivate()
+    {
+        _sync.StateChanged -= OnSyncStateChanged;
+        _auth.SignInStateChanged -= OnSyncStateChanged;
+    }
 
     // Picking a language applies it at once (the UI is rebuilt in it).
     partial void OnSelectedLanguageChanged(LanguageOption? value)
@@ -53,4 +104,61 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     [RelayCommand]
     private Task OpenSourceCodeAsync() => _browser.OpenAsync(s_sourceCode);
+
+    [RelayCommand]
+    private Task SyncNowAsync() => _sync.SyncAsync();
+
+    // Google shows the consent page again (the app always asks with prompt=consent), now with Drive access.
+    [RelayCommand]
+    private async Task SignInAgainAsync()
+    {
+        try
+        {
+            await _auth.SignInAsync();
+            await _sync.SyncAsync();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            SyncStatusText = Loc.Format(AppResources.Common_ErrorFormat, ex.Message);
+        }
+    }
+
+    [RelayCommand]
+    private Task OpenAccountAsync() => _navigation.OpenAccountAsync();
+
+    // Events come from background threads; properties bound to the UI change on the UI thread.
+    private void OnSyncStateChanged(object? sender, EventArgs e) => _dispatcher.Dispatch(UpdateSyncStatus);
+
+    private void UpdateSyncStatus()
+    {
+        IsSignedIn = _auth.IsSignedIn;
+        NeedsSignIn = _auth.IsConfigured && !_auth.IsSignedIn;
+        NeedsSignInAgain = _sync.State == LibrarySyncState.Failed && _sync.LastError == LibrarySyncError.PermissionMissing;
+
+        SyncStatusText = _sync.State switch
+        {
+            LibrarySyncState.Syncing => AppResources.Sync_InProgress,
+            LibrarySyncState.UpToDate when _sync.LastSyncedAt is { } syncedAt => Loc.Format(AppResources.Sync_UpToDateFormat, FormatTime(syncedAt)),
+            LibrarySyncState.Failed => FailureText(),
+            _ when !_auth.IsConfigured => AppResources.Sync_NotConfigured,
+            _ when !_auth.IsSignedIn => AppResources.Sync_SignedOut,
+            _ => AppResources.Sync_Pending,
+        };
+    }
+
+    private string FailureText() => _sync.LastError switch
+    {
+        LibrarySyncError.PermissionMissing => AppResources.Sync_PermissionMissing,
+        LibrarySyncError.ServiceDisabled => AppResources.Sync_ServiceDisabled,
+        LibrarySyncError.Network => AppResources.Sync_Offline,
+        LibrarySyncError.UnsupportedFormat => AppResources.Sync_NewerVersion,
+        _ => Loc.Format(AppResources.Sync_FailedFormat, _sync.LastErrorMessage ?? string.Empty),
+    };
+
+    // Today: just the time ("21:40"); earlier: date and time, in the user's format.
+    private static string FormatTime(DateTimeOffset value)
+    {
+        var local = value.ToLocalTime();
+        return local.ToString(local.Date == DateTime.Today ? "t" : "g", CultureInfo.CurrentCulture);
+    }
 }

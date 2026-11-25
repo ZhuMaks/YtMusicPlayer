@@ -153,4 +153,19 @@
   <data name="Settings_AboutText" xml:space="preserve"><value>An educational project: a music player that uses YouTube as its source.</value></data>
   <data name="Settings_VersionFormat" xml:space="preserve"><value>Version {0}</value></data>
   <data name="Settings_SourceCode" xml:space="preserve"><value>Source code on GitHub</value></data>
+  <data name="Sync_Title" xml:space="preserve"><value>Sync</value></data>
+  <data name="Sync_Hint" xml:space="preserve"><value>Likes, your playlists and listening history are kept in a hidden app folder on your Google Drive, so every device signed in to the same account has the same library.</value></data>
+  <data name="Sync_NotConfigured" xml:space="preserve"><value>Google sign-in isn't set up in this build, so sync is off.</value></data>
+  <data name="Sync_SignedOut" xml:space="preserve"><value>Sign in with Google to sync your library between devices.</value></data>
+  <data name="Sync_Pending" xml:space="preserve"><value>Not synced yet.</value></data>
+  <data name="Sync_InProgress" xml:space="preserve"><value>Syncing…</value></data>
+  <data name="Sync_UpToDateFormat" xml:space="preserve"><value>Last synced: {0}</value></data>
+  <data name="Sync_PermissionMissing" xml:space="preserve"><value>The app has no access to its folder on Google Drive. Sign in again and keep the Google Drive box ticked.</value></data>
+  <data name="Sync_ServiceDisabled" xml:space="preserve"><value>Google Drive API is not enabled in the app's Google Cloud project.</value></data>
+  <data name="Sync_Offline" xml:space="preserve"><value>No connection to Google. The app will try again automatically.</value></data>
+  <data name="Sync_NewerVersion" xml:space="preserve"><value>Your library was synced by a newer version of the app. Update the app on this device.</value></data>
+  <data name="Sync_FailedFormat" xml:space="preserve"><value>Sync failed: {0}</value></data>
+  <data name="Sync_Now" xml:space="preserve"><value>Sync now</value></data>
+  <data name="Sync_SignInAgain" xml:space="preserve"><value>Sign in again</value></data>
+  <data name="Sync_SignIn" xml:space="preserve"><value>Sign in</value></data>
 </root>

@@ -48,14 +48,16 @@ Run tests: **Test → Run All Tests**.
 
 ## Google sign-in setup (optional)
 
-Search and playback work without an account. To sign in and see your YouTube playlists,
-create your own OAuth client (free); the app never ships anyone's credentials:
+Search and playback work without an account. To sign in, see your YouTube playlists and sync
+your library between devices, create your own OAuth client (free); the app never ships anyone's
+credentials:
 
 1. In [Google Cloud Console](https://console.cloud.google.com) create a project and enable
-   **YouTube Data API v3** (*APIs & Services → Library*).
+   **YouTube Data API v3** and **Google Drive API** (*APIs & Services → Library*).
 2. Open **Google Auth Platform** → *Get started*: app name, support e-mail, audience **External**.
 3. *Audience → Test users*: add the Google account(s) you will sign in with.
-4. *Data Access*: add the scope `https://www.googleapis.com/auth/youtube.readonly`.
+4. *Data Access*: add the scopes `https://www.googleapis.com/auth/youtube.readonly` and
+   `https://www.googleapis.com/auth/drive.appdata`.
 5. *Clients → Create client* → type **Desktop app** → **Download JSON**.
 6. Save the file as `src/YtMusicPlayer/google-client.local.json` and rebuild.
 
@@ -78,7 +80,22 @@ How it works: OAuth 2.0 authorization code flow with PKCE. On Windows the Google
 the system browser and the redirect comes to a loopback address
 (`http://127.0.0.1:<random port>/`, RFC 8252); on Android it opens in a Chrome Custom Tab and
 the redirect comes back through the custom URI scheme `com.ytmusicplayer.app:/oauth2redirect`.
-Tokens are kept in the OS secure storage. The app requests read-only access.
+Tokens are kept in the OS secure storage. The app requests read-only access to YouTube.
+
+## Library sync
+
+Likes, own playlists and the latest listening history are synced between all devices signed in
+to the same Google account. Each device works with its local SQLite database (so the app works
+offline) and exchanges one gzip-compressed JSON file in the app's hidden
+[appDataFolder](https://developers.google.com/workspace/drive/api/guides/appdata) on Google Drive:
+download → merge → upload if something changed. The `drive.appdata` permission only gives access
+to that folder, not to the user's files.
+
+Merging is "last writer wins" per item: every like and playlist carries the time of its last
+change, and deletions leave a *tombstone* with the time of deletion, so a deleted item is not
+brought back by a device that still has it. Plays are only ever added, so histories are joined.
+Sync runs at start, a few seconds after a change, every 5 minutes and when the app goes to or
+comes back from the background; the status and a *Sync now* button are in Settings.
 
 ## License
 

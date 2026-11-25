@@ -35,6 +35,23 @@
                   MinimumWidthRequest="240" HorizontalOptions="Start" />
         </Border>
 
+        <!-- Sync: likes, playlists and history through the app's hidden Google Drive folder. -->
+        <Label Text="{loc:Tr Sync_Title}" Style="{StaticResource Caption}" Margin="0,10,0,0" />
+        <Border Style="{StaticResource SettingsCard}">
+          <VerticalStackLayout Spacing="10">
+            <Label Text="{Binding SyncStatusText}" FontSize="15" />
+            <Label Text="{loc:Tr Sync_Hint}" Style="{StaticResource Secondary}" FontSize="12" />
+            <FlexLayout Wrap="Wrap">
+              <Button Text="{loc:Tr Sync_SignInAgain}" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
+                      Command="{Binding SignInAgainCommand}" IsVisible="{Binding NeedsSignInAgain}" />
+              <Button Text="{loc:Tr Sync_SignIn}" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
+                      Command="{Binding OpenAccountCommand}" IsVisible="{Binding NeedsSignIn}" />
+              <Button Text="{loc:Tr Sync_Now}" Style="{StaticResource SecondaryButton}"
+                      Command="{Binding SyncNowCommand}" IsVisible="{Binding IsSignedIn}" />
+            </FlexLayout>
+          </VerticalStackLayout>
+        </Border>
+
         <!-- Playback: the same setting as the switch on the Now playing page. -->
         <Label Text="{loc:Tr Settings_Playback}" Style="{StaticResource Caption}" Margin="0,10,0,0" />
         <Border Style="{StaticResource SettingsCard}">

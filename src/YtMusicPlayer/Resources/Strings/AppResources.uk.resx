@@ -153,4 +153,19 @@
   <data name="Settings_AboutText" xml:space="preserve"><value>Навчальний проєкт: музичний плеєр, джерело музики — YouTube.</value></data>
   <data name="Settings_VersionFormat" xml:space="preserve"><value>Версія {0}</value></data>
   <data name="Settings_SourceCode" xml:space="preserve"><value>Код на GitHub</value></data>
+  <data name="Sync_Title" xml:space="preserve"><value>Синхронізація</value></data>
+  <data name="Sync_Hint" xml:space="preserve"><value>Вподобання, ваші плейлисти та історія прослуховування зберігаються в прихованій папці застосунку на вашому Google Диску, тож на всіх пристроях з тим самим акаунтом однакова бібліотека.</value></data>
+  <data name="Sync_NotConfigured" xml:space="preserve"><value>У цій збірці не налаштовано вхід через Google, тому синхронізація вимкнена.</value></data>
+  <data name="Sync_SignedOut" xml:space="preserve"><value>Увійдіть через Google, щоб синхронізувати бібліотеку між пристроями.</value></data>
+  <data name="Sync_Pending" xml:space="preserve"><value>Ще не синхронізовано.</value></data>
+  <data name="Sync_InProgress" xml:space="preserve"><value>Синхронізація…</value></data>
+  <data name="Sync_UpToDateFormat" xml:space="preserve"><value>Остання синхронізація: {0}</value></data>
+  <data name="Sync_PermissionMissing" xml:space="preserve"><value>Застосунок не має доступу до своєї папки на Google Диску. Увійдіть ще раз і залиште позначку біля Google Диска.</value></data>
+  <data name="Sync_ServiceDisabled" xml:space="preserve"><value>У проєкті Google Cloud застосунку не ввімкнено Google Drive API.</value></data>
+  <data name="Sync_Offline" xml:space="preserve"><value>Немає з’єднання з Google. Застосунок спробує ще раз автоматично.</value></data>
+  <data name="Sync_NewerVersion" xml:space="preserve"><value>Бібліотеку синхронізувала новіша версія застосунку. Оновіть застосунок на цьому пристрої.</value></data>
+  <data name="Sync_FailedFormat" xml:space="preserve"><value>Помилка синхронізації: {0}</value></data>
+  <data name="Sync_Now" xml:space="preserve"><value>Синхронізувати зараз</value></data>
+  <data name="Sync_SignInAgain" xml:space="preserve"><value>Увійти ще раз</value></data>
+  <data name="Sync_SignIn" xml:space="preserve"><value>Увійти</value></data>
 </root>

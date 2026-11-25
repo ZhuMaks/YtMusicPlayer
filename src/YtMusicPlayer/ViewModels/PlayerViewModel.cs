@@ -199,6 +199,24 @@ public sealed partial class PlayerViewModel : ObservableObject, ITrackListHost, 
         return _autoplay.StartRadioAsync(seed);
     }
 
+    /// <summary>Re-reads whether the current track is liked (sync may have changed it on another device).</summary>
+    public async Task RefreshLikeAsync()
+    {
+        if (CurrentTrack is not { } track)
+        {
+            return;
+        }
+
+        try
+        {
+            IsLiked = await _library.IsLikedAsync(track.Id);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // Keep showing the last known state; the next track start reads it again.
+        }
+    }
+
     /// <summary>Shows a short confirmation in the player bar.</summary>
     public void ShowInfo(string message)
     {

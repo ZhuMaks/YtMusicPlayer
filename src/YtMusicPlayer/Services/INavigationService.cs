@@ -16,4 +16,7 @@ public interface INavigationService
 
     /// <summary>Goes back to the previous page.</summary>
     Task GoBackAsync();
+
+    /// <summary>Switches to the Account tab (sign-in).</summary>
+    Task OpenAccountAsync();
 }
