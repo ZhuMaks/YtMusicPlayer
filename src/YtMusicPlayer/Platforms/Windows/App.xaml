@@ -4,4 +4,23 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:maui="using:Microsoft.Maui"
     xmlns:local="using:YtMusicPlayer.WinUI">
+  <maui:MauiWinUIApplication.Resources>
+    <!--
+      WinUI draws its own hover/selection rectangle behind every list item. Our cards and rows are
+      smaller than that container (and the app shows the playing track itself), so the rectangle
+      stuck out under the cards. These brushes switch it off for lists and grids.
+    -->
+    <SolidColorBrush x:Key="ListViewItemBackgroundPointerOver" Color="Transparent" />
+    <SolidColorBrush x:Key="ListViewItemBackgroundPressed" Color="Transparent" />
+    <SolidColorBrush x:Key="ListViewItemBackgroundSelected" Color="Transparent" />
+    <SolidColorBrush x:Key="ListViewItemBackgroundSelectedPointerOver" Color="Transparent" />
+    <SolidColorBrush x:Key="ListViewItemBackgroundSelectedPressed" Color="Transparent" />
+    <SolidColorBrush x:Key="GridViewItemBackgroundPointerOver" Color="Transparent" />
+    <SolidColorBrush x:Key="GridViewItemBackgroundPressed" Color="Transparent" />
+    <SolidColorBrush x:Key="GridViewItemBackgroundSelected" Color="Transparent" />
+    <SolidColorBrush x:Key="GridViewItemBackgroundSelectedPointerOver" Color="Transparent" />
+    <SolidColorBrush x:Key="GridViewItemBackgroundSelectedPressed" Color="Transparent" />
+    <SolidColorBrush x:Key="ListViewItemSelectionIndicatorBrush" Color="Transparent" />
+    <SolidColorBrush x:Key="GridViewItemSelectedBorderBrush" Color="Transparent" />
+  </maui:MauiWinUIApplication.Resources>
 </maui:MauiWinUIApplication>

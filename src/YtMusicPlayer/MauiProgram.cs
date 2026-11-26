@@ -43,6 +43,9 @@ public static class MauiProgram
 #endif
 
 #if WINDOWS
+        // The mouse wheel scrolls the page over horizontal shelves (see the class).
+        YtMusicPlayer.WinUI.ShelfWheelScrolling.Register();
+
         // Keyboard shortcuts need the native window, which exists only after it is created.
         builder.ConfigureLifecycleEvents(events => events.AddWindows(windows => windows.OnWindowCreated(window =>
         {
