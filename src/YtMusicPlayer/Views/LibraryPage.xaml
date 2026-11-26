@@ -5,6 +5,7 @@
              xmlns:controls="clr-namespace:YtMusicPlayer.Controls"
              xmlns:loc="clr-namespace:YtMusicPlayer.Localization"
              x:Class="YtMusicPlayer.Views.LibraryPage"
+             Shell.NavBarIsVisible="False"
              x:DataType="vm:LibraryViewModel"
              Title="{loc:Tr Nav_Library}">
 

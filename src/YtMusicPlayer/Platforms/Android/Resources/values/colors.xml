@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <color name="colorPrimary">#FF3D57</color>
+  <!-- Android 15+ draws the app behind the status bar and fills that area with colorPrimary:
+       the background colour keeps it dark, as in YouTube Music. The accent stays in colorAccent;
+       app controls set their own colours in Resources/Styles. -->
+  <color name="colorPrimary">#0F0F0F</color>
   <color name="colorPrimaryDark">#121212</color>
   <color name="colorAccent">#FF3D57</color>
 </resources>

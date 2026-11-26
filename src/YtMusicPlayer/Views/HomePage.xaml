@@ -5,6 +5,7 @@
              xmlns:controls="clr-namespace:YtMusicPlayer.Controls"
              xmlns:loc="clr-namespace:YtMusicPlayer.Localization"
              x:Class="YtMusicPlayer.Views.HomePage"
+             Shell.NavBarIsVisible="False"
              x:DataType="vm:HomeViewModel"
              Title="{loc:Tr Nav_Home}">
 

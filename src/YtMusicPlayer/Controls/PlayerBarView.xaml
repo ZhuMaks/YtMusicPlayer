@@ -86,11 +86,16 @@
 
     <!--
       Phone: a compact mini player above the tabs, as in Spotify. A tap on it opens Now playing,
-      where the rest of the controls are. The thin line on top shows the progress.
+      where the rest of the controls are. The line on top shows the progress and can be dragged to seek.
     -->
     <Grid x:Name="PhoneBar" Grid.Row="2" BackgroundColor="{StaticResource PlayerBackground}" RowDefinitions="Auto,Auto,Auto"
           IsVisible="{OnPlatform Android=True, Default=False}">
-      <ProgressBar Progress="{Binding Progress}" ProgressColor="{StaticResource Primary}" HeightRequest="2" />
+      <!-- A slider, not a progress bar: drag it to jump within the track without opening Now playing.
+           The negative margin pulls in the slider's built-in padding, so the line spans the full width. -->
+      <Slider Minimum="0" Maximum="{Binding DurationSeconds}" Value="{Binding PositionSeconds}"
+              ThumbColor="{StaticResource Primary}" Margin="-14,-8,-14,-8"
+              DragStartedCommand="{Binding SeekStartedCommand}"
+              DragCompletedCommand="{Binding SeekCompletedCommand}" />
 
       <Grid Grid.Row="1" Padding="10,6" ColumnDefinitions="44,*,Auto,Auto,Auto" ColumnSpacing="8">
         <Grid.GestureRecognizers>
