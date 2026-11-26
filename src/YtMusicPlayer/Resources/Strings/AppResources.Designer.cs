@@ -510,6 +510,42 @@ namespace YtMusicPlayer.Resources.Strings {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Already in the Music folder..
+        /// </summary>
+        internal static string Export_AllThere {
+            get {
+                return ResourceManager.GetString("Export_AllThere", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Copied {0} to {1}.
+        /// </summary>
+        internal static string Export_DoneFormat {
+            get {
+                return ResourceManager.GetString("Export_DoneFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Could not export: {0}.
+        /// </summary>
+        internal static string Export_FailedFormat {
+            get {
+                return ResourceManager.GetString("Export_FailedFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Export to Music.
+        /// </summary>
+        internal static string Export_ToMusic {
+            get {
+                return ResourceManager.GetString("Export_ToMusic", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Anime.
         /// </summary>
         internal static string Genre_Anime {

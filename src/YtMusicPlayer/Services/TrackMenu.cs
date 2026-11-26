@@ -52,17 +52,22 @@ public sealed partial class TrackMenu
         // Texts are read now (not kept in constants), so the menu follows the current language.
         // Explicit array rather than a collection expression typed as an interface: the Windows
         // interop generator needs concrete types to stay trimming-safe (CsWinRT1032).
-        var actions = new[]
+        var downloadState = _downloads.GetState(track.Id);
+        var actions = new List<string>
         {
             AppResources.Menu_PlayNext,
             AppResources.Menu_AddToQueue,
             AppResources.Menu_AddToPlaylist,
             AppResources.Player_RadioFromTrack,
             AppResources.Menu_GoToAuthor,
-            DownloadActionText(_downloads.GetState(track.Id)),
+            DownloadActionText(downloadState),
         };
+        if (downloadState == DownloadState.Downloaded)
+        {
+            actions.Add(AppResources.Export_ToMusic);
+        }
 
-        var choice = await _dialogs.ChooseAsync(track.Title, actions, host?.RemoveActionText);
+        var choice = await _dialogs.ChooseAsync(track.Title, actions.ToArray(), host?.RemoveActionText);
         if (choice is null)
         {
             return;
@@ -97,9 +102,34 @@ public sealed partial class TrackMenu
         {
             await _downloads.RemoveAsync(track.Id);
         }
+        else if (choice == AppResources.Export_ToMusic)
+        {
+            await ExportAsync(track);
+        }
         else if (host is not null && choice == host.RemoveActionText)
         {
             await host.RemoveAsync(track);
+        }
+    }
+
+    private async Task ExportAsync(Track track)
+    {
+        var download = _downloads.GetDownloaded().FirstOrDefault(d => d.Track.Id == track.Id);
+        if (download is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var copied = await MusicFolderExporter.ExportAsync([download]);
+            _player.ShowInfo(copied == 0
+                ? AppResources.Export_AllThere
+                : Loc.Format(AppResources.Export_DoneFormat, copied, MusicFolderExporter.LocationText));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            _player.ShowInfo(Loc.Format(AppResources.Export_FailedFormat, ex.Message));
         }
     }
 

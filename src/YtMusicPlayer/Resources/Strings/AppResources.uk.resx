@@ -251,4 +251,8 @@
   <data name="Settings_SkipOffTopic" xml:space="preserve"><value>Пропускати немузичні частини</value></data>
   <data name="Settings_SkipOffTopicHint" xml:space="preserve"><value>Розмови, вступи й титри в кліпах, які позначили користувачі SponsorBlock.</value></data>
   <data name="Skip_Done" xml:space="preserve"><value>Пропущено немузичну частину</value></data>
+  <data name="Export_ToMusic" xml:space="preserve"><value>Експорт у «Музику»</value></data>
+  <data name="Export_DoneFormat" xml:space="preserve"><value>Скопійовано {0} у {1}</value></data>
+  <data name="Export_AllThere" xml:space="preserve"><value>Уже є в папці «Музика».</value></data>
+  <data name="Export_FailedFormat" xml:space="preserve"><value>Не вдалося експортувати: {0}</value></data>
 </root>

@@ -5,6 +5,8 @@
   <uses-permission android:name="android.permission.INTERNET" />
   <!-- Voice search: the microphone, asked for when the user taps the mic button. -->
   <uses-permission android:name="android.permission.RECORD_AUDIO" />
+  <!-- Only Android 8-9 need it, to copy downloads to the Music folder (newer versions use MediaStore). -->
+  <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
   <!-- Google sign-in opens in a Chrome Custom Tab: Android 11+ only shows apps declared here. -->
   <queries>
     <intent>

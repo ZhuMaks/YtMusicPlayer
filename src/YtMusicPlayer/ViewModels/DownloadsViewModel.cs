@@ -82,6 +82,36 @@ public sealed partial class DownloadsViewModel : ObservableObject
         return _player.PlayAsync(Tracks.ToList(), Random.Shared.Next(Tracks.Count));
     }
 
+    [ObservableProperty]
+    public partial bool IsExporting { get; set; }
+
+    /// <summary>Copies every downloaded track to the public Music folder (for other players).</summary>
+    [RelayCommand]
+    private async Task ExportAllAsync()
+    {
+        if (IsExporting || Tracks.Count == 0)
+        {
+            return;
+        }
+
+        IsExporting = true;
+        try
+        {
+            var copied = await MusicFolderExporter.ExportAsync(_downloads.GetDownloaded());
+            _player.ShowInfo(copied == 0
+                ? AppResources.Export_AllThere
+                : Loc.Format(AppResources.Export_DoneFormat, copied, MusicFolderExporter.LocationText));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            _player.ShowInfo(Loc.Format(AppResources.Export_FailedFormat, ex.Message));
+        }
+        finally
+        {
+            IsExporting = false;
+        }
+    }
+
     [RelayCommand]
     private void OpenFolder()
     {

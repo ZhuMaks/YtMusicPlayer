@@ -45,6 +45,11 @@
                     IsVisible="{Binding HasTracks}" Command="{Binding DeleteAllCommand}" />
           </HorizontalStackLayout>
 
+          <!-- A copy for other players and the file manager (the app keeps its own). -->
+          <Button Text="{loc:Tr Export_ToMusic}" Style="{StaticResource SecondaryButton}" HorizontalOptions="Start"
+                  IsVisible="{Binding HasTracks}"
+                  Command="{Binding ExportAllCommand}" />
+
           <Label Text="{loc:Tr Download_Hint}" Style="{StaticResource Secondary}" FontSize="12" />
           <Label Text="{Binding LocationText}" Style="{StaticResource Secondary}" FontSize="12" />
           <Button Text="{loc:Tr Download_OpenFolder}" Style="{StaticResource SecondaryButton}" HorizontalOptions="Start"
