@@ -14,17 +14,20 @@ namespace YtMusicPlayer.Services;
 /// interface, so Core never knows which audio library is used.
 /// MediaElement is a view and must live in the visual tree, so a page hosts <see cref="View"/>.
 /// </remarks>
-public sealed class MediaElementAudioPlayer : IAudioPlayer
+public sealed partial class MediaElementAudioPlayer : IAudioPlayer
 {
 #if ANDROID
     private bool _queueCommandsInstalled;
 #endif
 
+    // Where the track was when the old platform player went away (see OnHandlerChanging).
+    private TimeSpan? _resumeAt;
+
     public MediaElementAudioPlayer()
     {
         View = new MediaElement
         {
-            ShouldAutoPlay = true,
+            ShouldAutoPlay = false,
             ShouldShowPlaybackControls = false,
             WidthRequest = 1,
             HeightRequest = 1,
@@ -33,10 +36,15 @@ public sealed class MediaElementAudioPlayer : IAudioPlayer
         View.StateChanged += OnStateChanged;
         View.MediaEnded += OnMediaEnded;
         View.MediaFailed += OnMediaFailed;
+        View.HandlerChanging += OnHandlerChanging;
 
 #if ANDROID
-        // A new handler (e.g. the window was recreated) comes with a new media session.
-        View.HandlerChanged += (_, _) => _queueCommandsInstalled = false;
+        // A new handler (e.g. the window was recreated) comes with a new player and media session.
+        View.HandlerChanged += (_, _) =>
+        {
+            _queueCommandsInstalled = false;
+            View.Dispatcher.Dispatch(InstallQueueCommands);
+        };
 #endif
     }
 
@@ -95,27 +103,67 @@ public sealed class MediaElementAudioPlayer : IAudioPlayer
             View.MetadataTitle = track.Title;
             View.MetadataArtist = track.Artist;
             View.MetadataArtworkUrl = track.ThumbnailUrl ?? string.Empty;
+
+            // Auto-play only for a source set here, on purpose (see OnHandlerChanging).
+            _resumeAt = null;
+            View.ShouldAutoPlay = true;
             View.Source = MediaSource.FromUri(stream.Url);
             View.Play();
-
-#if ANDROID
-            // The session exists once the view is on screen; installed on the first track, kept after.
-            _queueCommandsInstalled = _queueCommandsInstalled || MediaSessionQueueCommands.TryInstall(
-                View,
-                () => NextRequested?.Invoke(this, EventArgs.Empty),
-                () => PreviousRequested?.Invoke(this, EventArgs.Empty));
-#endif
+            InstallQueueCommands();
         });
     }
 
     public void Pause() => MainThread.BeginInvokeOnMainThread(View.Pause);
 
-    public void Resume() => MainThread.BeginInvokeOnMainThread(View.Play);
+    public void Resume() => MainThread.BeginInvokeOnMainThread(async () =>
+    {
+        InstallQueueCommands();
+        View.Play();
+
+        // After the window was recreated the new player starts the track from the beginning.
+        if (_resumeAt is { } position)
+        {
+            _resumeAt = null;
+            await View.SeekTo(position, CancellationToken.None);
+        }
+    });
 
     public void Stop() => MainThread.BeginInvokeOnMainThread(View.Stop);
 
     public Task SeekAsync(TimeSpan position, CancellationToken cancellationToken = default) =>
         MainThread.InvokeOnMainThreadAsync(() => View.SeekTo(position, cancellationToken));
+
+    /// <remarks>
+    /// When Android closes the window but keeps the app running, the next start builds a new window,
+    /// and the view gets a new handler with a new platform player. That player loads the old Source
+    /// again; with auto-play still on it would suddenly start the old track - at full volume, while
+    /// the user only opened the app. So the new player only loads the track, paused, and Resume
+    /// continues where the old one stopped.
+    /// </remarks>
+    private void OnHandlerChanging(object? sender, HandlerChangingEventArgs e)
+    {
+        if (e.OldHandler is not null && View.Source is not null)
+        {
+            _resumeAt = View.Position;
+        }
+
+        View.ShouldAutoPlay = false;
+    }
+
+    // A partial method with no body is removed by the compiler together with its calls,
+    // so on Windows (no media session to set up) the calls simply disappear.
+    partial void InstallQueueCommands();
+
+#if ANDROID
+    // The session exists once the view is on screen; installed once per player, kept after.
+    partial void InstallQueueCommands()
+    {
+        _queueCommandsInstalled = _queueCommandsInstalled || MediaSessionQueueCommands.TryInstall(
+            View,
+            () => NextRequested?.Invoke(this, EventArgs.Empty),
+            () => PreviousRequested?.Invoke(this, EventArgs.Empty));
+    }
+#endif
 
     private static PlaybackState Map(MediaElementState state) => state switch
     {

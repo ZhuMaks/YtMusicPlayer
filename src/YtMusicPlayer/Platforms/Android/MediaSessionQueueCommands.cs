@@ -6,7 +6,10 @@ using CommunityToolkit.Maui.Views;
 
 namespace YtMusicPlayer;
 
-/// <summary>Puts <see cref="QueueCommandsPlayer"/> into the media session the toolkit created.</summary>
+/// <summary>
+/// Puts <see cref="QueueCommandsPlayer"/> into the media session the toolkit created, and turns on
+/// audio focus handling for its player (<see cref="AudioFocus"/>).
+/// </summary>
 /// <remarks>
 /// MediaElement keeps its session private, so it is read by reflection. typeof(...) with literal
 /// member names lets the trimmer see what is used. If a toolkit update renames the members, this
@@ -33,6 +36,8 @@ internal static class MediaSessionQueueCommands
 
         if (player is not QueueCommandsPlayer)
         {
+            // First time for this player (a new window brings a new one).
+            AudioFocus.Enable(player);
             session.Player = new QueueCommandsPlayer(player, next, previous);
         }
 
