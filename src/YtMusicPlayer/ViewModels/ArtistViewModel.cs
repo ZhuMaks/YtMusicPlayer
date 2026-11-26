@@ -1,9 +1,11 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
 using YtMusicPlayer.Core.Abstractions;
 using YtMusicPlayer.Core.Models;
 using YtMusicPlayer.Localization;
+using YtMusicPlayer.Messages;
 using YtMusicPlayer.Resources.Strings;
 using YtMusicPlayer.Services;
 using YtMusicPlayer.Views;
@@ -22,10 +24,19 @@ public sealed partial class ArtistViewModel : ObservableObject, IQueryAttributab
     private readonly IChannelService _channels;
     private readonly PlayerViewModel _player;
     private readonly PlaylistOpener _opener;
+    private readonly IPlaylistRepository _playlists;
+    private readonly IDialogService _dialogs;
     private Track? _track;
 
-    public ArtistViewModel(IChannelService channels, PlayerViewModel player, PlaylistOpener opener)
+    public ArtistViewModel(
+        IChannelService channels,
+        PlayerViewModel player,
+        PlaylistOpener opener,
+        IPlaylistRepository playlists,
+        IDialogService dialogs)
     {
+        _playlists = playlists;
+        _dialogs = dialogs;
         _channels = channels;
         _player = player;
         _opener = opener;
@@ -135,6 +146,26 @@ public sealed partial class ArtistViewModel : ObservableObject, IQueryAttributab
 
         _player.EnableShuffle();
         return _player.PlayAsync(Tracks.ToList(), Random.Shared.Next(Tracks.Count));
+    }
+
+    /// <summary>Keeps the author's tracks as an own playlist (named after the author, can be changed).</summary>
+    [RelayCommand]
+    private async Task SaveAsPlaylistAsync()
+    {
+        if (Tracks.Count == 0)
+        {
+            return;
+        }
+
+        var name = await _dialogs.PromptAsync(AppResources.Common_SaveAsPlaylist, AppResources.Common_PlaylistName, Title);
+        if (name is null)
+        {
+            return;
+        }
+
+        await _playlists.CreateAsync(name, Tracks.ToList());
+        WeakReferenceMessenger.Default.Send(new PlaylistsChangedMessage());
+        _player.ShowInfo(Loc.Format(AppResources.Playlist_SavedFormat, name));
     }
 
     private async Task<IReadOnlyList<PlaylistInfo>> LoadPlaylistsAsync(ChannelInfo channel)

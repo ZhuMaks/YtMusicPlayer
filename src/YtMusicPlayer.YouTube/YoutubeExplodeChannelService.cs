@@ -10,11 +10,14 @@ namespace YtMusicPlayer.YouTube;
 /// <remarks>
 /// A track only stores the artist name parsed from its title ("Nightcore - Song" gives "Nightcore"),
 /// not the channel that uploaded it, so the channel is looked up from the video when the page opens.
-/// YouTube has no "playlists of this channel" request that works without the API, so the playlists
-/// are found by searching for the channel's name and keeping those it made.
+/// The channel's playlists come from its "Playlists" tab (<see cref="ChannelPlaylistsPage"/>);
+/// if that page cannot be read, from a playlist search for the channel's name, keeping those it made.
 /// </remarks>
-public sealed class YoutubeExplodeChannelService(YoutubeClient client) : IChannelService
+public sealed class YoutubeExplodeChannelService(YoutubeClient client, HttpClient http) : IChannelService
 {
+    // Without this cookie YouTube may answer from Europe with its cookie consent page instead.
+    private const string ConsentCookie = "SOCS=CAISEwgDEgk0ODE3Nzk3MjQaAmVuIAEaBgiA_LyaBg";
+
     // How many playlist search results to look through for the channel's own ones.
     private const int PlaylistSearchDepth = 80;
 
@@ -62,6 +65,37 @@ public sealed class YoutubeExplodeChannelService(YoutubeClient client) : IChanne
     {
         ArgumentNullException.ThrowIfNull(channel);
 
+        try
+        {
+            var fromTab = await ReadPlaylistsTabAsync(channel, cancellationToken).ConfigureAwait(false);
+            if (fromTab.Count > 0)
+            {
+                return fromTab.Take(maxPlaylists).ToList();
+            }
+        }
+        catch (Exception ex) when (ex is HttpRequestException || (ex is TaskCanceledException && !cancellationToken.IsCancellationRequested))
+        {
+            System.Diagnostics.Debug.WriteLine($"[Channel] Playlists tab failed, searching instead: {ex.Message}");
+        }
+
+        return await SearchOwnPlaylistsAsync(channel, maxPlaylists, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<IReadOnlyList<PlaylistInfo>> ReadPlaylistsTabAsync(ChannelInfo channel, CancellationToken cancellationToken)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"https://www.youtube.com/channel/{Uri.EscapeDataString(channel.Id)}/playlists");
+        request.Headers.TryAddWithoutValidation("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36");
+        request.Headers.TryAddWithoutValidation("Accept-Language", "en-US,en;q=0.9");
+        request.Headers.TryAddWithoutValidation("Cookie", ConsentCookie);
+
+        using var response = await http.SendAsync(request, cancellationToken).ConfigureAwait(false);
+        response.EnsureSuccessStatusCode();
+        var html = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+        return ChannelPlaylistsPage.Parse(html, channel.Title);
+    }
+
+    private async Task<IReadOnlyList<PlaylistInfo>> SearchOwnPlaylistsAsync(ChannelInfo channel, int maxPlaylists, CancellationToken cancellationToken)
+    {
         var playlists = new List<PlaylistInfo>(maxPlaylists);
         var seen = 0;
         await foreach (var result in client.Search.GetPlaylistsAsync(channel.Title, cancellationToken))

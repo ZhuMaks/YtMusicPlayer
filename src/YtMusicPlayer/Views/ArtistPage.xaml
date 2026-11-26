@@ -37,15 +37,21 @@
           </Grid>
 
           <!-- Phone: round buttons, the main action biggest and on the right (as on the playlist page). -->
-          <Grid IsVisible="{OnPlatform Android=True, Default=False}" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
-            <ImageButton Grid.Column="1" Source="icon_shuffle.png" Style="{StaticResource RoundTonalButton}"
+          <Grid IsVisible="{OnPlatform Android=True, Default=False}" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="12">
+            <!-- Keep the author's tracks as an own playlist. -->
+            <ImageButton Source="icon_add.png" Style="{StaticResource RoundTonalButton}"
+                         IsVisible="{Binding HasTracks}" Command="{Binding SaveAsPlaylistCommand}" />
+            <ImageButton Grid.Column="2" Source="icon_shuffle.png" Style="{StaticResource RoundTonalButton}"
                          VerticalOptions="Center" Command="{Binding ShufflePlayCommand}" />
-            <ImageButton Grid.Column="2" Source="icon_play.png" Style="{StaticResource RoundPrimaryButton}"
+            <ImageButton Grid.Column="3" Source="icon_play.png" Style="{StaticResource RoundPrimaryButton}"
                          Command="{Binding PlayAllCommand}" />
           </Grid>
           <HorizontalStackLayout IsVisible="{OnPlatform WinUI=True, Default=False}" Spacing="8">
             <Button Text="{loc:Tr Playlist_Play}" ImageSource="icon_play.png" Style="{StaticResource PrimaryButton}" Command="{Binding PlayAllCommand}" />
             <Button Text="{loc:Tr Player_Shuffle}" ImageSource="icon_shuffle.png" Style="{StaticResource SecondaryButton}" Command="{Binding ShufflePlayCommand}" />
+            <Button Text="{loc:Tr Common_Save}" ImageSource="icon_add.png" Style="{StaticResource SecondaryButton}"
+                    IsVisible="{Binding HasTracks}" Command="{Binding SaveAsPlaylistCommand}"
+                    ToolTipProperties.Text="{loc:Tr Playlist_SaveTooltip}" />
           </HorizontalStackLayout>
 
           <!-- Playlists the channel made. -->
