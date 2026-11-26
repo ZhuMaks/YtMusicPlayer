@@ -150,6 +150,7 @@ public static class MauiProgram
         // Transient: built with the page, so its texts (e.g. the language list) follow the language.
         services.AddTransient<SettingsViewModel>();
         services.AddTransient<LyricsViewModel>();
+        services.AddTransient<ArtistViewModel>();
     }
 
     // Transient: Shell creates each tab's page once and keeps it.
@@ -163,5 +164,6 @@ public static class MauiProgram
         services.AddTransient<QueuePage>();
         services.AddTransient<SettingsPage>();
         services.AddTransient<LyricsPage>();
+        services.AddTransient<ArtistPage>();
     }
 }

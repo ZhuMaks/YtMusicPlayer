@@ -25,7 +25,12 @@
             <Image Source="{Binding CurrentTrack.ThumbnailUrl, Converter={StaticResource UrlToImage}}" Aspect="AspectFill" />
           </Border>
           <Label Text="{Binding CurrentTrack.Title}" FontSize="24" FontAttributes="Bold" LineBreakMode="TailTruncation" />
-          <Label Text="{Binding CurrentTrack.Artist}" Style="{StaticResource Secondary}" FontSize="16" />
+          <Label Text="{Binding CurrentTrack.Artist}" Style="{StaticResource Secondary}" FontSize="16">
+            <!-- A tap opens the author page (the channel that uploaded the track). -->
+            <Label.GestureRecognizers>
+              <TapGestureRecognizer Command="{Binding OpenArtistCommand}" />
+            </Label.GestureRecognizers>
+          </Label>
           <HorizontalStackLayout Spacing="10">
             <Button Text="{loc:Tr Player_RadioFromTrack}" ImageSource="icon_radio.png" Style="{StaticResource PrimaryButton}"
                     Command="{Binding StartRadioFromCurrentCommand}" />
@@ -92,7 +97,12 @@
             <Grid ColumnDefinitions="*,Auto" Margin="0,6,0,0">
               <VerticalStackLayout Spacing="2">
                 <Label Text="{Binding CurrentTrack.Title}" FontSize="20" FontAttributes="Bold" LineBreakMode="TailTruncation" />
-                <Label Text="{Binding CurrentTrack.Artist}" Style="{StaticResource Secondary}" FontSize="14" LineBreakMode="TailTruncation" />
+                <Label Text="{Binding CurrentTrack.Artist}" Style="{StaticResource Secondary}" FontSize="14" LineBreakMode="TailTruncation">
+                  <!-- A tap opens the author page (the channel that uploaded the track). -->
+                  <Label.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding OpenArtistCommand}" />
+                  </Label.GestureRecognizers>
+                </Label>
               </VerticalStackLayout>
               <ImageButton Grid.Column="1" Source="{Binding LikeIcon}" Style="{StaticResource IconButton}"
                            Command="{Binding ToggleLikeCommand}" VerticalOptions="Center" />

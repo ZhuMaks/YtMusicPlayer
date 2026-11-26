@@ -19,9 +19,11 @@ public sealed partial class TrackMenu
     private readonly PlayerViewModel _player;
     private readonly IPlaylistRepository _playlists;
     private readonly IDialogService _dialogs;
+    private readonly INavigationService _navigation;
 
-    public TrackMenu(PlayerViewModel player, IPlaylistRepository playlists, IDialogService dialogs)
+    public TrackMenu(PlayerViewModel player, IPlaylistRepository playlists, IDialogService dialogs, INavigationService navigation)
     {
+        _navigation = navigation;
         _player = player;
         _playlists = playlists;
         _dialogs = dialogs;
@@ -42,6 +44,7 @@ public sealed partial class TrackMenu
             AppResources.Menu_AddToQueue,
             AppResources.Menu_AddToPlaylist,
             AppResources.Player_RadioFromTrack,
+            AppResources.Menu_GoToAuthor,
         };
 
         var choice = await _dialogs.ChooseAsync(track.Title, actions, host?.RemoveActionText);
@@ -65,6 +68,10 @@ public sealed partial class TrackMenu
         else if (choice == AppResources.Player_RadioFromTrack)
         {
             await _player.StartRadioAsync(track);
+        }
+        else if (choice == AppResources.Menu_GoToAuthor)
+        {
+            await _navigation.OpenArtistAsync(track);
         }
         else if (host is not null && choice == host.RemoveActionText)
         {

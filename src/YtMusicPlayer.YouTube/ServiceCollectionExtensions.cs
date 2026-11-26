@@ -31,6 +31,7 @@ public static class ServiceCollectionExtensions
             new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(15) })));
         services.AddSingleton<ITrackSearchService, YoutubeExplodeSearchService>();
         services.AddSingleton<IPlaylistSearchService, YoutubeExplodePlaylistSearchService>();
+        services.AddSingleton<IChannelService, YoutubeExplodeChannelService>();
         services.AddSingleton<IAudioStreamResolver, YoutubeExplodeStreamResolver>();
         services.AddSingleton<IRadioService, YoutubeExplodeRadioService>();
         services.AddSingleton<IChartService, YoutubeExplodeChartService>();

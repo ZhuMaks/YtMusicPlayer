@@ -1,3 +1,4 @@
+using YtMusicPlayer.Core.Models;
 using YtMusicPlayer.ViewModels;
 
 namespace YtMusicPlayer.Services;
@@ -16,6 +17,9 @@ public interface INavigationService
 
     /// <summary>Goes back to the previous page.</summary>
     Task GoBackAsync();
+
+    /// <summary>Opens the author page of the channel that uploaded <paramref name="track"/>.</summary>
+    Task OpenArtistAsync(Track track);
 
     /// <summary>Opens the lyrics of the playing track.</summary>
     Task OpenLyricsAsync();

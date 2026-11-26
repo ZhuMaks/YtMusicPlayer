@@ -225,6 +225,10 @@ public sealed partial class PlayerViewModel : ObservableObject, ITrackListHost, 
     [RelayCommand]
     private Task OpenLyricsAsync() => _navigation.OpenLyricsAsync();
 
+    /// <summary>The author page of the playing track (a tap on the artist name in Now playing).</summary>
+    [RelayCommand]
+    private Task OpenArtistAsync() => CurrentTrack is { } track ? _navigation.OpenArtistAsync(track) : Task.CompletedTask;
+
     /// <summary>Asks when to stop the music: in some minutes, at the end of the track, or turns the timer off.</summary>
     [RelayCommand]
     private async Task SetSleepTimerAsync()

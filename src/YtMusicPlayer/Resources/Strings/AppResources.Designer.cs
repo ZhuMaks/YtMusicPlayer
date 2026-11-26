@@ -168,6 +168,51 @@ namespace YtMusicPlayer.Resources.Strings {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Author.
+        /// </summary>
+        internal static string Artist_Kind {
+            get {
+                return ResourceManager.GetString("Artist_Kind", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Could not load the author: {0}.
+        /// </summary>
+        internal static string Artist_LoadErrorFormat {
+            get {
+                return ResourceManager.GetString("Artist_LoadErrorFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Loading the author's tracks….
+        /// </summary>
+        internal static string Artist_Loading {
+            get {
+                return ResourceManager.GetString("Artist_Loading", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This author has no tracks to play..
+        /// </summary>
+        internal static string Artist_NoTracks {
+            get {
+                return ResourceManager.GetString("Artist_NoTracks", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Uploads.
+        /// </summary>
+        internal static string Artist_Uploads {
+            get {
+                return ResourceManager.GetString("Artist_Uploads", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Cancel.
         /// </summary>
         internal static string Common_Cancel {
@@ -794,6 +839,15 @@ namespace YtMusicPlayer.Resources.Strings {
         internal static string Menu_AlreadyInFormat {
             get {
                 return ResourceManager.GetString("Menu_AlreadyInFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Go to author.
+        /// </summary>
+        internal static string Menu_GoToAuthor {
+            get {
+                return ResourceManager.GetString("Menu_GoToAuthor", resourceCulture);
             }
         }
         

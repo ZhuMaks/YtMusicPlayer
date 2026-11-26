@@ -205,6 +205,12 @@
   <data name="Home_CommunityPlaylists" xml:space="preserve"><value>Playlists from the community</value></data>
   <data name="Search_Playlists" xml:space="preserve"><value>Playlists</value></data>
   <data name="Search_Tracks" xml:space="preserve"><value>Songs</value></data>
+  <data name="Artist_Kind" xml:space="preserve"><value>Author</value></data>
+  <data name="Artist_Loading" xml:space="preserve"><value>Loading the author's tracks…</value></data>
+  <data name="Artist_NoTracks" xml:space="preserve"><value>This author has no tracks to play.</value></data>
+  <data name="Artist_LoadErrorFormat" xml:space="preserve"><value>Could not load the author: {0}</value></data>
+  <data name="Artist_Uploads" xml:space="preserve"><value>Uploads</value></data>
+  <data name="Menu_GoToAuthor" xml:space="preserve"><value>Go to author</value></data>
   <data name="Crash_Title" xml:space="preserve"><value>Crash report</value></data>
   <data name="Crash_LastFormat" xml:space="preserve"><value>The app closed with an error on {0}.</value></data>
   <data name="Crash_Hint" xml:space="preserve"><value>Send the report to the developer: it shows what went wrong. It contains no personal data.</value></data>

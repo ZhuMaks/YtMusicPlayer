@@ -1,3 +1,4 @@
+using YtMusicPlayer.Core.Models;
 using YtMusicPlayer.ViewModels;
 using YtMusicPlayer.Views;
 
@@ -15,6 +16,12 @@ public sealed class ShellNavigationService : INavigationService
         });
 
     public Task GoBackAsync() => Shell.Current.GoToAsync("..");
+
+    public Task OpenArtistAsync(Track track) =>
+        Shell.Current.GoToAsync(ArtistPage.Route, new ShellNavigationQueryParameters
+        {
+            [ArtistPage.TrackParameter] = track,
+        });
 
     public Task OpenLyricsAsync() => Shell.Current.GoToAsync(LyricsPage.Route);
 

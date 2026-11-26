@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:YtMusicPlayer.ViewModels"
+             xmlns:controls="clr-namespace:YtMusicPlayer.Controls"
+             xmlns:loc="clr-namespace:YtMusicPlayer.Localization"
+             x:Class="YtMusicPlayer.Views.ArtistPage"
+             x:DataType="vm:ArtistViewModel"
+             Title="{Binding Title}">
+
+  <!-- Sidebar, back button and player bar around the page (Controls/AppFrame.xaml). -->
+  <controls:AppFrame>
+    <CollectionView Margin="16,0"
+                    ItemsSource="{Binding Tracks}"
+                    ItemTemplate="{StaticResource TrackRowTemplate}"
+                    SelectionMode="Single"
+                    SelectedItem="{Binding SelectedTrack}">
+      <CollectionView.Header>
+        <!-- Header: round channel picture, name, actions, playlists. It scrolls away with the list. -->
+        <VerticalStackLayout Padding="{OnPlatform Default='12,20,12,8', Android='8,12,8,8'}" Spacing="14">
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="20">
+            <Border WidthRequest="{OnPlatform Default=140, Android=96}" HeightRequest="{OnPlatform Default=140, Android=96}"
+                    StrokeThickness="0" StrokeShape="RoundRectangle 70" BackgroundColor="{StaticResource SurfaceRaised}">
+              <Image Source="{Binding AvatarUrl}" Aspect="AspectFill" />
+            </Border>
+            <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="6">
+              <Label Text="{loc:Tr Artist_Kind}" Style="{StaticResource Caption}" />
+              <Label Text="{Binding Title}" FontSize="{OnPlatform Default=34, Android=24}" FontAttributes="Bold"
+                     LineBreakMode="TailTruncation" MaxLines="2" />
+              <!-- No ColumnSpacing: it would indent the text even while the indicator is hidden. -->
+              <Grid ColumnDefinitions="Auto,*">
+                <ActivityIndicator IsRunning="{Binding IsLoading}" IsVisible="{Binding IsLoading}" Margin="0,0,8,0"
+                                   Color="{StaticResource Primary}" HeightRequest="18" WidthRequest="18" />
+                <Label Grid.Column="1" Text="{Binding StatusText}" Style="{StaticResource Secondary}" VerticalOptions="Center" />
+              </Grid>
+            </VerticalStackLayout>
+          </Grid>
+
+          <!-- Phone: round buttons, the main action biggest and on the right (as on the playlist page). -->
+          <Grid IsVisible="{OnPlatform Android=True, Default=False}" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
+            <ImageButton Grid.Column="1" Source="icon_shuffle.png" Style="{StaticResource RoundTonalButton}"
+                         VerticalOptions="Center" Command="{Binding ShufflePlayCommand}" />
+            <ImageButton Grid.Column="2" Source="icon_play.png" Style="{StaticResource RoundPrimaryButton}"
+                         Command="{Binding PlayAllCommand}" />
+          </Grid>
+          <HorizontalStackLayout IsVisible="{OnPlatform WinUI=True, Default=False}" Spacing="8">
+            <Button Text="{loc:Tr Playlist_Play}" ImageSource="icon_play.png" Style="{StaticResource PrimaryButton}" Command="{Binding PlayAllCommand}" />
+            <Button Text="{loc:Tr Player_Shuffle}" ImageSource="icon_shuffle.png" Style="{StaticResource SecondaryButton}" Command="{Binding ShufflePlayCommand}" />
+          </HorizontalStackLayout>
+
+          <!-- Playlists the channel made. -->
+          <VerticalStackLayout IsVisible="{Binding HasPlaylists}" Spacing="10">
+            <Label Text="{loc:Tr Search_Playlists}" Style="{StaticResource SectionTitle}" />
+            <CollectionView HeightRequest="210" ItemsSource="{Binding Playlists}"
+                            ItemTemplate="{StaticResource PlaylistCardTemplate}" ItemsLayout="HorizontalList"
+                            SelectionMode="Single" SelectedItem="{Binding SelectedPlaylist}" />
+          </VerticalStackLayout>
+
+          <Label Text="{loc:Tr Artist_Uploads}" Style="{StaticResource SectionTitle}" IsVisible="{Binding HasTracks}" />
+        </VerticalStackLayout>
+      </CollectionView.Header>
+    </CollectionView>
+  </controls:AppFrame>
+</ContentPage>
