@@ -300,4 +300,15 @@
   <data name="SmartCache_Limit" xml:space="preserve"><value>Місце під кеш</value></data>
   <data name="SmartCache_UsedFormat" xml:space="preserve"><value>Зайнято: {0}</value></data>
   <data name="SmartCache_InDownloadsFormat" xml:space="preserve"><value>{0} — розумний кеш</value></data>
+  <data name="Download_FolderTitle" xml:space="preserve"><value>Папка для завантажень</value></data>
+  <data name="Download_FolderChange" xml:space="preserve"><value>Змінити папку</value></data>
+  <data name="Download_FolderPrivate" xml:space="preserve"><value>У програмі (приватно)</value></data>
+  <data name="Download_FolderAppOption" xml:space="preserve"><value>У програмі (приватно, видаляється разом з нею)</value></data>
+  <data name="Download_FolderMusicOption" xml:space="preserve"><value>Музика/YtMusicPlayer (видно іншим плеєрам)</value></data>
+  <data name="Download_FolderPickOption" xml:space="preserve"><value>Вибрати папку…</value></data>
+  <data name="Download_FolderNotWritable" xml:space="preserve"><value>У цю папку не вдається зберігати. Виберіть іншу.</value></data>
+  <data name="Download_MoveTitle" xml:space="preserve"><value>Перенести завантаження?</value></data>
+  <data name="Download_MoveMessageFormat" xml:space="preserve"><value>Перенести вже завантажені треки ({0}) у нову папку? Інакше туди підуть лише нові.</value></data>
+  <data name="Download_MoveAccept" xml:space="preserve"><value>Перенести</value></data>
+  <data name="Download_MovedFormat" xml:space="preserve"><value>Перенесено: {0}</value></data>
 </root>

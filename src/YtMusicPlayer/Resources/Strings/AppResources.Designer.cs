@@ -465,6 +465,69 @@ namespace YtMusicPlayer.Resources.Strings {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to In the app (private, removed with the app).
+        /// </summary>
+        internal static string Download_FolderAppOption {
+            get {
+                return ResourceManager.GetString("Download_FolderAppOption", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Change folder.
+        /// </summary>
+        internal static string Download_FolderChange {
+            get {
+                return ResourceManager.GetString("Download_FolderChange", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Music/YtMusicPlayer (other players see it).
+        /// </summary>
+        internal static string Download_FolderMusicOption {
+            get {
+                return ResourceManager.GetString("Download_FolderMusicOption", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Can't save to that folder. Choose another one..
+        /// </summary>
+        internal static string Download_FolderNotWritable {
+            get {
+                return ResourceManager.GetString("Download_FolderNotWritable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Choose a folder….
+        /// </summary>
+        internal static string Download_FolderPickOption {
+            get {
+                return ResourceManager.GetString("Download_FolderPickOption", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to In the app (private).
+        /// </summary>
+        internal static string Download_FolderPrivate {
+            get {
+                return ResourceManager.GetString("Download_FolderPrivate", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Download folder.
+        /// </summary>
+        internal static string Download_FolderTitle {
+            get {
+                return ResourceManager.GetString("Download_FolderTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Downloaded tracks play without the internet. Hold a track or playlist (right-click on a PC), use its menu (…), or the download button of a playlist..
         /// </summary>
         internal static string Download_Hint {
@@ -488,6 +551,42 @@ namespace YtMusicPlayer.Resources.Strings {
         internal static string Download_LocationFormat {
             get {
                 return ResourceManager.GetString("Download_LocationFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Move.
+        /// </summary>
+        internal static string Download_MoveAccept {
+            get {
+                return ResourceManager.GetString("Download_MoveAccept", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Moved: {0}.
+        /// </summary>
+        internal static string Download_MovedFormat {
+            get {
+                return ResourceManager.GetString("Download_MovedFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Move the {0} downloaded tracks to the new folder too? Otherwise only new downloads go there..
+        /// </summary>
+        internal static string Download_MoveMessageFormat {
+            get {
+                return ResourceManager.GetString("Download_MoveMessageFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Move the downloads?.
+        /// </summary>
+        internal static string Download_MoveTitle {
+            get {
+                return ResourceManager.GetString("Download_MoveTitle", resourceCulture);
             }
         }
         

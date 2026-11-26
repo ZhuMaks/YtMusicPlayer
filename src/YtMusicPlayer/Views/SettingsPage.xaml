@@ -122,8 +122,16 @@
               <Label Text="{loc:Tr Download_WifiOnly}" VerticalOptions="Center" />
               <Switch Grid.Column="1" IsToggled="{Binding DownloadsWifiOnly}" OnColor="{StaticResource Primary}" />
             </Grid>
-            <Button Text="{loc:Tr Download_Open}" ImageSource="icon_download.png" Style="{StaticResource SecondaryButton}"
-                    HorizontalOptions="Start" Command="{Binding OpenDownloadsCommand}" />
+            <!-- Where new downloads go; changing it offers to move the files already there. -->
+            <VerticalStackLayout Spacing="2">
+              <Label Text="{loc:Tr Download_FolderTitle}" />
+              <Label Text="{Binding DownloadFolderText}" Style="{StaticResource Secondary}" FontSize="12" LineBreakMode="MiddleTruncation" />
+            </VerticalStackLayout>
+            <HorizontalStackLayout Spacing="8">
+              <Button Text="{loc:Tr Download_FolderChange}" Style="{StaticResource SecondaryButton}" Command="{Binding ChangeDownloadFolderCommand}" />
+              <Button Text="{loc:Tr Download_Open}" ImageSource="icon_download.png" Style="{StaticResource SecondaryButton}"
+                      Command="{Binding OpenDownloadsCommand}" />
+            </HorizontalStackLayout>
           </VerticalStackLayout>
         </Border>
 

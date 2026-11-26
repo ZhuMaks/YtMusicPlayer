@@ -146,6 +146,24 @@ public sealed class DownloadManagerTests : IDisposable
     }
 
     [Fact]
+    public async Task MoveAll_TakesTheFilesAndCoversToTheNewFolder()
+    {
+        _manager.Enqueue([T("a")]);
+        await WaitUntil(() => _manager.GetState("a") == DownloadState.Downloaded);
+        var newFolder = Path.Combine(_folder, "moved");
+
+        Assert.Equal(1, await _manager.MoveAllAsync(newFolder));
+
+        var moved = _manager.GetDownloaded().Single();
+        Assert.Equal(Path.Combine(newFolder, "a.webm"), moved.FilePath);
+        Assert.Equal(Path.Combine(newFolder, "a.jpg"), moved.Track.ThumbnailUrl);
+        Assert.True(File.Exists(moved.FilePath));
+        Assert.Empty(Directory.GetFiles(_folder));
+        Assert.Equal(moved, (await _repository.GetAllAsync()).Single());
+        Assert.Equal(newFolder, _manager.Folder);
+    }
+
+    [Fact]
     public async Task OfflineFirstResolver_PlaysDownloadedTracksFromTheirFile()
     {
         var online = new OnlineResolver();

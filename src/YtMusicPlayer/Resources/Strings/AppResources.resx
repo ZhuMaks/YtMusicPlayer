@@ -300,4 +300,15 @@
   <data name="SmartCache_Limit" xml:space="preserve"><value>Space for it</value></data>
   <data name="SmartCache_UsedFormat" xml:space="preserve"><value>In use: {0}</value></data>
   <data name="SmartCache_InDownloadsFormat" xml:space="preserve"><value>{0} by the smart cache</value></data>
+  <data name="Download_FolderTitle" xml:space="preserve"><value>Download folder</value></data>
+  <data name="Download_FolderChange" xml:space="preserve"><value>Change folder</value></data>
+  <data name="Download_FolderPrivate" xml:space="preserve"><value>In the app (private)</value></data>
+  <data name="Download_FolderAppOption" xml:space="preserve"><value>In the app (private, removed with the app)</value></data>
+  <data name="Download_FolderMusicOption" xml:space="preserve"><value>Music/YtMusicPlayer (other players see it)</value></data>
+  <data name="Download_FolderPickOption" xml:space="preserve"><value>Choose a folder…</value></data>
+  <data name="Download_FolderNotWritable" xml:space="preserve"><value>Can't save to that folder. Choose another one.</value></data>
+  <data name="Download_MoveTitle" xml:space="preserve"><value>Move the downloads?</value></data>
+  <data name="Download_MoveMessageFormat" xml:space="preserve"><value>Move the {0} downloaded tracks to the new folder too? Otherwise only new downloads go there.</value></data>
+  <data name="Download_MoveAccept" xml:space="preserve"><value>Move</value></data>
+  <data name="Download_MovedFormat" xml:space="preserve"><value>Moved: {0}</value></data>
 </root>

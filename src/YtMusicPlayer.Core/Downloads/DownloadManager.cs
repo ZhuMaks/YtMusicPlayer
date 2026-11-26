@@ -21,7 +21,7 @@ public sealed class DownloadManager : IDisposable
     private readonly IDownloadRepository _repository;
     private readonly IDownloadConditions _conditions;
     private readonly TimeProvider _time;
-    private readonly string _folder;
+    private string _folder;
     private readonly Lock _lock = new();
     private readonly Dictionary<string, DownloadedTrack> _downloaded = new(StringComparer.Ordinal);
     private readonly LinkedList<Track> _queue = new();
@@ -49,8 +49,76 @@ public sealed class DownloadManager : IDisposable
         _conditions.Changed += OnConditionsChanged;
     }
 
-    /// <summary>Folder of the downloaded files.</summary>
-    public string Folder => _folder;
+    /// <summary>Folder for new downloads (files downloaded earlier stay where they are unless moved).</summary>
+    public string Folder
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return _folder;
+            }
+        }
+
+        set
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(value);
+            lock (_lock)
+            {
+                _folder = value;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Moves every downloaded file (and its saved cover) into <paramref name="folder"/>, which then
+    /// becomes the folder for new downloads. Returns how many tracks were moved.
+    /// </summary>
+    public async Task<int> MoveAllAsync(string folder, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(folder);
+
+        Directory.CreateDirectory(folder);
+        Folder = folder;
+
+        var moved = 0;
+        foreach (var download in GetDownloaded())
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var target = Path.Combine(folder, Path.GetFileName(download.FilePath));
+            if (string.Equals(Path.GetFullPath(target), Path.GetFullPath(download.FilePath), StringComparison.Ordinal)
+                || !File.Exists(download.FilePath))
+            {
+                continue;
+            }
+
+            // File.Move also works across drives (it copies, then deletes).
+            await Task.Run(() => File.Move(download.FilePath, target, overwrite: true), cancellationToken).ConfigureAwait(false);
+
+            var track = download.Track;
+            if (IsOwnCover(download) && File.Exists(track.ThumbnailUrl))
+            {
+                var coverTarget = Path.Combine(folder, Path.GetFileName(track.ThumbnailUrl!));
+                File.Move(track.ThumbnailUrl!, coverTarget, overwrite: true);
+                track = track with { ThumbnailUrl = coverTarget };
+            }
+
+            var updated = download with { Track = track, FilePath = target };
+            lock (_lock)
+            {
+                if (_downloaded.ContainsKey(track.Id))
+                {
+                    _downloaded[track.Id] = updated;
+                }
+            }
+
+            await _repository.AddAsync(updated, cancellationToken).ConfigureAwait(false);
+            moved++;
+        }
+
+        Raise(null, DownloadState.Downloaded);
+        return moved;
+    }
 
     /// <summary>A download was queued, progressed, finished, failed or was removed. Any thread.</summary>
     public event EventHandler<DownloadChangedEventArgs>? Changed;
@@ -349,8 +417,9 @@ public sealed class DownloadManager : IDisposable
         var outcome = DownloadState.None;
         try
         {
-            Directory.CreateDirectory(_folder);
-            var result = await _downloader.DownloadAsync(track, _folder, new Reporter(this, track.Id), cts.Token).ConfigureAwait(false);
+            var folder = Folder;
+            Directory.CreateDirectory(folder);
+            var result = await _downloader.DownloadAsync(track, folder, new Reporter(this, track.Id), cts.Token).ConfigureAwait(false);
 
             // The saved cover replaces the web one, so the list looks right offline too.
             bool automatic;
@@ -424,18 +493,22 @@ public sealed class DownloadManager : IDisposable
         }
     }
 
-    private void DeleteFiles(DownloadedTrack download)
+    private static void DeleteFiles(DownloadedTrack download)
     {
         TryDelete(download.FilePath);
-
-        // Only our own saved cover, never anything outside the downloads folder.
-        if (download.Track.ThumbnailUrl is { } cover
-            && Path.IsPathRooted(cover)
-            && Path.GetFullPath(cover).StartsWith(Path.GetFullPath(_folder), StringComparison.Ordinal))
+        if (IsOwnCover(download))
         {
-            TryDelete(cover);
+            TryDelete(download.Track.ThumbnailUrl!);
         }
     }
+
+    // A cover saved by the downloader: a local file named after the track, next to its audio.
+    // Anything else (a web address, some other file) is never deleted or moved.
+    private static bool IsOwnCover(DownloadedTrack download) =>
+        download.Track.ThumbnailUrl is { } cover
+        && Path.IsPathRooted(cover)
+        && Path.GetFileNameWithoutExtension(cover) == download.Track.Id
+        && string.Equals(Path.GetDirectoryName(cover), Path.GetDirectoryName(download.FilePath), StringComparison.Ordinal);
 
     private static void TryDelete(string path)
     {

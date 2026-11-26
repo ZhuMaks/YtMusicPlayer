@@ -20,6 +20,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     private readonly ILanguageService _languages;
     private readonly SearchViewModel _search;
     private readonly PlayerViewModel _player;
+    private readonly IDialogService _dialogs;
     private readonly IExternalBrowser _browser;
     private readonly IAuthService _auth;
     private readonly LibrarySyncService _sync;
@@ -41,10 +42,13 @@ public sealed partial class SettingsViewModel : ObservableObject
         DownloadManager downloads,
         AppDownloadConditions downloadConditions,
         PlaybackEnhancements enhancements,
-        SmartCacheScheduler smartCache)
+        SmartCacheScheduler smartCache,
+        IDialogService dialogs)
     {
+        _dialogs = dialogs;
         _smartCache = smartCache;
         _enhancements = enhancements;
+        DownloadFolderText = DownloadLocations.Describe(downloads.Folder);
         SmartCacheUsageText = string.Empty;
         SmartCacheLimits = SmartCacheScheduler.LimitChoicesMb.Select(mb => SizeFormatter.Format(mb * 1024 * 1024)).ToArray();
         SmartCacheEnabled = smartCache.IsEnabled;
@@ -159,6 +163,69 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     [RelayCommand]
     private Task OpenDownloadsAsync() => _navigation.OpenDownloadsAsync();
+
+    /// <summary>Where new downloads go: "In the app (private)" or a path.</summary>
+    [ObservableProperty]
+    public partial string DownloadFolderText { get; set; }
+
+    /// <summary>Lets the user choose the downloads folder, and moves the files already downloaded.</summary>
+    [RelayCommand]
+    private async Task ChangeDownloadFolderAsync()
+    {
+        var choice = await _dialogs.ChooseAsync(
+            AppResources.Download_FolderTitle,
+            new[] { AppResources.Download_FolderAppOption, AppResources.Download_FolderMusicOption, AppResources.Download_FolderPickOption });
+
+        string? folder = null;
+        if (choice == AppResources.Download_FolderAppOption)
+        {
+            folder = DownloadLocations.AppFolder;
+        }
+        else if (choice == AppResources.Download_FolderMusicOption)
+        {
+            folder = DownloadLocations.MusicFolder;
+        }
+        else if (choice == AppResources.Download_FolderPickOption)
+        {
+            var picked = await CommunityToolkit.Maui.Storage.FolderPicker.Default.PickAsync(CancellationToken.None);
+            folder = picked.IsSuccessful ? picked.Folder?.Path : null;
+        }
+
+        if (folder is null || string.Equals(folder, _downloads.Folder, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        if (!await DownloadLocations.PrepareAsync(folder))
+        {
+            _player.ShowInfo(AppResources.Download_FolderNotWritable);
+            return;
+        }
+
+        var count = _downloads.GetDownloaded().Count;
+        if (count > 0 && await _dialogs.ConfirmAsync(
+                AppResources.Download_MoveTitle,
+                Loc.Format(AppResources.Download_MoveMessageFormat, count),
+                AppResources.Download_MoveAccept))
+        {
+            try
+            {
+                var moved = await _downloads.MoveAllAsync(folder);
+                _player.ShowInfo(Loc.Format(AppResources.Download_MovedFormat, moved));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                _player.ShowInfo(Loc.Format(AppResources.Export_FailedFormat, ex.Message));
+            }
+        }
+        else
+        {
+            _downloads.Folder = folder;
+        }
+
+        DownloadLocations.Save(folder);
+        DownloadFolderText = DownloadLocations.Describe(folder);
+    }
 
     private async Task UpdateDownloadsSummaryAsync()
     {

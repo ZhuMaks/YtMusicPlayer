@@ -44,7 +44,7 @@ public sealed partial class DownloadsViewModel : ObservableObject
     public bool HasProgress => ProgressText.Length > 0;
 
     /// <summary>Where the files are. On Android the folder is private to the app (other apps cannot see it).</summary>
-    public string LocationText => DeviceInfo.Platform == DevicePlatform.Android
+    public string LocationText => DownloadLocations.IsPrivate(_downloads.Folder)
         ? AppResources.Download_PrivateLocation
         : Loc.Format(AppResources.Download_LocationFormat, _downloads.Folder);
 

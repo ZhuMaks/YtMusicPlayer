@@ -146,7 +146,7 @@ public static class MauiProgram
             sp.GetRequiredService<IDownloadRepository>(),
             sp.GetRequiredService<IDownloadConditions>(),
             sp.GetRequiredService<TimeProvider>(),
-            Path.Combine(FileSystem.AppDataDirectory, "downloads")));
+            DownloadLocations.SavedOrDefault()));
 
         services.AddSingleton<SmartCache>();
         services.AddSingleton<SmartCacheScheduler>();

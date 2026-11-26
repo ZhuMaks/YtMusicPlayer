@@ -53,6 +53,7 @@ public partial class App : Application
 
         // Which tracks are on the device: read once, so they play offline from the first track.
         _ = downloads.InitializeAsync();
+        DownloadLocations.AnnounceToMediaLibrary(downloads);
     }
 
     protected override Window CreateWindow(IActivationState? activationState)
