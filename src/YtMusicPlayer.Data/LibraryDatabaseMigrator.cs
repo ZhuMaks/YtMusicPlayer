@@ -25,6 +25,8 @@ internal static class LibraryDatabaseMigrator
         db.Database.OpenConnection();
         try
         {
+            UseWriteAheadLog(db);
+
             if (created)
             {
                 SetVersion(connection, CurrentVersion);
@@ -236,6 +238,15 @@ internal static class LibraryDatabaseMigrator
     // v10: downloads made by the smart cache are marked, so it removes only its own.
     private static void UpgradeTo10(LibraryDbContext db) =>
         db.Database.ExecuteSqlRaw("""ALTER TABLE "Downloads" ADD COLUMN "IsAutomatic" INTEGER NOT NULL DEFAULT 0;""");
+
+    /// <remarks>
+    /// In SQLite's default mode a write locks the whole file, so a long write (the sync merging
+    /// months of history) made every read wait - on the UI thread that froze the app until Android
+    /// closed it. In WAL mode ("write-ahead log") readers and the writer no longer wait for each
+    /// other, and writes are faster too. The setting is stored in the database file itself.
+    /// </remarks>
+    private static void UseWriteAheadLog(LibraryDbContext db) =>
+        db.Database.ExecuteSqlRaw("PRAGMA journal_mode=WAL;");
 
     private static int GetVersion(DbConnection connection)
     {

@@ -154,7 +154,8 @@ public sealed partial class HistoryViewModel : ObservableObject
         try
         {
             var since = Since;
-            var stats = await _history.GetStatsAsync(since);
+            // Worker threads: SQLite runs its "async" queries synchronously (see HomeViewModel).
+            var stats = await Task.Run(() => _history.GetStatsAsync(since));
             if (version != _version)
             {
                 return;
@@ -208,7 +209,8 @@ public sealed partial class HistoryViewModel : ObservableObject
     private async Task LoadPageAsync(int version)
     {
         var oldestFirst = Sort == HistorySort.Oldest;
-        var plays = await _history.GetPlaysAsync(new HistoryQuery(Since, Search(), PageSize, oldestFirst, _lastLoaded));
+        var query = new HistoryQuery(Since, Search(), PageSize, oldestFirst, _lastLoaded);
+        var plays = await Task.Run(() => _history.GetPlaysAsync(query));
         if (version != _version)
         {
             return;
@@ -235,7 +237,8 @@ public sealed partial class HistoryViewModel : ObservableObject
 
     private async Task LoadTracksAsync(int version, DateTimeOffset since)
     {
-        var counts = await _history.GetTrackCountsAsync(new HistoryQuery(since, Search(), MaxTracks));
+        var query = new HistoryQuery(since, Search(), MaxTracks);
+        var counts = await Task.Run(() => _history.GetTrackCountsAsync(query));
         if (version != _version || counts.Count == 0)
         {
             return;

@@ -69,6 +69,33 @@ public sealed class LibraryDatabaseMigratorTests : IDisposable
         Assert.Equal("https://i.ytimg.com/vi/app/mqdefault.jpg", plays[0].Track.ThumbnailUrl);
     }
 
+    [Fact]
+    public void AFileDatabase_UsesTheWriteAheadLog()
+    {
+        // WAL needs a real file (an in-memory database has no log): readers then never wait for a writer.
+        var path = Path.Combine(Path.GetTempPath(), $"ytmp-wal-{Guid.NewGuid():N}.db3");
+        try
+        {
+            using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={path};Pooling=False"))
+            {
+                connection.Open();
+                using var db = new InMemoryContextFactory(connection).CreateDbContext();
+                LibraryDatabaseMigrator.Migrate(db);
+
+                using var command = connection.CreateCommand();
+                command.CommandText = "PRAGMA journal_mode;";
+                Assert.Equal("wal", (string?)command.ExecuteScalar());
+            }
+        }
+        finally
+        {
+            foreach (var file in new[] { path, path + "-wal", path + "-shm" })
+            {
+                File.Delete(file);
+            }
+        }
+    }
+
     private void Execute(string sql)
     {
         using var command = _connection.CreateCommand();

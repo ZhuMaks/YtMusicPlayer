@@ -331,9 +331,12 @@ public sealed partial class HomeViewModel : ObservableObject, IRecipient<Languag
             await LoadLocalShelvesAsync(includeYouTube: true);
 
             // All parts are built at the same time; each is shown as soon as it is ready.
-            var discovery = _discovery.BuildAsync();
-            var community = _community.FindAsync();
-            var gotEngine = ReplaceSections(kind => s_engineKinds.Contains(kind), await _engine.BuildHomeFeedAsync());
+            // On worker threads: SQLite queries run synchronously inside their "async" methods, so
+            // started from here they would hold the UI thread (and with a big history, freeze it).
+            var discovery = Task.Run(() => _discovery.BuildAsync());
+            var community = Task.Run(() => _community.FindAsync());
+            var engine = Task.Run(() => _engine.BuildHomeFeedAsync());
+            var gotEngine = ReplaceSections(kind => s_engineKinds.Contains(kind), await engine);
             var gotDiscovery = ReplaceSections(kind => !s_engineKinds.Contains(kind), await discovery);
             var gotCommunity = ReplaceCommunity(await community);
 
