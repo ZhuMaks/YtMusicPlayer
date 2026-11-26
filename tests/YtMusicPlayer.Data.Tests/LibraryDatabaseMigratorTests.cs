@@ -57,6 +57,10 @@ public sealed class LibraryDatabaseMigratorTests : IDisposable
         var playlists = new SqlitePlaylistRepository(_factory, TimeProvider.System, new LibraryChangeNotifier());
         var id = await playlists.CreateAsync("Saved", [new Core.Models.Track("app", "App", "A", TimeSpan.FromMinutes(3))]);
         Assert.Single((await playlists.GetAsync(id))!.Tracks);
+        var downloads = new SqliteDownloadRepository(_factory);
+        await downloads.AddAsync(new Core.Downloads.DownloadedTrack(
+            new Core.Models.Track("app", "App", "A", TimeSpan.FromMinutes(3)), "/downloads/app.webm", 10, DateTimeOffset.UtcNow));
+        Assert.Single(await downloads.GetAllAsync());
 
         // Only the play from the app is left; the imported tracks are gone completely.
         var plays = await repository.GetMostPlayedAsync(DateTimeOffset.MinValue, 10);

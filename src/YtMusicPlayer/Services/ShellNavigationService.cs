@@ -23,6 +23,8 @@ public sealed class ShellNavigationService : INavigationService
             [ArtistPage.TrackParameter] = track,
         });
 
+    public Task OpenDownloadsAsync() => Shell.Current.GoToAsync(DownloadsPage.Route);
+
     public Task OpenLyricsAsync() => Shell.Current.GoToAsync(LyricsPage.Route);
 
     // "//" = absolute route: switches to the tab instead of pushing a page on the current one.

@@ -217,4 +217,23 @@
   <data name="Crash_Share" xml:space="preserve"><value>Share report</value></data>
   <data name="Crash_Delete" xml:space="preserve"><value>Delete</value></data>
   <data name="Crash_ShareTitle" xml:space="preserve"><value>YtMusicPlayer crash report</value></data>
+  <data name="Download_Title" xml:space="preserve"><value>Downloads</value></data>
+  <data name="Download_All" xml:space="preserve"><value>Download</value></data>
+  <data name="Download_Open" xml:space="preserve"><value>Open downloads</value></data>
+  <data name="Download_Empty" xml:space="preserve"><value>Nothing downloaded yet.</value></data>
+  <data name="Download_Hint" xml:space="preserve"><value>Downloaded tracks play without the internet. Use the track menu (…) or the download button of a playlist.</value></data>
+  <data name="Download_StartedFormat" xml:space="preserve"><value>Downloading “{0}”</value></data>
+  <data name="Download_QueuedFormat" xml:space="preserve"><value>Added to downloads: {0}</value></data>
+  <data name="Download_AllAlready" xml:space="preserve"><value>Everything here is already downloaded.</value></data>
+  <data name="Download_InProgressFormat" xml:space="preserve"><value>Downloading: {0} left</value></data>
+  <data name="Download_WaitingFormat" xml:space="preserve"><value>Waiting for Wi-Fi: {0} tracks</value></data>
+  <data name="Download_WifiOnly" xml:space="preserve"><value>Download only over Wi-Fi</value></data>
+  <data name="Download_DeleteAll" xml:space="preserve"><value>Delete all</value></data>
+  <data name="Download_DeleteAllTitle" xml:space="preserve"><value>Delete all downloads?</value></data>
+  <data name="Download_DeleteAllMessage" xml:space="preserve"><value>The tracks stay in your library and playlists; they will just need the internet again.</value></data>
+  <data name="Menu_Download" xml:space="preserve"><value>Download</value></data>
+  <data name="Menu_CancelDownload" xml:space="preserve"><value>Cancel download</value></data>
+  <data name="Menu_RemoveDownload" xml:space="preserve"><value>Remove download</value></data>
+  <data name="Size_MbFormat" xml:space="preserve"><value>{0:0} MB</value></data>
+  <data name="Size_GbFormat" xml:space="preserve"><value>{0:0.0} GB</value></data>
 </root>

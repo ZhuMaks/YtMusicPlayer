@@ -26,6 +26,8 @@ public sealed class LibraryDbContext(DbContextOptions<LibraryDbContext> options)
 
     public DbSet<PlaybackSessionEntity> PlaybackSessions => Set<PlaybackSessionEntity>();
 
+    public DbSet<DownloadEntity> Downloads => Set<DownloadEntity>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
@@ -92,6 +94,12 @@ public sealed class LibraryDbContext(DbContextOptions<LibraryDbContext> options)
         {
             session.HasKey(s => s.DeviceId);
             session.Ignore(s => s.TrackIdList);
+        });
+
+        // Keep in sync with LibraryDatabaseMigrator.UpgradeTo9.
+        modelBuilder.Entity<DownloadEntity>(download =>
+        {
+            download.HasKey(d => d.TrackId);
         });
     }
 }

@@ -47,14 +47,17 @@
                 <Label Grid.Column="1" Text="{Binding StatusText}" Style="{StaticResource Secondary}" VerticalOptions="Center" />
               </Grid>
               <!-- Phone: one row of round buttons, the main action biggest and on the right (as in YouTube Music). -->
-              <Grid IsVisible="{OnPlatform Android=True, Default=False}" ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="12">
+              <Grid IsVisible="{OnPlatform Android=True, Default=False}" ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto" ColumnSpacing="12">
                 <ImageButton Source="icon_add.png" Style="{StaticResource RoundTonalButton}"
                              IsVisible="{Binding IsReadOnlyList}" Command="{Binding SaveAsPlaylistCommand}" />
                 <ImageButton Grid.Column="1" Source="icon_more.png" Style="{StaticResource RoundTonalButton}"
                              IsVisible="{Binding IsOwnPlaylist}" Command="{Binding ShowMenuCommand}" />
-                <ImageButton Grid.Column="3" Source="icon_shuffle.png" Style="{StaticResource RoundTonalButton}"
+                <!-- Download the whole list to the device. -->
+                <ImageButton Grid.Column="2" Source="icon_download.png" Style="{StaticResource RoundTonalButton}"
+                             Command="{Binding DownloadAllCommand}" />
+                <ImageButton Grid.Column="4" Source="icon_shuffle.png" Style="{StaticResource RoundTonalButton}"
                              VerticalOptions="Center" Command="{Binding ShufflePlayCommand}" />
-                <ImageButton Grid.Column="4" Source="icon_play.png" Style="{StaticResource RoundPrimaryButton}"
+                <ImageButton Grid.Column="5" Source="icon_play.png" Style="{StaticResource RoundPrimaryButton}"
                              Command="{Binding PlayAllCommand}" />
               </Grid>
 
@@ -62,6 +65,7 @@
               <FlexLayout Wrap="Wrap" IsVisible="{OnPlatform WinUI=True, Default=False}">
                 <Button Margin="0,0,8,8" Text="{loc:Tr Playlist_Play}" ImageSource="icon_play.png" Style="{StaticResource PrimaryButton}" Command="{Binding PlayAllCommand}" />
                 <Button Margin="0,0,8,8" Text="{loc:Tr Player_Shuffle}" ImageSource="icon_shuffle.png" Style="{StaticResource SecondaryButton}" Command="{Binding ShufflePlayCommand}" />
+                <Button Margin="0,0,8,8" Text="{loc:Tr Download_All}" ImageSource="icon_download.png" Style="{StaticResource SecondaryButton}" Command="{Binding DownloadAllCommand}" />
 
                 <!-- Mixes, charts, YouTube lists: keep a copy as an own playlist. -->
                 <Button Margin="0,0,8,8" Text="{loc:Tr Common_Save}" ImageSource="icon_add.png" Style="{StaticResource SecondaryButton}"

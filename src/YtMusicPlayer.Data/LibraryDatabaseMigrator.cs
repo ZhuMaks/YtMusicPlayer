@@ -16,7 +16,7 @@ namespace YtMusicPlayer.Data;
 internal static class LibraryDatabaseMigrator
 {
     /// <summary>Version of the schema described by <see cref="LibraryDbContext"/>.</summary>
-    public const int CurrentVersion = 8;
+    public const int CurrentVersion = 9;
 
     public static void Migrate(LibraryDbContext db)
     {
@@ -72,6 +72,12 @@ internal static class LibraryDatabaseMigrator
             {
                 UpgradeTo8(db);
                 SetVersion(connection, 8);
+            }
+
+            if (version < 9)
+            {
+                UpgradeTo9(db);
+                SetVersion(connection, 9);
             }
         }
         finally
@@ -202,6 +208,22 @@ internal static class LibraryDatabaseMigrator
                 "TrackIds" TEXT NOT NULL,
                 "Position" TEXT NOT NULL,
                 "UpdatedAtUtc" TEXT NOT NULL);
+            """);
+    }
+
+    // v9: tracks downloaded to this device.
+    private static void UpgradeTo9(LibraryDbContext db)
+    {
+        db.Database.ExecuteSqlRaw("""
+            CREATE TABLE IF NOT EXISTS "Downloads" (
+                "TrackId" TEXT NOT NULL CONSTRAINT "PK_Downloads" PRIMARY KEY,
+                "Title" TEXT NOT NULL,
+                "Artist" TEXT NOT NULL,
+                "Duration" TEXT NOT NULL,
+                "ThumbnailUrl" TEXT NULL,
+                "FilePath" TEXT NOT NULL,
+                "SizeBytes" INTEGER NOT NULL,
+                "DownloadedAtUtc" TEXT NOT NULL);
             """);
     }
 

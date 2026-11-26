@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using YtMusicPlayer.Core.Abstractions;
+using YtMusicPlayer.Core.Downloads;
 using YtMusicPlayer.Core.Models;
 using YtMusicPlayer.Localization;
 using YtMusicPlayer.Messages;
@@ -20,9 +21,16 @@ public sealed partial class TrackMenu
     private readonly IPlaylistRepository _playlists;
     private readonly IDialogService _dialogs;
     private readonly INavigationService _navigation;
+    private readonly DownloadManager _downloads;
 
-    public TrackMenu(PlayerViewModel player, IPlaylistRepository playlists, IDialogService dialogs, INavigationService navigation)
+    public TrackMenu(
+        PlayerViewModel player,
+        IPlaylistRepository playlists,
+        IDialogService dialogs,
+        INavigationService navigation,
+        DownloadManager downloads)
     {
+        _downloads = downloads;
         _navigation = navigation;
         _player = player;
         _playlists = playlists;
@@ -45,6 +53,7 @@ public sealed partial class TrackMenu
             AppResources.Menu_AddToPlaylist,
             AppResources.Player_RadioFromTrack,
             AppResources.Menu_GoToAuthor,
+            DownloadActionText(_downloads.GetState(track.Id)),
         };
 
         var choice = await _dialogs.ChooseAsync(track.Title, actions, host?.RemoveActionText);
@@ -73,11 +82,28 @@ public sealed partial class TrackMenu
         {
             await _navigation.OpenArtistAsync(track);
         }
+        else if (choice == AppResources.Menu_Download)
+        {
+            _downloads.Enqueue([track]);
+            _player.ShowInfo(Loc.Format(AppResources.Download_StartedFormat, track.Title));
+        }
+        else if (choice == AppResources.Menu_CancelDownload || choice == AppResources.Menu_RemoveDownload)
+        {
+            await _downloads.RemoveAsync(track.Id);
+        }
         else if (host is not null && choice == host.RemoveActionText)
         {
             await host.RemoveAsync(track);
         }
     }
+
+    // One item that follows the track's state: download it, stop downloading it, or delete it.
+    private static string DownloadActionText(DownloadState state) => state switch
+    {
+        DownloadState.Queued or DownloadState.Downloading => AppResources.Menu_CancelDownload,
+        DownloadState.Downloaded => AppResources.Menu_RemoveDownload,
+        _ => AppResources.Menu_Download,
+    };
 
     private async Task AddToPlaylistAsync(Track track)
     {

@@ -1,0 +1,415 @@
+using YtMusicPlayer.Core.Abstractions;
+using YtMusicPlayer.Core.Models;
+
+namespace YtMusicPlayer.Core.Downloads;
+
+/// <summary>
+/// Keeps tracks on the device: a queue of downloads (a few at a time, when the conditions allow),
+/// the list of what is downloaded, and the local file of a track for offline playback.
+/// </summary>
+/// <remarks>
+/// State lives in memory, guarded by one lock, and every change is announced through
+/// <see cref="Changed"/> (on a background thread). The database only remembers finished downloads,
+/// so after a restart the queue is empty and the downloaded tracks are all there.
+/// </remarks>
+public sealed class DownloadManager : IDisposable
+{
+    /// <summary>Downloads running at the same time: faster than one, without hogging the connection.</summary>
+    public const int MaxParallel = 2;
+
+    private readonly ITrackDownloader _downloader;
+    private readonly IDownloadRepository _repository;
+    private readonly IDownloadConditions _conditions;
+    private readonly TimeProvider _time;
+    private readonly string _folder;
+    private readonly Lock _lock = new();
+    private readonly Dictionary<string, DownloadedTrack> _downloaded = new(StringComparer.Ordinal);
+    private readonly LinkedList<Track> _queue = new();
+    private readonly Dictionary<string, CancellationTokenSource> _running = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, double> _progress = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _failed = new(StringComparer.Ordinal);
+    private readonly CancellationTokenSource _shutdown = new();
+    private Task? _loading;
+
+    public DownloadManager(
+        ITrackDownloader downloader,
+        IDownloadRepository repository,
+        IDownloadConditions conditions,
+        TimeProvider time,
+        string folder)
+    {
+        _downloader = downloader;
+        _repository = repository;
+        _conditions = conditions;
+        _time = time;
+        _folder = folder;
+        _conditions.Changed += OnConditionsChanged;
+    }
+
+    /// <summary>A download was queued, progressed, finished, failed or was removed. Any thread.</summary>
+    public event EventHandler<DownloadChangedEventArgs>? Changed;
+
+    /// <summary>Queued and running downloads.</summary>
+    public int PendingCount
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return _queue.Count + _running.Count;
+            }
+        }
+    }
+
+    /// <summary>Downloads are waiting because the conditions do not allow them (e.g. no Wi-Fi).</summary>
+    public bool IsWaitingForConditions => PendingCount > 0 && !_conditions.CanDownloadNow;
+
+    /// <summary>Space taken by the downloaded audio.</summary>
+    public long TotalBytes
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return _downloaded.Values.Sum(d => d.SizeBytes);
+            }
+        }
+    }
+
+    /// <summary>Reads what was downloaded before (once; later calls return the same task).</summary>
+    public Task InitializeAsync()
+    {
+        lock (_lock)
+        {
+            return _loading ??= LoadAsync();
+        }
+    }
+
+    public DownloadState GetState(string trackId)
+    {
+        lock (_lock)
+        {
+            if (_downloaded.ContainsKey(trackId))
+            {
+                return DownloadState.Downloaded;
+            }
+
+            if (_running.ContainsKey(trackId))
+            {
+                return DownloadState.Downloading;
+            }
+
+            if (_queue.Any(t => t.Id == trackId))
+            {
+                return DownloadState.Queued;
+            }
+
+            return _failed.Contains(trackId) ? DownloadState.Failed : DownloadState.None;
+        }
+    }
+
+    /// <summary>The audio file of a downloaded track, or null (also when the file has gone missing).</summary>
+    public string? GetLocalFile(string trackId)
+    {
+        DownloadedTrack? download;
+        lock (_lock)
+        {
+            _downloaded.TryGetValue(trackId, out download);
+        }
+
+        return download is not null && File.Exists(download.FilePath) ? download.FilePath : null;
+    }
+
+    /// <summary>Downloaded tracks, newest first.</summary>
+    public IReadOnlyList<DownloadedTrack> GetDownloaded()
+    {
+        lock (_lock)
+        {
+            return _downloaded.Values.OrderByDescending(d => d.DownloadedAt).ToList();
+        }
+    }
+
+    /// <summary>Queues the tracks that are not downloaded or queued yet; returns how many were added.</summary>
+    public int Enqueue(IEnumerable<Track> tracks)
+    {
+        ArgumentNullException.ThrowIfNull(tracks);
+
+        var added = new List<string>();
+        lock (_lock)
+        {
+            foreach (var track in tracks)
+            {
+                if (_downloaded.ContainsKey(track.Id) || _running.ContainsKey(track.Id) || _queue.Any(t => t.Id == track.Id))
+                {
+                    continue;
+                }
+
+                _failed.Remove(track.Id);
+                _queue.AddLast(track);
+                added.Add(track.Id);
+            }
+        }
+
+        foreach (var id in added)
+        {
+            Raise(id, DownloadState.Queued);
+        }
+
+        Pump();
+        return added.Count;
+    }
+
+    /// <summary>Cancels a queued or running download, or deletes a downloaded track.</summary>
+    public async Task RemoveAsync(string trackId)
+    {
+        DownloadedTrack? removed = null;
+        lock (_lock)
+        {
+            var queued = _queue.FirstOrDefault(t => t.Id == trackId);
+            if (queued is not null)
+            {
+                _queue.Remove(queued);
+            }
+
+            // The running download cleans up after itself when it sees the cancellation.
+            if (_running.TryGetValue(trackId, out var cts))
+            {
+                cts.Cancel();
+            }
+
+            if (_downloaded.Remove(trackId, out var download))
+            {
+                removed = download;
+            }
+
+            _failed.Remove(trackId);
+        }
+
+        if (removed is not null)
+        {
+            DeleteFiles(removed);
+            await _repository.RemoveAsync(trackId).ConfigureAwait(false);
+        }
+
+        Raise(trackId, DownloadState.None);
+    }
+
+    /// <summary>Cancels everything and deletes all downloaded tracks.</summary>
+    public async Task RemoveAllAsync()
+    {
+        List<DownloadedTrack> removed;
+        lock (_lock)
+        {
+            _queue.Clear();
+            foreach (var cts in _running.Values)
+            {
+                cts.Cancel();
+            }
+
+            removed = [.. _downloaded.Values];
+            _downloaded.Clear();
+            _failed.Clear();
+        }
+
+        foreach (var download in removed)
+        {
+            DeleteFiles(download);
+        }
+
+        await _repository.RemoveAllAsync().ConfigureAwait(false);
+        Raise(null, DownloadState.None);
+    }
+
+    public void Dispose()
+    {
+        _conditions.Changed -= OnConditionsChanged;
+
+        // Cancelled, not disposed: running downloads still hold linked tokens of it.
+        _shutdown.Cancel();
+    }
+
+    private async Task LoadAsync()
+    {
+        var stored = await _repository.GetAllAsync().ConfigureAwait(false);
+        var missing = new List<string>();
+        lock (_lock)
+        {
+            foreach (var download in stored)
+            {
+                // Deleted by the system or the user (e.g. "clear data"): forget it.
+                if (File.Exists(download.FilePath))
+                {
+                    _downloaded[download.Track.Id] = download;
+                }
+                else
+                {
+                    missing.Add(download.Track.Id);
+                }
+            }
+        }
+
+        foreach (var id in missing)
+        {
+            await _repository.RemoveAsync(id).ConfigureAwait(false);
+        }
+
+        Raise(null, DownloadState.Downloaded);
+    }
+
+    private void OnConditionsChanged(object? sender, EventArgs e)
+    {
+        Pump();
+
+        // Waiting / not waiting is shown on screen.
+        Raise(null, DownloadState.Queued);
+    }
+
+    // Starts queued downloads while there is a free slot and the conditions allow it.
+    private void Pump()
+    {
+        while (_conditions.CanDownloadNow && !_shutdown.IsCancellationRequested)
+        {
+            Track next;
+            CancellationTokenSource cts;
+            lock (_lock)
+            {
+                if (_running.Count >= MaxParallel || _queue.First is not { } first)
+                {
+                    return;
+                }
+
+                next = first.Value;
+                _queue.RemoveFirst();
+                cts = CancellationTokenSource.CreateLinkedTokenSource(_shutdown.Token);
+                _running[next.Id] = cts;
+                _progress[next.Id] = 0;
+            }
+
+            _ = RunAsync(next, cts);
+        }
+    }
+
+    private async Task RunAsync(Track track, CancellationTokenSource cts)
+    {
+        Raise(track.Id, DownloadState.Downloading);
+        var outcome = DownloadState.None;
+        try
+        {
+            Directory.CreateDirectory(_folder);
+            var result = await _downloader.DownloadAsync(track, _folder, new Reporter(this, track.Id), cts.Token).ConfigureAwait(false);
+
+            // The saved cover replaces the web one, so the list looks right offline too.
+            var download = new DownloadedTrack(
+                track with { ThumbnailUrl = result.ThumbnailPath ?? track.ThumbnailUrl },
+                result.FilePath,
+                result.SizeBytes,
+                _time.GetUtcNow());
+
+            if (cts.IsCancellationRequested)
+            {
+                DeleteFiles(download);
+                return;
+            }
+
+            await _repository.AddAsync(download, CancellationToken.None).ConfigureAwait(false);
+
+            // Removed while the row was being written: undo it.
+            bool removedMeanwhile;
+            lock (_lock)
+            {
+                removedMeanwhile = cts.IsCancellationRequested;
+                if (!removedMeanwhile)
+                {
+                    _downloaded[track.Id] = download;
+                }
+            }
+
+            if (removedMeanwhile)
+            {
+                DeleteFiles(download);
+                await _repository.RemoveAsync(track.Id, CancellationToken.None).ConfigureAwait(false);
+                return;
+            }
+
+            outcome = DownloadState.Downloaded;
+        }
+        catch (OperationCanceledException) when (cts.IsCancellationRequested)
+        {
+            // Removed by the user, or the app is closing.
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            System.Diagnostics.Debug.WriteLine($"[Downloads] {track.Id} failed: {ex.Message}");
+            lock (_lock)
+            {
+                _failed.Add(track.Id);
+            }
+
+            outcome = DownloadState.Failed;
+        }
+        finally
+        {
+            // Out of _running under the lock first, so RemoveAsync can no longer reach the source.
+            lock (_lock)
+            {
+                _running.Remove(track.Id);
+                _progress.Remove(track.Id);
+            }
+
+            cts.Dispose();
+            Raise(track.Id, outcome);
+            Pump();
+        }
+    }
+
+    private void DeleteFiles(DownloadedTrack download)
+    {
+        TryDelete(download.FilePath);
+
+        // Only our own saved cover, never anything outside the downloads folder.
+        if (download.Track.ThumbnailUrl is { } cover
+            && Path.IsPathRooted(cover)
+            && Path.GetFullPath(cover).StartsWith(Path.GetFullPath(_folder), StringComparison.Ordinal))
+        {
+            TryDelete(cover);
+        }
+    }
+
+    private static void TryDelete(string path)
+    {
+        try
+        {
+            File.Delete(path);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            System.Diagnostics.Debug.WriteLine($"[Downloads] Could not delete {path}: {ex.Message}");
+        }
+    }
+
+    private void Raise(string? trackId, DownloadState state, double progress = 0) =>
+        Changed?.Invoke(this, new DownloadChangedEventArgs(trackId, state, progress));
+
+    // Progress<T> would post to the UI thread's context; this reports directly, at most every whole percent.
+    private sealed class Reporter(DownloadManager owner, string trackId) : IProgress<double>
+    {
+        private int _lastPercent = -1;
+
+        public void Report(double value)
+        {
+            var percent = (int)(value * 100);
+            if (percent == _lastPercent)
+            {
+                return;
+            }
+
+            _lastPercent = percent;
+            lock (owner._lock)
+            {
+                owner._progress[trackId] = value;
+            }
+
+            owner.Raise(trackId, DownloadState.Downloading, value);
+        }
+    }
+}

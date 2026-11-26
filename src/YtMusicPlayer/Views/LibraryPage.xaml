@@ -23,6 +23,10 @@
       <CollectionView.Header>
         <VerticalStackLayout Padding="8,8,8,0" Spacing="10">
 
+          <!-- Tracks on this device (play without the internet). -->
+          <Button Text="{loc:Tr Download_Title}" ImageSource="icon_download.png" Style="{StaticResource SecondaryButton}"
+                  HorizontalOptions="Start" Command="{Binding OpenDownloadsCommand}" />
+
           <!-- My playlists: own and saved mixes. -->
           <Grid ColumnDefinitions="*,Auto">
             <Label Text="{loc:Tr Sidebar_MyPlaylists}" Style="{StaticResource SectionTitle}" VerticalOptions="Center" />

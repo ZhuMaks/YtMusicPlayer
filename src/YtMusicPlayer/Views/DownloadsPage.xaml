@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:YtMusicPlayer.ViewModels"
+             xmlns:controls="clr-namespace:YtMusicPlayer.Controls"
+             xmlns:loc="clr-namespace:YtMusicPlayer.Localization"
+             x:Class="YtMusicPlayer.Views.DownloadsPage"
+             x:DataType="vm:DownloadsViewModel"
+             Title="{loc:Tr Download_Title}">
+
+  <!-- Sidebar, back button and player bar around the page (Controls/AppFrame.xaml). -->
+  <controls:AppFrame>
+    <CollectionView Margin="16,0"
+                    ItemsSource="{Binding Tracks}"
+                    ItemTemplate="{StaticResource TrackRowTemplate}"
+                    SelectionMode="Single"
+                    SelectedItem="{Binding SelectedTrack}">
+      <CollectionView.Header>
+        <VerticalStackLayout Padding="{OnPlatform Default='12,20,12,12', Android='8,12,8,8'}" Spacing="10">
+          <Label Text="{loc:Tr Download_Title}" FontSize="{OnPlatform Default=34, Android=24}" FontAttributes="Bold" />
+          <Label Text="{Binding SummaryText}" Style="{StaticResource Secondary}" />
+
+          <!-- While something downloads (or waits for Wi-Fi). -->
+          <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding HasProgress}">
+            <ActivityIndicator IsRunning="{Binding HasProgress}" Margin="0,0,8,0"
+                               Color="{StaticResource Primary}" HeightRequest="18" WidthRequest="18" />
+            <Label Grid.Column="1" Text="{Binding ProgressText}" Style="{StaticResource Secondary}" VerticalOptions="Center" />
+          </Grid>
+
+          <!-- Phone: round buttons, the main action biggest and on the right. -->
+          <Grid IsVisible="{OnPlatform Android=True, Default=False}" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="12">
+            <Button Text="{loc:Tr Download_DeleteAll}" Style="{StaticResource SecondaryButton}" VerticalOptions="Center"
+                    IsVisible="{Binding HasTracks}" Command="{Binding DeleteAllCommand}" />
+            <ImageButton Grid.Column="2" Source="icon_shuffle.png" Style="{StaticResource RoundTonalButton}"
+                         VerticalOptions="Center" IsVisible="{Binding HasTracks}" Command="{Binding ShufflePlayCommand}" />
+            <ImageButton Grid.Column="3" Source="icon_play.png" Style="{StaticResource RoundPrimaryButton}"
+                         IsVisible="{Binding HasTracks}" Command="{Binding PlayAllCommand}" />
+          </Grid>
+          <HorizontalStackLayout IsVisible="{OnPlatform WinUI=True, Default=False}" Spacing="8">
+            <Button Text="{loc:Tr Playlist_Play}" ImageSource="icon_play.png" Style="{StaticResource PrimaryButton}"
+                    IsVisible="{Binding HasTracks}" Command="{Binding PlayAllCommand}" />
+            <Button Text="{loc:Tr Player_Shuffle}" ImageSource="icon_shuffle.png" Style="{StaticResource SecondaryButton}"
+                    IsVisible="{Binding HasTracks}" Command="{Binding ShufflePlayCommand}" />
+            <Button Text="{loc:Tr Download_DeleteAll}" Style="{StaticResource SecondaryButton}"
+                    IsVisible="{Binding HasTracks}" Command="{Binding DeleteAllCommand}" />
+          </HorizontalStackLayout>
+
+          <Label Text="{loc:Tr Download_Hint}" Style="{StaticResource Secondary}" FontSize="12" />
+        </VerticalStackLayout>
+      </CollectionView.Header>
+    </CollectionView>
+  </controls:AppFrame>
+</ContentPage>

@@ -102,12 +102,13 @@ public sealed partial class MediaElementAudioPlayer : IAudioPlayer
             // Metadata is shown in system media controls (Android notification, Windows SMTC).
             View.MetadataTitle = track.Title;
             View.MetadataArtist = track.Artist;
-            View.MetadataArtworkUrl = track.ThumbnailUrl ?? string.Empty;
+            View.MetadataArtworkUrl = WebArtwork(track);
 
             // Auto-play only for a source set here, on purpose (see OnHandlerChanging).
             _resumeAt = null;
             View.ShouldAutoPlay = true;
-            View.Source = MediaSource.FromUri(stream.Url);
+            // A downloaded track plays from its file (see OfflineFirstStreamResolver).
+            View.Source = stream.Url.IsFile ? MediaSource.FromFile(stream.Url.LocalPath) : MediaSource.FromUri(stream.Url);
             View.Play();
             InstallQueueCommands();
         });
@@ -164,6 +165,12 @@ public sealed partial class MediaElementAudioPlayer : IAudioPlayer
             () => PreviousRequested?.Invoke(this, EventArgs.Empty));
     }
 #endif
+
+    // The notification loads the cover over HTTP; a downloaded track's cover is a local file.
+    private static string WebArtwork(Track track) =>
+        Uri.TryCreate(track.ThumbnailUrl, UriKind.Absolute, out var uri) && !uri.IsFile
+            ? uri.AbsoluteUri
+            : $"https://i.ytimg.com/vi/{track.Id}/mqdefault.jpg";
 
     private static PlaybackState Map(MediaElementState state) => state switch
     {

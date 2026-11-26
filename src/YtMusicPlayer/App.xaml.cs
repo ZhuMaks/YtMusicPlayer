@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.Messaging;
 using YtMusicPlayer.Core.Abstractions;
+using YtMusicPlayer.Core.Downloads;
 using YtMusicPlayer.Core.Playback;
 using YtMusicPlayer.Core.Sync;
 using YtMusicPlayer.Messages;
@@ -15,7 +16,14 @@ public partial class App : Application
     private readonly PlaybackSessionRecorder _sessions;
 
     // App is created by the DI container (UseMauiApp<App>), so it can receive dependencies.
-    public App(IServiceProvider services, PlayerViewModel player, TrackMenu trackMenu, SidebarViewModel sidebar, LibrarySyncService sync, PlaybackSessionRecorder sessions)
+    public App(
+        IServiceProvider services,
+        PlayerViewModel player,
+        TrackMenu trackMenu,
+        SidebarViewModel sidebar,
+        LibrarySyncService sync,
+        PlaybackSessionRecorder sessions,
+        DownloadManager downloads)
     {
         _services = services;
         _sync = sync;
@@ -34,6 +42,9 @@ public partial class App : Application
         _sync.LibraryUpdated += OnLibrarySynced;
         _sync.Start();
         _sessions.Start();
+
+        // Which tracks are on the device: read once, so they play offline from the first track.
+        _ = downloads.InitializeAsync();
     }
 
     protected override Window CreateWindow(IActivationState? activationState)

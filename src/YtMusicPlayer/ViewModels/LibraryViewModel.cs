@@ -113,6 +113,9 @@ public sealed partial class LibraryViewModel : ObservableObject, ITrackListHost,
     }
 
     [RelayCommand]
+    private Task OpenDownloadsAsync() => _navigation.OpenDownloadsAsync();
+
+    [RelayCommand]
     private async Task CreatePlaylistAsync()
     {
         var name = await _dialogs.PromptAsync(AppResources.Common_NewPlaylist, AppResources.Common_PlaylistName);

@@ -357,6 +357,132 @@ namespace YtMusicPlayer.Resources.Strings {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Download.
+        /// </summary>
+        internal static string Download_All {
+            get {
+                return ResourceManager.GetString("Download_All", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Everything here is already downloaded..
+        /// </summary>
+        internal static string Download_AllAlready {
+            get {
+                return ResourceManager.GetString("Download_AllAlready", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete all.
+        /// </summary>
+        internal static string Download_DeleteAll {
+            get {
+                return ResourceManager.GetString("Download_DeleteAll", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The tracks stay in your library and playlists; they will just need the internet again..
+        /// </summary>
+        internal static string Download_DeleteAllMessage {
+            get {
+                return ResourceManager.GetString("Download_DeleteAllMessage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete all downloads?.
+        /// </summary>
+        internal static string Download_DeleteAllTitle {
+            get {
+                return ResourceManager.GetString("Download_DeleteAllTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Nothing downloaded yet..
+        /// </summary>
+        internal static string Download_Empty {
+            get {
+                return ResourceManager.GetString("Download_Empty", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Downloaded tracks play without the internet. Use the track menu (…) or the download button of a playlist..
+        /// </summary>
+        internal static string Download_Hint {
+            get {
+                return ResourceManager.GetString("Download_Hint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Downloading: {0} left.
+        /// </summary>
+        internal static string Download_InProgressFormat {
+            get {
+                return ResourceManager.GetString("Download_InProgressFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Open downloads.
+        /// </summary>
+        internal static string Download_Open {
+            get {
+                return ResourceManager.GetString("Download_Open", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Added to downloads: {0}.
+        /// </summary>
+        internal static string Download_QueuedFormat {
+            get {
+                return ResourceManager.GetString("Download_QueuedFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Downloading “{0}”.
+        /// </summary>
+        internal static string Download_StartedFormat {
+            get {
+                return ResourceManager.GetString("Download_StartedFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Downloads.
+        /// </summary>
+        internal static string Download_Title {
+            get {
+                return ResourceManager.GetString("Download_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Waiting for Wi-Fi: {0} tracks.
+        /// </summary>
+        internal static string Download_WaitingFormat {
+            get {
+                return ResourceManager.GetString("Download_WaitingFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Download only over Wi-Fi.
+        /// </summary>
+        internal static string Download_WifiOnly {
+            get {
+                return ResourceManager.GetString("Download_WifiOnly", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Anime.
         /// </summary>
         internal static string Genre_Anime {
@@ -843,6 +969,24 @@ namespace YtMusicPlayer.Resources.Strings {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Cancel download.
+        /// </summary>
+        internal static string Menu_CancelDownload {
+            get {
+                return ResourceManager.GetString("Menu_CancelDownload", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Download.
+        /// </summary>
+        internal static string Menu_Download {
+            get {
+                return ResourceManager.GetString("Menu_Download", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Go to author.
         /// </summary>
         internal static string Menu_GoToAuthor {
@@ -875,6 +1019,15 @@ namespace YtMusicPlayer.Resources.Strings {
         internal static string Menu_PlayNext {
             get {
                 return ResourceManager.GetString("Menu_PlayNext", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Remove download.
+        /// </summary>
+        internal static string Menu_RemoveDownload {
+            get {
+                return ResourceManager.GetString("Menu_RemoveDownload", resourceCulture);
             }
         }
         
@@ -1730,6 +1883,24 @@ namespace YtMusicPlayer.Resources.Strings {
         internal static string Sidebar_Toggle {
             get {
                 return ResourceManager.GetString("Sidebar_Toggle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0:0.0} GB.
+        /// </summary>
+        internal static string Size_GbFormat {
+            get {
+                return ResourceManager.GetString("Size_GbFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0:0} MB.
+        /// </summary>
+        internal static string Size_MbFormat {
+            get {
+                return ResourceManager.GetString("Size_MbFormat", resourceCulture);
             }
         }
         

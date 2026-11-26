@@ -2,7 +2,9 @@ using CommunityToolkit.Maui;
 using CommunityToolkit.Maui.Media;
 using Microsoft.Extensions.Logging;
 using Microsoft.Maui.LifecycleEvents;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using YtMusicPlayer.Core.Abstractions;
+using YtMusicPlayer.Core.Downloads;
 using YtMusicPlayer.Core.Playback;
 using YtMusicPlayer.Core.Recommendations;
 using YtMusicPlayer.Core.Sync;
@@ -128,6 +130,21 @@ public static class MauiProgram
         services.AddSingleton<CommunityPlaylistFinder>();
         services.AddSingleton<PlaylistOpener>();
 
+        // Downloads: kept in the app's own folder (no storage permission needed, removed with the app).
+        services.AddSingleton<AppDownloadConditions>();
+        services.AddSingleton<IDownloadConditions>(sp => sp.GetRequiredService<AppDownloadConditions>());
+        services.AddSingleton(sp => new DownloadManager(
+            sp.GetRequiredService<ITrackDownloader>(),
+            sp.GetRequiredService<IDownloadRepository>(),
+            sp.GetRequiredService<IDownloadConditions>(),
+            sp.GetRequiredService<TimeProvider>(),
+            Path.Combine(FileSystem.AppDataDirectory, "downloads")));
+
+        // The player asks this resolver first: a downloaded track plays from its file (Decorator).
+        services.Replace(ServiceDescriptor.Singleton<IAudioStreamResolver>(sp => new OfflineFirstStreamResolver(
+            sp.GetRequiredService<YoutubeExplodeStreamResolver>(),
+            sp.GetRequiredService<DownloadManager>())));
+
         // Library sync between devices (Core logic; local side from Data, cloud side from the Google project).
         services.AddSingleton<LibrarySyncService>();
 
@@ -151,6 +168,7 @@ public static class MauiProgram
         services.AddTransient<SettingsViewModel>();
         services.AddTransient<LyricsViewModel>();
         services.AddTransient<ArtistViewModel>();
+        services.AddTransient<DownloadsViewModel>();
     }
 
     // Transient: Shell creates each tab's page once and keeps it.
@@ -165,5 +183,6 @@ public static class MauiProgram
         services.AddTransient<SettingsPage>();
         services.AddTransient<LyricsPage>();
         services.AddTransient<ArtistPage>();
+        services.AddTransient<DownloadsPage>();
     }
 }

@@ -86,7 +86,8 @@ public sealed class WindowsAudioPlayer : IAudioPlayer, IDisposable
         display.Type = MediaPlaybackType.Music;
         display.MusicProperties.Title = track.Title;
         display.MusicProperties.Artist = track.Artist;
-        if (Uri.TryCreate(track.ThumbnailUrl, UriKind.Absolute, out var cover))
+        // A downloaded track's cover is a local file, which this API cannot open: the web picture then.
+        if (Uri.TryCreate(track.ThumbnailUrl, UriKind.Absolute, out var cover) && !cover.IsFile)
         {
             display.Thumbnail = RandomAccessStreamReference.CreateFromUri(cover);
         }

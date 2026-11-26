@@ -1,7 +1,9 @@
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using YtMusicPlayer.Converters;
 using YtMusicPlayer.Core.Abstractions;
+using YtMusicPlayer.Core.Downloads;
 using YtMusicPlayer.Core.Sync;
 using YtMusicPlayer.Localization;
 using YtMusicPlayer.Resources.Strings;
@@ -23,6 +25,8 @@ public sealed partial class SettingsViewModel : ObservableObject
     private readonly LibrarySyncService _sync;
     private readonly INavigationService _navigation;
     private readonly IDispatcher _dispatcher;
+    private readonly DownloadManager _downloads;
+    private readonly AppDownloadConditions _downloadConditions;
 
     public SettingsViewModel(
         ILanguageService languages,
@@ -31,8 +35,14 @@ public sealed partial class SettingsViewModel : ObservableObject
         IExternalBrowser browser,
         IAuthService auth,
         LibrarySyncService sync,
-        INavigationService navigation)
+        INavigationService navigation,
+        DownloadManager downloads,
+        AppDownloadConditions downloadConditions)
     {
+        _downloads = downloads;
+        _downloadConditions = downloadConditions;
+        DownloadsWifiOnly = downloadConditions.WifiOnly;
+        DownloadsSummaryText = string.Empty;
         _languages = languages;
         _search = search;
         _player = player;
@@ -79,9 +89,32 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty]
     public partial string CrashReportText { get; set; }
 
+    /// <summary>"54 tracks · 312 MB" downloaded to this device.</summary>
+    [ObservableProperty]
+    public partial string DownloadsSummaryText { get; set; }
+
+    /// <summary>Download only over Wi-Fi (a setting of this device).</summary>
+    [ObservableProperty]
+    public partial bool DownloadsWifiOnly { get; set; }
+
+    partial void OnDownloadsWifiOnlyChanged(bool value) => _downloadConditions.WifiOnly = value;
+
+    [RelayCommand]
+    private Task OpenDownloadsAsync() => _navigation.OpenDownloadsAsync();
+
+    private async Task UpdateDownloadsSummaryAsync()
+    {
+        await _downloads.InitializeAsync();
+        var count = _downloads.GetDownloaded().Count;
+        DownloadsSummaryText = count == 0
+            ? AppResources.Download_Empty
+            : $"{Loc.Format(AppResources.Common_TrackCountFormat, count)} · {SizeFormatter.Format(_downloads.TotalBytes)}";
+    }
+
     /// <summary>Called when the page appears: the status follows the sync while the page is visible.</summary>
     public void Activate()
     {
+        _ = UpdateDownloadsSummaryAsync();
         UpdateCrashReport();
         _sync.StateChanged += OnSyncStateChanged;
         _auth.SignInStateChanged += OnSyncStateChanged;

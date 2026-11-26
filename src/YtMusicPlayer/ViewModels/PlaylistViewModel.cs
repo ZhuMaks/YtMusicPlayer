@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using YtMusicPlayer.Core.Abstractions;
+using YtMusicPlayer.Core.Downloads;
 using YtMusicPlayer.Core.Models;
 using YtMusicPlayer.Localization;
 using YtMusicPlayer.Messages;
@@ -22,10 +23,17 @@ public sealed partial class PlaylistViewModel : ObservableObject, IQueryAttribut
     private readonly IPlaylistRepository _playlists;
     private readonly IDialogService _dialogs;
     private readonly INavigationService _navigation;
+    private readonly DownloadManager _downloads;
     private PlaylistRequest? _request;
 
-    public PlaylistViewModel(PlayerViewModel player, IPlaylistRepository playlists, IDialogService dialogs, INavigationService navigation)
+    public PlaylistViewModel(
+        PlayerViewModel player,
+        IPlaylistRepository playlists,
+        IDialogService dialogs,
+        INavigationService navigation,
+        DownloadManager downloads)
     {
+        _downloads = downloads;
         _player = player;
         _playlists = playlists;
         _dialogs = dialogs;
@@ -150,6 +158,21 @@ public sealed partial class PlaylistViewModel : ObservableObject, IQueryAttribut
 
         _player.EnableShuffle();
         return _player.PlayAsync(Tracks.ToList(), Random.Shared.Next(Tracks.Count));
+    }
+
+    /// <summary>Downloads every track of the list that is not on the device yet.</summary>
+    [RelayCommand]
+    private void DownloadAll()
+    {
+        if (Tracks.Count == 0)
+        {
+            return;
+        }
+
+        var added = _downloads.Enqueue(Tracks.ToList());
+        _player.ShowInfo(added == 0
+            ? AppResources.Download_AllAlready
+            : Loc.Format(AppResources.Download_QueuedFormat, added));
     }
 
     /// <summary>Saves a mix / chart / YouTube list as an own playlist, exactly as it is now.</summary>
