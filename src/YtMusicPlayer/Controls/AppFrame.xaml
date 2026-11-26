@@ -41,6 +41,6 @@
               ToolTipProperties.Text="{loc:Tr Nav_Back}" />
     </Grid>
 
-    <controls:PlayerBarView Grid.Row="1" Grid.ColumnSpan="2" />
+    <controls:PlayerBarView x:Name="PlayerBar" Grid.Row="1" Grid.ColumnSpan="2" />
   </Grid.Children>
 </Grid>

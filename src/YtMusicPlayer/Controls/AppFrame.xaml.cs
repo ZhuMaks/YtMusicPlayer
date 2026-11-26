@@ -26,6 +26,20 @@ public partial class AppFrame : Grid
         Unloaded += OnUnloaded;
     }
 
+    /// <summary>
+    /// Whether the player bar is shown (default). The phone's Now playing page turns it off: it is a
+    /// full player itself, and a second progress line moving below it is just noise.
+    /// </summary>
+    public static readonly BindableProperty ShowPlayerBarProperty = BindableProperty.Create(
+        nameof(ShowPlayerBar), typeof(bool), typeof(AppFrame), true,
+        propertyChanged: (bindable, _, newValue) => ((AppFrame)bindable).PlayerBar.IsVisible = (bool)newValue);
+
+    public bool ShowPlayerBar
+    {
+        get => (bool)GetValue(ShowPlayerBarProperty);
+        set => SetValue(ShowPlayerBarProperty, value);
+    }
+
     public View? Body
     {
         get => (View?)GetValue(BodyProperty);

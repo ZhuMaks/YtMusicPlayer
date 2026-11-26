@@ -10,7 +10,8 @@
              Title="{loc:Tr Queue_NowPlaying}">
 
   <!-- Sidebar, back button and player bar around the page (Controls/AppFrame.xaml). -->
-  <controls:AppFrame>
+  <!-- Phone: no mini player here, this page is the full player. -->
+  <controls:AppFrame ShowPlayerBar="{OnPlatform Android=False, Default=True}">
     <Grid>
       <!-- Desktop: now playing on the left, up next on the right. -->
       <Grid x:Name="DesktopLayout" Padding="28,20" ColumnDefinitions="2*,3*" ColumnSpacing="40"
