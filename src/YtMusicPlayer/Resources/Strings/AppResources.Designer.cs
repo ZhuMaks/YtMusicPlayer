@@ -393,6 +393,15 @@ namespace YtMusicPlayer.Resources.Strings {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Playlists from the community.
+        /// </summary>
+        internal static string Home_CommunityPlaylists {
+            get {
+                return ResourceManager.GetString("Home_CommunityPlaylists", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Continue.
         /// </summary>
         internal static string Home_Continue {
@@ -1410,6 +1419,15 @@ namespace YtMusicPlayer.Resources.Strings {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Playlists.
+        /// </summary>
+        internal static string Search_Playlists {
+            get {
+                return ResourceManager.GetString("Search_Playlists", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Type a query to find music..
         /// </summary>
         internal static string Search_Prompt {
@@ -1442,6 +1460,15 @@ namespace YtMusicPlayer.Resources.Strings {
         internal static string Search_SearchingFormat {
             get {
                 return ResourceManager.GetString("Search_SearchingFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Songs.
+        /// </summary>
+        internal static string Search_Tracks {
+            get {
+                return ResourceManager.GetString("Search_Tracks", resourceCulture);
             }
         }
         

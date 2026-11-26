@@ -202,4 +202,7 @@
   <data name="Sleep_Off" xml:space="preserve"><value>Вимкнути таймер</value></data>
   <data name="Sleep_RemainingFormat" xml:space="preserve"><value>Зупинка через {0}</value></data>
   <data name="Sleep_UntilTrackEnd" xml:space="preserve"><value>Зупинка після треку</value></data>
+  <data name="Home_CommunityPlaylists" xml:space="preserve"><value>Плейлисти від спільноти</value></data>
+  <data name="Search_Playlists" xml:space="preserve"><value>Плейлисти</value></data>
+  <data name="Search_Tracks" xml:space="preserve"><value>Треки</value></data>
 </root>

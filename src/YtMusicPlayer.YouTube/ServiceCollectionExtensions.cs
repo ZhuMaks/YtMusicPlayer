@@ -30,6 +30,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton(_ => new YoutubeClient(new HttpClient(
             new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(15) })));
         services.AddSingleton<ITrackSearchService, YoutubeExplodeSearchService>();
+        services.AddSingleton<IPlaylistSearchService, YoutubeExplodePlaylistSearchService>();
         services.AddSingleton<IAudioStreamResolver, YoutubeExplodeStreamResolver>();
         services.AddSingleton<IRadioService, YoutubeExplodeRadioService>();
         services.AddSingleton<IChartService, YoutubeExplodeChartService>();

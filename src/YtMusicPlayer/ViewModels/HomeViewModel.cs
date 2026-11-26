@@ -51,10 +51,13 @@ public sealed partial class HomeViewModel : ObservableObject, IRecipient<Languag
     private readonly IPlaylistRepository _playlists;
     private readonly IPlaylistProvider _youTubePlaylists;
     private readonly IAuthService _auth;
+    private readonly CommunityPlaylistFinder _community;
+    private readonly PlaylistOpener _opener;
     private readonly string _cachePath = Path.Combine(FileSystem.CacheDirectory, "home-feed.json");
     private List<FeedSection> _sections = [];
     private bool _cacheLoaded;
     private DateTimeOffset? _builtAt;
+    private bool _rebuiltAfterSync;
 
     public HomeViewModel(
         RecommendationEngine engine,
@@ -68,8 +71,12 @@ public sealed partial class HomeViewModel : ObservableObject, IRecipient<Languag
         DiscoveryShelfBuilder discovery,
         IPlaylistRepository playlists,
         IPlaylistProvider youTubePlaylists,
-        IAuthService auth)
+        IAuthService auth,
+        CommunityPlaylistFinder community,
+        PlaylistOpener opener)
     {
+        _community = community;
+        _opener = opener;
         _discovery = discovery;
         _playlists = playlists;
         _youTubePlaylists = youTubePlaylists;
@@ -90,7 +97,21 @@ public sealed partial class HomeViewModel : ObservableObject, IRecipient<Languag
     }
 
     // Another device may have played something since.
-    public void Receive(LibrarySyncedMessage message) => _ = LoadContinueAsync();
+    // On the first start of the day the feed is often built before the sync has brought what was
+    // played on the other device; it is rebuilt once when that arrives. A feed that could not be
+    // built (no network yet) is tried again too.
+    public void Receive(LibrarySyncedMessage message)
+    {
+        _ = LoadContinueAsync();
+        _ = LoadLocalShelvesAsync(includeYouTube: false);
+
+        // While a build runs, the next sync message brings it here again.
+        if (!IsLoading && (!_rebuiltAfterSync || _builtAt is null))
+        {
+            _rebuiltAfterSync = true;
+            _ = RefreshAsync();
+        }
+    }
 
     /// <summary>What another device played more recently than this one, or null.</summary>
     [ObservableProperty]
@@ -134,6 +155,15 @@ public sealed partial class HomeViewModel : ObservableObject, IRecipient<Languag
     public ObservableCollection<Track> CoversAndRemixes { get; } = [];
 
     public ObservableCollection<Track> LongVideos { get; } = [];
+
+    /// <summary>Public playlists other people made with the user's favourite artists.</summary>
+    public ObservableCollection<PlaylistInfo> CommunityPlaylists { get; } = [];
+
+    [ObservableProperty]
+    public partial bool HasCommunityPlaylists { get; set; }
+
+    [ObservableProperty]
+    public partial PlaylistInfo? SelectedCommunityPlaylist { get; set; }
 
     /// <summary>"From your library": own playlists, then YouTube ones when signed in.</summary>
     public ObservableCollection<PlaylistInfo> LibraryPlaylists { get; } = [];
@@ -286,13 +316,20 @@ public sealed partial class HomeViewModel : ObservableObject, IRecipient<Languag
         {
             await LoadLocalShelvesAsync(includeYouTube: true);
 
-            // Both parts are built at the same time; each is shown as soon as it is ready.
+            // All parts are built at the same time; each is shown as soon as it is ready.
             var discovery = _discovery.BuildAsync();
-            ReplaceSections(kind => s_engineKinds.Contains(kind), await _engine.BuildHomeFeedAsync());
-            ReplaceSections(kind => !s_engineKinds.Contains(kind), await discovery);
+            var community = _community.FindAsync();
+            var gotEngine = ReplaceSections(kind => s_engineKinds.Contains(kind), await _engine.BuildHomeFeedAsync());
+            var gotDiscovery = ReplaceSections(kind => !s_engineKinds.Contains(kind), await discovery);
+            var gotCommunity = ReplaceCommunity(await community);
 
-            _builtAt = DateTimeOffset.UtcNow;
-            await SaveCachedFeedAsync();
+            // Nothing came back (offline, YouTube not answering): keep what is shown and try again
+            // on the next visit or sync, instead of saving an empty feed as if it were fresh.
+            if (gotEngine || gotDiscovery || gotCommunity)
+            {
+                _builtAt = DateTimeOffset.UtcNow;
+                await SaveCachedFeedAsync();
+            }
 
             StatusText = _sections.Count == 0
                 ? AppResources.Home_EmptyFeed
@@ -340,10 +377,28 @@ public sealed partial class HomeViewModel : ObservableObject, IRecipient<Languag
         }
     }
 
-    private void ReplaceSections(Func<FeedSectionKind, bool> owns, IReadOnlyList<FeedSection> fresh)
+    // An empty result usually means a network problem, not an empty taste: the old shelves stay.
+    private bool ReplaceSections(Func<FeedSectionKind, bool> owns, IReadOnlyList<FeedSection> fresh)
     {
+        if (fresh.Count == 0)
+        {
+            return false;
+        }
+
         _sections = [.. _sections.Where(s => !owns(s.Kind)), .. fresh];
         ApplyFeed();
+        return true;
+    }
+
+    private bool ReplaceCommunity(IReadOnlyList<PlaylistInfo> fresh)
+    {
+        if (fresh.Count == 0)
+        {
+            return false;
+        }
+
+        HasCommunityPlaylists = Replace(CommunityPlaylists, fresh);
+        return true;
     }
 
     private void ApplyFeed()
@@ -379,6 +434,7 @@ public sealed partial class HomeViewModel : ObservableObject, IRecipient<Languag
                 _sections = [.. cached.Sections];
                 _builtAt = cached.BuiltAt;
                 ApplyFeed();
+                HasCommunityPlaylists = Replace(CommunityPlaylists, cached.CommunityPlaylists ?? Array.Empty<PlaylistInfo>());
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -391,7 +447,7 @@ public sealed partial class HomeViewModel : ObservableObject, IRecipient<Languag
     {
         try
         {
-            var snapshot = new HomeFeedSnapshot(_builtAt ?? DateTimeOffset.UtcNow, _sections);
+            var snapshot = new HomeFeedSnapshot(_builtAt ?? DateTimeOffset.UtcNow, _sections, CommunityPlaylists.ToList());
             await File.WriteAllTextAsync(_cachePath, HomeFeedSerializer.ToJson(snapshot));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -420,13 +476,18 @@ public sealed partial class HomeViewModel : ObservableObject, IRecipient<Languag
         }
 
         SelectedLibraryPlaylist = null;
-        _ = _navigation.OpenPlaylistAsync(value.Source == PlaylistSource.Local
-            ? new PlaylistRequest(
-                value.Title,
-                value.ThumbnailUrl,
-                async ct => (await _playlists.GetAsync(value.Id, ct))?.Tracks ?? Array.Empty<Track>(),
-                OwnPlaylistId: value.Id)
-            : new PlaylistRequest(value.Title, value.ThumbnailUrl, ct => _youTubePlaylists.GetTracksAsync(value.Id, ct)));
+        _ = _opener.OpenAsync(value);
+    }
+
+    partial void OnSelectedCommunityPlaylistChanged(PlaylistInfo? value)
+    {
+        if (value is null)
+        {
+            return;
+        }
+
+        SelectedCommunityPlaylist = null;
+        _ = _opener.OpenAsync(value);
     }
 
     /// <summary>The artist shelf's heading: all of that artist's tracks as a list.</summary>

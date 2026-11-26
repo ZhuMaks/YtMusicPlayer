@@ -34,4 +34,8 @@ public enum FeedSectionKind
 public sealed record FeedSection(FeedSectionKind Kind, IReadOnlyList<Playlist> Playlists);
 
 /// <summary>A built home feed and when it was built (kept on disk, so the page opens instantly).</summary>
-public sealed record HomeFeedSnapshot(DateTimeOffset BuiltAt, IReadOnlyList<FeedSection> Sections);
+/// <param name="CommunityPlaylists">Playlists of other people (null in files of older versions).</param>
+public sealed record HomeFeedSnapshot(
+    DateTimeOffset BuiltAt,
+    IReadOnlyList<FeedSection> Sections,
+    IReadOnlyList<PlaylistInfo>? CommunityPlaylists = null);

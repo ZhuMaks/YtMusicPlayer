@@ -10,6 +10,7 @@ using YtMusicPlayer.Core.Search;
 using YtMusicPlayer.Localization;
 using YtMusicPlayer.Messages;
 using YtMusicPlayer.Resources.Strings;
+using YtMusicPlayer.Services;
 
 namespace YtMusicPlayer.ViewModels;
 
@@ -23,13 +24,26 @@ public sealed partial class SearchViewModel : ObservableObject, IRecipient<Langu
     private readonly PlayerViewModel _player;
     private readonly ISearchHistoryRepository _historyStore;
     private readonly ISpeechToText _speech;
+    private readonly IPlaylistSearchService _playlistSearch;
+    private readonly PlaylistOpener _opener;
 
     // In-memory copy for an instant UI; the repository keeps it (and syncs it to other devices).
     private RecentSearches _history = new();
     private CancellationTokenSource? _searchCts;
 
-    public SearchViewModel(ITrackSearchService search, PlayerViewModel player, ISearchHistoryRepository historyStore, ISpeechToText speech)
+    // Playlist cards above the tracks: enough to scroll through, few enough to load fast.
+    private const int PlaylistResultCount = 12;
+
+    public SearchViewModel(
+        ITrackSearchService search,
+        PlayerViewModel player,
+        ISearchHistoryRepository historyStore,
+        ISpeechToText speech,
+        IPlaylistSearchService playlistSearch,
+        PlaylistOpener opener)
     {
+        _playlistSearch = playlistSearch;
+        _opener = opener;
         _speech = speech;
         _search = search;
         _player = player;
@@ -66,6 +80,15 @@ public sealed partial class SearchViewModel : ObservableObject, IRecipient<Langu
 
     /// <summary>Search results.</summary>
     public ObservableCollection<Track> Results { get; } = [];
+
+    /// <summary>Public playlists matching the query (made by other people), shown above the tracks.</summary>
+    public ObservableCollection<PlaylistInfo> PlaylistResults { get; } = [];
+
+    [ObservableProperty]
+    public partial bool HasPlaylistResults { get; set; }
+
+    [ObservableProperty]
+    public partial PlaylistInfo? SelectedPlaylist { get; set; }
 
     /// <summary>Text in the search box.</summary>
     [ObservableProperty]
@@ -112,6 +135,8 @@ public sealed partial class SearchViewModel : ObservableObject, IRecipient<Langu
         StatusText = Loc.Format(AppResources.Search_SearchingFormat, query);
         try
         {
+            // Playlists are searched at the same time; if that fails, the tracks still show.
+            var playlists = SearchPlaylistsAsync(query, token);
             var tracks = await _search.SearchAsync(query, token);
 
             Results.Clear();
@@ -120,6 +145,13 @@ public sealed partial class SearchViewModel : ObservableObject, IRecipient<Langu
                 Results.Add(track);
             }
 
+            PlaylistResults.Clear();
+            foreach (var playlist in await playlists)
+            {
+                PlaylistResults.Add(playlist);
+            }
+
+            HasPlaylistResults = PlaylistResults.Count > 0;
             StatusText = tracks.Count == 0 ? AppResources.Search_NothingFound : Loc.Format(AppResources.Search_FoundFormat, tracks.Count);
             if (tracks.Count > 0)
             {
@@ -139,6 +171,19 @@ public sealed partial class SearchViewModel : ObservableObject, IRecipient<Langu
         finally
         {
             IsSearching = false;
+        }
+    }
+
+    private async Task<IReadOnlyList<PlaylistInfo>> SearchPlaylistsAsync(string query, CancellationToken token)
+    {
+        try
+        {
+            return await _playlistSearch.SearchPlaylistsAsync(query, PlaylistResultCount, token);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            System.Diagnostics.Debug.WriteLine($"[Search] Playlist search failed: {ex.Message}");
+            return [];
         }
     }
 
@@ -238,6 +283,8 @@ public sealed partial class SearchViewModel : ObservableObject, IRecipient<Langu
         {
             _searchCts?.Cancel();
             Results.Clear();
+            PlaylistResults.Clear();
+            HasPlaylistResults = false;
             StatusText = AppResources.Search_Prompt;
         }
     }
@@ -302,5 +349,16 @@ public sealed partial class SearchViewModel : ObservableObject, IRecipient<Langu
         // As in YouTube Music: the tapped song starts a radio of similar tracks ("Up next").
         _ = _player.StartRadioAsync(value);
         SelectedTrack = null;
+    }
+
+    partial void OnSelectedPlaylistChanged(PlaylistInfo? value)
+    {
+        if (value is null)
+        {
+            return;
+        }
+
+        SelectedPlaylist = null;
+        _ = _opener.OpenAsync(value);
     }
 }

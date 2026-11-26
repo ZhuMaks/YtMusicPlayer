@@ -108,6 +108,14 @@
                             SelectionMode="Single" SelectedItem="{Binding SelectedLibraryPlaylist}" />
           </VerticalStackLayout>
 
+          <!-- Public playlists other people made with the user's favourite artists. -->
+          <VerticalStackLayout Spacing="10" IsVisible="{Binding HasCommunityPlaylists}" Margin="0,14,0,0">
+            <Label Text="{loc:Tr Home_CommunityPlaylists}" Style="{StaticResource SectionTitle}" />
+            <CollectionView HeightRequest="210" ItemsSource="{Binding CommunityPlaylists}"
+                            ItemTemplate="{StaticResource PlaylistCardTemplate}" ItemsLayout="HorizontalList"
+                            SelectionMode="Single" SelectedItem="{Binding SelectedCommunityPlaylist}" />
+          </VerticalStackLayout>
+
           <!-- One favourite artist (changes daily); the heading opens all of their tracks. -->
           <VerticalStackLayout Spacing="10" IsVisible="{Binding HasSpotlight}" Margin="0,14,0,0">
             <Grid ColumnDefinitions="*,Auto">

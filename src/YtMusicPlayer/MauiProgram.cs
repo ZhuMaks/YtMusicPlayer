@@ -122,6 +122,8 @@ public static class MauiProgram
         services.AddSingleton<SleepTimer>();
         services.AddSingleton<RecommendationEngine>();
         services.AddSingleton<DiscoveryShelfBuilder>();
+        services.AddSingleton<CommunityPlaylistFinder>();
+        services.AddSingleton<PlaylistOpener>();
 
         // Library sync between devices (Core logic; local side from Data, cloud side from the Google project).
         services.AddSingleton<LibrarySyncService>();

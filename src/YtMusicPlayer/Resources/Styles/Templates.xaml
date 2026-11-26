@@ -130,7 +130,7 @@
     </VerticalStackLayout>
   </DataTemplate>
 
-  <!-- An own playlist as a cover card (library shelf). -->
+  <!-- A playlist as a cover card (library and community shelves, playlist search results). -->
   <DataTemplate x:Key="PlaylistCardTemplate" x:DataType="models:PlaylistInfo">
     <VerticalStackLayout WidthRequest="150" Spacing="6" Padding="0,0,12,0">
       <Border WidthRequest="140" HeightRequest="140" StrokeThickness="0" StrokeShape="RoundRectangle 8"
@@ -142,7 +142,11 @@
         </Grid>
       </Border>
       <Label Text="{Binding Title}" FontAttributes="Bold" LineBreakMode="TailTruncation" WidthRequest="140" HorizontalOptions="Start" />
-      <Label Text="{Binding TrackCount, Converter={StaticResource LocalizedFormat}, ConverterParameter=Common_TrackCountFormat}" Style="{StaticResource Secondary}" FontSize="12" />
+      <!-- Own playlists know their size; other people's show who made them. -->
+      <Label Text="{Binding TrackCount, Converter={StaticResource LocalizedFormat}, ConverterParameter=Common_TrackCountFormat}"
+             IsVisible="{Binding TrackCount, Converter={StaticResource IsNotNull}}" Style="{StaticResource Secondary}" FontSize="12" />
+      <Label Text="{Binding Author}" IsVisible="{Binding Author, Converter={StaticResource IsNotNull}}"
+             Style="{StaticResource Secondary}" FontSize="12" LineBreakMode="TailTruncation" WidthRequest="140" HorizontalOptions="Start" />
     </VerticalStackLayout>
   </DataTemplate>
 

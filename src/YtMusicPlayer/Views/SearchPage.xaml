@@ -41,7 +41,18 @@
                       ItemsSource="{Binding Results}"
                       ItemTemplate="{StaticResource TrackRowTemplate}"
                       SelectionMode="Single"
-                      SelectedItem="{Binding SelectedTrack}" />
+                      SelectedItem="{Binding SelectedTrack}">
+        <!-- Playlists other people made, as a shelf above the tracks (as in YouTube Music). -->
+        <CollectionView.Header>
+          <VerticalStackLayout IsVisible="{Binding HasPlaylistResults}" Spacing="10" Padding="8,0,0,12">
+            <Label Text="{loc:Tr Search_Playlists}" Style="{StaticResource SectionTitle}" />
+            <CollectionView HeightRequest="210" ItemsSource="{Binding PlaylistResults}"
+                            ItemTemplate="{StaticResource PlaylistCardTemplate}" ItemsLayout="HorizontalList"
+                            SelectionMode="Single" SelectedItem="{Binding SelectedPlaylist}" />
+            <Label Text="{loc:Tr Search_Tracks}" Style="{StaticResource SectionTitle}" />
+          </VerticalStackLayout>
+        </CollectionView.Header>
+      </CollectionView>
 
       <!-- Recent queries: shown while the search box is empty. -->
       <ScrollView Grid.Row="1" IsVisible="{Binding ShowHistory}">

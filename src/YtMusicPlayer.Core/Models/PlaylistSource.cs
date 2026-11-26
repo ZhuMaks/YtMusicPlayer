@@ -11,4 +11,7 @@ public enum PlaylistSource
 
     /// <summary>Generated automatically (Daily Mix, Discover Mix, ...).</summary>
     Generated,
+
+    /// <summary>A public YouTube playlist made by someone else (found by search or on the home page).</summary>
+    Community,
 }
