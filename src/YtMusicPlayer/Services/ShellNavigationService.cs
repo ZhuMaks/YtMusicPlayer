@@ -16,6 +16,8 @@ public sealed class ShellNavigationService : INavigationService
 
     public Task GoBackAsync() => Shell.Current.GoToAsync("..");
 
+    public Task OpenLyricsAsync() => Shell.Current.GoToAsync(LyricsPage.Route);
+
     // "//" = absolute route: switches to the tab instead of pushing a page on the current one.
     public Task OpenAccountAsync() => Shell.Current.GoToAsync("//account");
 

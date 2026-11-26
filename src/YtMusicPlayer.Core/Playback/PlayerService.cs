@@ -66,6 +66,15 @@ public sealed class PlayerService : IDisposable
     /// <summary>Raised when a track cannot be resolved or played.</summary>
     public event EventHandler<PlaybackErrorEventArgs>? PlaybackFailed;
 
+    /// <summary>Raised when playback stopped because <see cref="StopAfterCurrentTrack"/> was set.</summary>
+    public event EventHandler? StoppedAfterTrack;
+
+    /// <summary>
+    /// Stop when the current track ends instead of playing the next one (sleep timer). The queue still
+    /// moves on, so Play continues with the next track. Cleared once it has stopped.
+    /// </summary>
+    public bool StopAfterCurrentTrack { get; set; }
+
     /// <summary>The play queue (shuffle, repeat, current track).</summary>
     public PlaybackQueue Queue => _queue;
 
@@ -101,6 +110,15 @@ public sealed class PlayerService : IDisposable
         _queue.Load(tracks);
         _recoveredTrackId = null;
         return PlayCurrentAsync(position > TimeSpan.Zero ? position : null);
+    }
+
+    /// <summary>Pauses if playing (e.g. when the sleep timer goes off).</summary>
+    public void Pause()
+    {
+        if (State == PlaybackState.Playing)
+        {
+            _player.Pause();
+        }
     }
 
     /// <summary>Pauses, resumes or restarts playback depending on the current state.</summary>
@@ -351,6 +369,15 @@ public sealed class PlayerService : IDisposable
 
     private void OnPlaybackEnded(object? sender, EventArgs e)
     {
+        if (StopAfterCurrentTrack)
+        {
+            StopAfterCurrentTrack = false;
+            _queue.MoveNext(userInitiated: false);
+            Stop();
+            StoppedAfterTrack?.Invoke(this, EventArgs.Empty);
+            return;
+        }
+
         // Auto-continue: the queue decides what comes next (next track, repeat, or the end).
         if (_queue.MoveNext(userInitiated: false) is null)
         {

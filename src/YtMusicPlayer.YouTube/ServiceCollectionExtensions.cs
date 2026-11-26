@@ -5,6 +5,7 @@ using YtMusicPlayer.Core.Abstractions;
 using YtMusicPlayer.YouTube.Api;
 using YtMusicPlayer.YouTube.Auth;
 using YtMusicPlayer.YouTube.Drive;
+using YtMusicPlayer.YouTube.Lyrics;
 
 namespace YtMusicPlayer.YouTube;
 
@@ -32,6 +33,14 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IAudioStreamResolver, YoutubeExplodeStreamResolver>();
         services.AddSingleton<IRadioService, YoutubeExplodeRadioService>();
         services.AddSingleton<IChartService, YoutubeExplodeChartService>();
+
+        // LRCLIB asks every client to name itself in the User-Agent (app, version, project URL).
+        services.AddSingleton<ILyricsService>(_ => new LrcLibLyricsService(new HttpClient(
+            new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(15) })
+        {
+            Timeout = TimeSpan.FromSeconds(15),
+            DefaultRequestHeaders = { { "User-Agent", "YtMusicPlayer/1.0 (https://github.com/ZhuMaks/YtMusicPlayer)" } },
+        }));
         return services;
     }
 

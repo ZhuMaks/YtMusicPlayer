@@ -627,6 +627,69 @@ namespace YtMusicPlayer.Resources.Strings {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Lyrics.
+        /// </summary>
+        internal static string Lyrics_Button {
+            get {
+                return ResourceManager.GetString("Lyrics_Button", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Looking for lyrics….
+        /// </summary>
+        internal static string Lyrics_Loading {
+            get {
+                return ResourceManager.GetString("Lyrics_Loading", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No lyrics found for this track..
+        /// </summary>
+        internal static string Lyrics_NotFound {
+            get {
+                return ResourceManager.GetString("Lyrics_NotFound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Nothing is playing..
+        /// </summary>
+        internal static string Lyrics_NothingPlaying {
+            get {
+                return ResourceManager.GetString("Lyrics_NothingPlaying", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Lyrics from LRCLIB (lrclib.net).
+        /// </summary>
+        internal static string Lyrics_Source {
+            get {
+                return ResourceManager.GetString("Lyrics_Source", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Lyrics.
+        /// </summary>
+        internal static string Lyrics_Title {
+            get {
+                return ResourceManager.GetString("Lyrics_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to These lyrics are not synced with the music..
+        /// </summary>
+        internal static string Lyrics_Unsynced {
+            get {
+                return ResourceManager.GetString("Lyrics_Unsynced", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Added to “{0}”.
         /// </summary>
         internal static string Menu_AddedToFormat {
@@ -1532,6 +1595,69 @@ namespace YtMusicPlayer.Resources.Strings {
         internal static string Sidebar_Toggle {
             get {
                 return ResourceManager.GetString("Sidebar_Toggle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sleep timer.
+        /// </summary>
+        internal static string Sleep_Button {
+            get {
+                return ResourceManager.GetString("Sleep_Button", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to At the end of the track.
+        /// </summary>
+        internal static string Sleep_EndOfTrack {
+            get {
+                return ResourceManager.GetString("Sleep_EndOfTrack", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to In {0} min.
+        /// </summary>
+        internal static string Sleep_MinutesFormat {
+            get {
+                return ResourceManager.GetString("Sleep_MinutesFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Turn the timer off.
+        /// </summary>
+        internal static string Sleep_Off {
+            get {
+                return ResourceManager.GetString("Sleep_Off", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Stops in {0}.
+        /// </summary>
+        internal static string Sleep_RemainingFormat {
+            get {
+                return ResourceManager.GetString("Sleep_RemainingFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Stop the music.
+        /// </summary>
+        internal static string Sleep_Title {
+            get {
+                return ResourceManager.GetString("Sleep_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Stops after this track.
+        /// </summary>
+        internal static string Sleep_UntilTrackEnd {
+            get {
+                return ResourceManager.GetString("Sleep_UntilTrackEnd", resourceCulture);
             }
         }
         

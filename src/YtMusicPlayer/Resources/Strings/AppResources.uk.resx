@@ -188,4 +188,18 @@
   <data name="Search_MicDenied" xml:space="preserve"><value>Дозвольте доступ до мікрофона, щоб шукати голосом.</value></data>
   <data name="Search_VoiceNothing" xml:space="preserve"><value>Не вдалося розчути. Спробуйте ще раз.</value></data>
   <data name="Search_VoiceErrorFormat" xml:space="preserve"><value>Помилка голосового пошуку: {0}</value></data>
+  <data name="Lyrics_Title" xml:space="preserve"><value>Текст пісні</value></data>
+  <data name="Lyrics_Button" xml:space="preserve"><value>Текст</value></data>
+  <data name="Lyrics_Loading" xml:space="preserve"><value>Шукаю текст…</value></data>
+  <data name="Lyrics_NotFound" xml:space="preserve"><value>Для цього треку текст не знайдено.</value></data>
+  <data name="Lyrics_Unsynced" xml:space="preserve"><value>Цей текст не синхронізований з музикою.</value></data>
+  <data name="Lyrics_NothingPlaying" xml:space="preserve"><value>Зараз нічого не грає.</value></data>
+  <data name="Lyrics_Source" xml:space="preserve"><value>Тексти з LRCLIB (lrclib.net)</value></data>
+  <data name="Sleep_Button" xml:space="preserve"><value>Таймер сну</value></data>
+  <data name="Sleep_Title" xml:space="preserve"><value>Зупинити музику</value></data>
+  <data name="Sleep_MinutesFormat" xml:space="preserve"><value>Через {0} хв</value></data>
+  <data name="Sleep_EndOfTrack" xml:space="preserve"><value>В кінці треку</value></data>
+  <data name="Sleep_Off" xml:space="preserve"><value>Вимкнути таймер</value></data>
+  <data name="Sleep_RemainingFormat" xml:space="preserve"><value>Зупинка через {0}</value></data>
+  <data name="Sleep_UntilTrackEnd" xml:space="preserve"><value>Зупинка після треку</value></data>
 </root>

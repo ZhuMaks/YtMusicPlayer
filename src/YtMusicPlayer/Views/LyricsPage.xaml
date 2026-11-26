@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:YtMusicPlayer.ViewModels"
+             xmlns:controls="clr-namespace:YtMusicPlayer.Controls"
+             xmlns:loc="clr-namespace:YtMusicPlayer.Localization"
+             x:Class="YtMusicPlayer.Views.LyricsPage"
+             x:DataType="vm:LyricsViewModel"
+             Title="{loc:Tr Lyrics_Title}">
+
+  <!-- Sidebar, back button and player bar around the page (Controls/AppFrame.xaml). -->
+  <controls:AppFrame>
+    <Grid RowDefinitions="Auto,Auto,*" Padding="{OnPlatform Default='28,12,28,0', Android='16,8,16,0'}" RowSpacing="6"
+          MaximumWidthRequest="760">
+      <VerticalStackLayout Spacing="2">
+        <Label Text="{Binding TrackTitle}" FontSize="20" FontAttributes="Bold" LineBreakMode="TailTruncation" />
+        <Label Text="{Binding TrackArtist}" Style="{StaticResource Secondary}" LineBreakMode="TailTruncation" />
+      </VerticalStackLayout>
+
+      <!-- Grid, not HorizontalStackLayout: the text gets the rest of the width and wraps. -->
+      <Grid Grid.Row="1" ColumnDefinitions="Auto,*" IsVisible="{Binding HasStatus}" Margin="0,6,0,0">
+        <ActivityIndicator IsRunning="{Binding IsLoading}" IsVisible="{Binding IsLoading}" Margin="0,0,8,0"
+                           Color="{StaticResource Primary}" HeightRequest="18" WidthRequest="18" />
+        <Label Grid.Column="1" Text="{Binding StatusText}" Style="{StaticResource Secondary}" VerticalOptions="Center" />
+      </Grid>
+
+      <!--
+        Synced lyrics: the line being sung is bright and kept in the middle (the code-behind scrolls);
+        a tap on a line jumps there in the track. Unsynced lyrics are simply all bright.
+      -->
+      <CollectionView x:Name="LinesView" Grid.Row="2" ItemsSource="{Binding Lines}" Margin="0,8,0,0">
+        <CollectionView.Footer>
+          <Label Text="{loc:Tr Lyrics_Source}" Style="{StaticResource Secondary}" FontSize="12" Margin="0,24,0,32" />
+        </CollectionView.Footer>
+        <CollectionView.ItemTemplate>
+          <DataTemplate x:DataType="vm:LyricLineItem">
+            <Label Text="{Binding Text}" FontSize="{OnPlatform Default=26, Android=22}" FontAttributes="Bold"
+                   Padding="0,7" TextColor="{StaticResource TextSecondary}" Opacity="0.55">
+              <Label.GestureRecognizers>
+                <TapGestureRecognizer Command="{Binding SeekToLineCommand, Source={RelativeSource AncestorType={x:Type vm:LyricsViewModel}}, x:DataType=vm:LyricsViewModel}"
+                                      CommandParameter="{Binding .}" />
+              </Label.GestureRecognizers>
+              <Label.Triggers>
+                <DataTrigger TargetType="Label" Binding="{Binding IsBright}" Value="True">
+                  <Setter Property="TextColor" Value="{StaticResource TextPrimary}" />
+                  <Setter Property="Opacity" Value="1" />
+                </DataTrigger>
+              </Label.Triggers>
+            </Label>
+          </DataTemplate>
+        </CollectionView.ItemTemplate>
+      </CollectionView>
+    </Grid>
+  </controls:AppFrame>
+</ContentPage>

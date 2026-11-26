@@ -31,6 +31,7 @@ public sealed partial class PlayerViewModel : ObservableObject, ITrackListHost, 
     private readonly PlayerService _player;
     private readonly AutoplayService _autoplay;
     private readonly ISettingsRepository _settings;
+    private readonly SleepTimer _sleepTimer;
     private readonly ILibraryRepository _library;
     private readonly INavigationService _navigation;
     private readonly IPlaylistRepository _playlists;
@@ -53,8 +54,11 @@ public sealed partial class PlayerViewModel : ObservableObject, ITrackListHost, 
         INavigationService navigation,
         IPlaylistRepository playlists,
         IDialogService dialogs,
-        ISettingsRepository settings)
+        ISettingsRepository settings,
+        SleepTimer sleepTimer)
     {
+        _sleepTimer = sleepTimer;
+        SleepTimerText = AppResources.Sleep_Button;
         _settings = settings;
         _player = player;
         _autoplay = autoplay;
@@ -85,6 +89,7 @@ public sealed partial class PlayerViewModel : ObservableObject, ITrackListHost, 
         _player.Queue.Changed += OnQueueChanged;
         _player.PlaybackFailed += OnPlaybackFailed;
         _autoplay.RadioFailed += OnRadioFailed;
+        _sleepTimer.Changed += OnSleepTimerChanged;
 
         // Polls the player position for the progress bar.
         _progressTimer = _dispatcher.CreateTimer();
@@ -207,6 +212,59 @@ public sealed partial class PlayerViewModel : ObservableObject, ITrackListHost, 
         return _autoplay.StartRadioAsync(seed);
     }
 
+    /// <summary>Label of the sleep timer button: "Sleep timer", or the time left.</summary>
+    [ObservableProperty]
+    public partial string SleepTimerText { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsSleepTimerActive { get; set; }
+
+    /// <summary>Jumps to a position in the current track (e.g. a tapped lyrics line).</summary>
+    public Task SeekToAsync(TimeSpan position) => _player.SeekAsync(position);
+
+    [RelayCommand]
+    private Task OpenLyricsAsync() => _navigation.OpenLyricsAsync();
+
+    /// <summary>Asks when to stop the music: in some minutes, at the end of the track, or turns the timer off.</summary>
+    [RelayCommand]
+    private async Task SetSleepTimerAsync()
+    {
+        var minutes = new[] { 15, 30, 45, 60 };
+        var options = minutes.Select(m => Loc.Format(AppResources.Sleep_MinutesFormat, m)).Append(AppResources.Sleep_EndOfTrack).ToArray();
+        var choice = await _dialogs.ChooseAsync(
+            AppResources.Sleep_Title,
+            options,
+            destructive: _sleepTimer.IsActive ? AppResources.Sleep_Off : null);
+
+        if (choice is null)
+        {
+            return;
+        }
+
+        if (choice == AppResources.Sleep_Off)
+        {
+            _sleepTimer.Cancel();
+        }
+        else if (choice == AppResources.Sleep_EndOfTrack)
+        {
+            _sleepTimer.StartEndOfTrack();
+        }
+        else if (Array.IndexOf(options, choice) is var index and >= 0 && index < minutes.Length)
+        {
+            _sleepTimer.Start(TimeSpan.FromMinutes(minutes[index]));
+        }
+    }
+
+    private void OnSleepTimerChanged(object? sender, EventArgs e) => OnUi(UpdateSleepTimerText);
+
+    private void UpdateSleepTimerText()
+    {
+        IsSleepTimerActive = _sleepTimer.IsActive;
+        SleepTimerText = _sleepTimer.Remaining is { } left
+            ? Loc.Format(AppResources.Sleep_RemainingFormat, TimeFormatter.Format(left))
+            : _sleepTimer.StopsAtEndOfTrack ? AppResources.Sleep_UntilTrackEnd : AppResources.Sleep_Button;
+    }
+
     /// <summary>Continues what another device was playing, from where it stopped.</summary>
     public Task ResumeAsync(PlaybackSession session)
     {
@@ -274,6 +332,7 @@ public sealed partial class PlayerViewModel : ObservableObject, ITrackListHost, 
 
     public void Dispose()
     {
+        _sleepTimer.Changed -= OnSleepTimerChanged;
         _progressTimer.Stop();
         _progressTimer.Tick -= OnProgressTick;
         _infoTimer.Stop();
@@ -558,6 +617,12 @@ public sealed partial class PlayerViewModel : ObservableObject, ITrackListHost, 
 
     private void OnProgressTick(object? sender, EventArgs e)
     {
+        // The countdown on the sleep timer button.
+        if (_sleepTimer.EndsAt is not null)
+        {
+            UpdateSleepTimerText();
+        }
+
         if (_isSeeking || CurrentTrack is null)
         {
             return;

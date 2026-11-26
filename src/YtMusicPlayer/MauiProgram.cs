@@ -119,6 +119,7 @@ public static class MauiProgram
 #endif
         services.AddSingleton<PlayerService>();
         services.AddSingleton<AutoplayService>();
+        services.AddSingleton<SleepTimer>();
         services.AddSingleton<RecommendationEngine>();
         services.AddSingleton<DiscoveryShelfBuilder>();
 
@@ -143,6 +144,7 @@ public static class MauiProgram
 
         // Transient: built with the page, so its texts (e.g. the language list) follow the language.
         services.AddTransient<SettingsViewModel>();
+        services.AddTransient<LyricsViewModel>();
     }
 
     // Transient: Shell creates each tab's page once and keeps it.
@@ -155,5 +157,6 @@ public static class MauiProgram
         services.AddTransient<PlaylistPage>();
         services.AddTransient<QueuePage>();
         services.AddTransient<SettingsPage>();
+        services.AddTransient<LyricsPage>();
     }
 }
