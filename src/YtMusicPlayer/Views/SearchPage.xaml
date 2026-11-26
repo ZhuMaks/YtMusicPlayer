@@ -18,9 +18,15 @@
         <!-- A rounded box around the native search field, like the search bar of YouTube Music. -->
         <Border StrokeThickness="1" Stroke="{StaticResource Divider}" StrokeShape="RoundRectangle 8"
                 BackgroundColor="{StaticResource Surface}" Padding="4,2" MaximumWidthRequest="720">
-          <SearchBar Placeholder="{loc:Tr Search_Placeholder}"
-                     Text="{Binding SearchQuery}"
-                     SearchCommand="{Binding SearchCommand}" />
+          <Grid ColumnDefinitions="*,Auto">
+            <SearchBar Placeholder="{loc:Tr Search_Placeholder}"
+                       Text="{Binding SearchQuery}"
+                       SearchCommand="{Binding SearchCommand}" />
+            <!-- Voice search: red while listening; a second tap stops. -->
+            <ImageButton Grid.Column="1" Source="{Binding MicIcon}" Style="{StaticResource IconButton}"
+                         VerticalOptions="Center" Command="{Binding VoiceSearchCommand}"
+                         ToolTipProperties.Text="{loc:Tr Search_Voice}" />
+          </Grid>
         </Border>
         <!-- Grid, not HorizontalStackLayout: the text gets the rest of the width and wraps. -->
         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">

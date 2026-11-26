@@ -183,4 +183,9 @@
   <data name="Mood_Party" xml:space="preserve"><value>Party</value></data>
   <data name="Mood_Workout" xml:space="preserve"><value>Workout</value></data>
   <data name="Mood_Sleep" xml:space="preserve"><value>Sleep</value></data>
+  <data name="Search_Voice" xml:space="preserve"><value>Search by voice</value></data>
+  <data name="Search_Listening" xml:space="preserve"><value>Listening… say a song or an artist</value></data>
+  <data name="Search_MicDenied" xml:space="preserve"><value>Allow microphone access to search by voice.</value></data>
+  <data name="Search_VoiceNothing" xml:space="preserve"><value>Didn't catch that. Try again.</value></data>
+  <data name="Search_VoiceErrorFormat" xml:space="preserve"><value>Voice search failed: {0}</value></data>
 </root>

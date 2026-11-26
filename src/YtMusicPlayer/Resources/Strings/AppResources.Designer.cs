@@ -1311,6 +1311,24 @@ namespace YtMusicPlayer.Resources.Strings {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Listening… say a song or an artist.
+        /// </summary>
+        internal static string Search_Listening {
+            get {
+                return ResourceManager.GetString("Search_Listening", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Allow microphone access to search by voice..
+        /// </summary>
+        internal static string Search_MicDenied {
+            get {
+                return ResourceManager.GetString("Search_MicDenied", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Nothing found..
         /// </summary>
         internal static string Search_NothingFound {
@@ -1361,6 +1379,33 @@ namespace YtMusicPlayer.Resources.Strings {
         internal static string Search_SearchingFormat {
             get {
                 return ResourceManager.GetString("Search_SearchingFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Search by voice.
+        /// </summary>
+        internal static string Search_Voice {
+            get {
+                return ResourceManager.GetString("Search_Voice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Voice search failed: {0}.
+        /// </summary>
+        internal static string Search_VoiceErrorFormat {
+            get {
+                return ResourceManager.GetString("Search_VoiceErrorFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Didn't catch that. Try again..
+        /// </summary>
+        internal static string Search_VoiceNothing {
+            get {
+                return ResourceManager.GetString("Search_VoiceNothing", resourceCulture);
             }
         }
         

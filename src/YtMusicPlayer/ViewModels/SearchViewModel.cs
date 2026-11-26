@@ -1,4 +1,6 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
+using CommunityToolkit.Maui.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
@@ -20,13 +22,15 @@ public sealed partial class SearchViewModel : ObservableObject, IRecipient<Langu
     private readonly ITrackSearchService _search;
     private readonly PlayerViewModel _player;
     private readonly ISearchHistoryRepository _historyStore;
+    private readonly ISpeechToText _speech;
 
     // In-memory copy for an instant UI; the repository keeps it (and syncs it to other devices).
     private RecentSearches _history = new();
     private CancellationTokenSource? _searchCts;
 
-    public SearchViewModel(ITrackSearchService search, PlayerViewModel player, ISearchHistoryRepository historyStore)
+    public SearchViewModel(ITrackSearchService search, PlayerViewModel player, ISearchHistoryRepository historyStore, ISpeechToText speech)
     {
+        _speech = speech;
         _search = search;
         _player = player;
         _historyStore = historyStore;
@@ -46,6 +50,13 @@ public sealed partial class SearchViewModel : ObservableObject, IRecipient<Langu
         StatusText = Results.Count == 0
             ? AppResources.Search_Prompt
             : Loc.Format(AppResources.Search_FoundFormat, Results.Count);
+
+    /// <summary>True while voice search listens; the mic button turns red.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(MicIcon))]
+    public partial bool IsListening { get; set; }
+
+    public string MicIcon => IsListening ? "icon_mic_active.png" : "icon_mic.png";
 
     /// <summary>Recent queries, shown while the search box is empty.</summary>
     public ObservableCollection<string> RecentSearches { get; } = [];
@@ -75,6 +86,8 @@ public sealed partial class SearchViewModel : ObservableObject, IRecipient<Langu
 
     public void Dispose()
     {
+        _speech.RecognitionResultUpdated -= OnSpeechUpdated;
+        _speech.RecognitionResultCompleted -= OnSpeechCompleted;
         _searchCts?.Cancel();
         _searchCts?.Dispose();
     }
@@ -127,6 +140,71 @@ public sealed partial class SearchViewModel : ObservableObject, IRecipient<Langu
         {
             IsSearching = false;
         }
+    }
+
+    /// <summary>
+    /// Voice search: the words appear in the search box while the user speaks, and the search runs
+    /// when they stop. A second tap stops listening.
+    /// </summary>
+    [RelayCommand]
+    private async Task VoiceSearchAsync()
+    {
+        if (IsListening)
+        {
+            await _speech.StopListenAsync(CancellationToken.None);
+            return;
+        }
+
+        try
+        {
+            if (!await _speech.RequestPermissions(CancellationToken.None))
+            {
+                StatusText = AppResources.Search_MicDenied;
+                return;
+            }
+
+            IsListening = true;
+            StatusText = AppResources.Search_Listening;
+            _speech.RecognitionResultUpdated += OnSpeechUpdated;
+            _speech.RecognitionResultCompleted += OnSpeechCompleted;
+
+            // The app's language; song and artist names in other languages are usually recognized too.
+            await _speech.StartListenAsync(
+                new SpeechToTextOptions { Culture = CultureInfo.CurrentUICulture, ShouldReportPartialResults = true },
+                CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            StopVoiceSearch();
+            StatusText = Loc.Format(AppResources.Search_VoiceErrorFormat, ex.Message);
+        }
+    }
+
+    // The speech events come from the platform, possibly on another thread.
+    private void OnSpeechUpdated(object? sender, SpeechToTextRecognitionResultUpdatedEventArgs e) =>
+        MainThread.BeginInvokeOnMainThread(() => SearchQuery = e.RecognitionResult);
+
+    private void OnSpeechCompleted(object? sender, SpeechToTextRecognitionResultCompletedEventArgs e) =>
+        MainThread.BeginInvokeOnMainThread(() =>
+        {
+            StopVoiceSearch();
+            var text = e.RecognitionResult.Text?.Trim();
+            if (e.RecognitionResult.IsSuccessful && !string.IsNullOrEmpty(text))
+            {
+                SearchQuery = text;
+                SearchCommand.Execute(null);
+            }
+            else
+            {
+                StatusText = AppResources.Search_VoiceNothing;
+            }
+        });
+
+    private void StopVoiceSearch()
+    {
+        _speech.RecognitionResultUpdated -= OnSpeechUpdated;
+        _speech.RecognitionResultCompleted -= OnSpeechCompleted;
+        IsListening = false;
     }
 
     /// <summary>Searches a recent query again.</summary>

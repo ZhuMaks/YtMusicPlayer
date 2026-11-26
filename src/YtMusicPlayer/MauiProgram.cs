@@ -1,4 +1,5 @@
 using CommunityToolkit.Maui;
+using CommunityToolkit.Maui.Media;
 using Microsoft.Extensions.Logging;
 using Microsoft.Maui.LifecycleEvents;
 using YtMusicPlayer.Core.Abstractions;
@@ -26,7 +27,7 @@ public static class MauiProgram
         LanguageService.ApplySavedLanguage();
 
         var builder = MauiApp.CreateBuilder();
-        builder.UseMauiApp<App>();
+        builder.UseMauiApp<App>().UseMauiCommunityToolkit();
 
 #if ANDROID
         // Foreground service = background playback + media notification on Android.
@@ -103,6 +104,9 @@ public static class MauiProgram
         services.AddSingleton<IDialogService, ShellDialogService>();
         services.AddSingleton<ILanguageService, LanguageService>();
         services.AddSingleton<TrackMenu>();
+
+        // The platform's speech recognition (voice search), behind the toolkit's interface.
+        services.AddSingleton(SpeechToText.Default);
         services.AddLibraryDatabase(Path.Combine(FileSystem.AppDataDirectory, "library.db3"));
 
         services.AddSingleton(_ => new PlaybackQueue());

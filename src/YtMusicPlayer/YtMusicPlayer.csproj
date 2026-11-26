@@ -77,6 +77,8 @@
     <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.0" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageReference Include="CommunityToolkit.Maui.MediaElement" Version="11.0.0" />
+    <!-- Speech to text (voice search). 15.x is the last line built for .NET 10 / MAUI 10. -->
+    <PackageReference Include="CommunityToolkit.Maui" Version="15.0.1" />
   </ItemGroup>
 
   <ItemGroup>

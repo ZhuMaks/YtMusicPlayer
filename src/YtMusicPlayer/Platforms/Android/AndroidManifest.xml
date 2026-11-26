@@ -3,10 +3,16 @@
   <application android:allowBackup="true" android:icon="@mipmap/appicon" android:roundIcon="@mipmap/appicon_round" android:supportsRtl="true"></application>
   <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
   <uses-permission android:name="android.permission.INTERNET" />
+  <!-- Voice search: the microphone, asked for when the user taps the mic button. -->
+  <uses-permission android:name="android.permission.RECORD_AUDIO" />
   <!-- Google sign-in opens in a Chrome Custom Tab: Android 11+ only shows apps declared here. -->
   <queries>
     <intent>
       <action android:name="android.support.customtabs.action.CustomTabsService" />
+    </intent>
+    <!-- Voice search uses the phone's speech recognition service. -->
+    <intent>
+      <action android:name="android.speech.RecognitionService" />
     </intent>
   </queries>
 </manifest>

@@ -438,8 +438,8 @@ public sealed partial class HomeViewModel : ObservableObject, IRecipient<Languag
             return Task.CompletedTask;
         }
 
-        IReadOnlyList<Track> tracks = SpotlightTracks.ToList();
-        return _navigation.OpenPlaylistAsync(new PlaylistRequest(SpotlightTitle, tracks[0].ThumbnailUrl, _ => Task.FromResult(tracks)));
+        var tracks = SpotlightTracks.ToList();
+        return _navigation.OpenPlaylistAsync(new PlaylistRequest(SpotlightTitle, tracks[0].ThumbnailUrl, _ => Task.FromResult<IReadOnlyList<Track>>(tracks)));
     }
 
     // As in YouTube Music: a quick pick starts a radio of that song.

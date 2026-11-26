@@ -183,4 +183,9 @@
   <data name="Mood_Party" xml:space="preserve"><value>Вечірка</value></data>
   <data name="Mood_Workout" xml:space="preserve"><value>Тренування</value></data>
   <data name="Mood_Sleep" xml:space="preserve"><value>Сон</value></data>
+  <data name="Search_Voice" xml:space="preserve"><value>Пошук голосом</value></data>
+  <data name="Search_Listening" xml:space="preserve"><value>Слухаю… назвіть пісню чи виконавця</value></data>
+  <data name="Search_MicDenied" xml:space="preserve"><value>Дозвольте доступ до мікрофона, щоб шукати голосом.</value></data>
+  <data name="Search_VoiceNothing" xml:space="preserve"><value>Не вдалося розчути. Спробуйте ще раз.</value></data>
+  <data name="Search_VoiceErrorFormat" xml:space="preserve"><value>Помилка голосового пошуку: {0}</value></data>
 </root>
