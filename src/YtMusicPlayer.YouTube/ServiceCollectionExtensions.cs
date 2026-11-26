@@ -6,6 +6,7 @@ using YtMusicPlayer.YouTube.Api;
 using YtMusicPlayer.YouTube.Auth;
 using YtMusicPlayer.YouTube.Drive;
 using YtMusicPlayer.YouTube.Lyrics;
+using YtMusicPlayer.YouTube.Playback;
 
 namespace YtMusicPlayer.YouTube;
 
@@ -19,8 +20,17 @@ public static class ServiceCollectionExtensions
     /// Adds YouTube search and stream resolving. The app calls this one method and never
     /// references YoutubeExplode directly, so the library can be replaced in one place.
     /// </summary>
-    public static IServiceCollection AddYouTubeServices(this IServiceCollection services)
+    /// <param name="services">DI container.</param>
+    /// <param name="cacheFolder">Folder for small caches kept between runs (track loudness).</param>
+    public static IServiceCollection AddYouTubeServices(this IServiceCollection services, string? cacheFolder = null)
     {
+        services.AddSingleton<ILoudnessService>(_ => new YouTubeLoudnessService(
+            new HttpClient(new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(15) })
+            {
+                Timeout = TimeSpan.FromSeconds(15),
+            },
+            cacheFolder is null ? null : Path.Combine(cacheFolder, "loudness.json")));
+
         services.TryAddSingleton(TimeProvider.System);
 
         // Managed SocketsHttpHandler instead of the platform default: on Android the default is the
@@ -47,6 +57,13 @@ public static class ServiceCollectionExtensions
             }));
         services.AddSingleton<IRadioService, YoutubeExplodeRadioService>();
         services.AddSingleton<IChartService, YoutubeExplodeChartService>();
+
+        services.AddSingleton<ISkipSegmentService>(_ => new SponsorBlockService(new HttpClient(
+            new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(15) })
+        {
+            Timeout = TimeSpan.FromSeconds(10),
+            DefaultRequestHeaders = { { "User-Agent", "YtMusicPlayer/1.0 (https://github.com/ZhuMaks/YtMusicPlayer)" } },
+        }));
 
         // LRCLIB asks every client to name itself in the User-Agent (app, version, project URL).
         services.AddSingleton<ILyricsService>(_ => new LrcLibLyricsService(new HttpClient(

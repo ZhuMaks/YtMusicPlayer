@@ -90,7 +90,7 @@ public static class MauiProgram
         // The system clock behind an abstraction, so time-based logic can be tested.
         services.AddSingleton(TimeProvider.System);
 
-        services.AddYouTubeServices();
+        services.AddYouTubeServices(FileSystem.AppDataDirectory);
 
         // Google sign-in + YouTube playlists. The platform pieces (secure token storage and
         // the system browser) are implemented here in the app and handed to the library.
@@ -126,6 +126,9 @@ public static class MauiProgram
         services.AddSingleton<PlayerService>();
         services.AddSingleton<AutoplayService>();
         services.AddSingleton<SleepTimer>();
+        services.AddSingleton<LoudnessLeveler>();
+        services.AddSingleton<OffTopicSkipper>();
+        services.AddSingleton<PlaybackEnhancements>();
         services.AddSingleton<RecommendationEngine>();
         services.AddSingleton<DiscoveryShelfBuilder>();
         services.AddSingleton<CommunityPlaylistFinder>();

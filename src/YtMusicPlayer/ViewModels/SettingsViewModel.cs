@@ -27,6 +27,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     private readonly IDispatcher _dispatcher;
     private readonly DownloadManager _downloads;
     private readonly AppDownloadConditions _downloadConditions;
+    private readonly PlaybackEnhancements _enhancements;
 
     public SettingsViewModel(
         ILanguageService languages,
@@ -37,8 +38,12 @@ public sealed partial class SettingsViewModel : ObservableObject
         LibrarySyncService sync,
         INavigationService navigation,
         DownloadManager downloads,
-        AppDownloadConditions downloadConditions)
+        AppDownloadConditions downloadConditions,
+        PlaybackEnhancements enhancements)
     {
+        _enhancements = enhancements;
+        LevelVolume = enhancements.LevelVolume;
+        SkipOffTopic = enhancements.SkipOffTopic;
         _downloads = downloads;
         _downloadConditions = downloadConditions;
         DownloadsWifiOnly = downloadConditions.WifiOnly;
@@ -88,6 +93,18 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     [ObservableProperty]
     public partial string CrashReportText { get; set; }
+
+    /// <summary>Turn loud tracks down to one level; the user's own volume works on top.</summary>
+    [ObservableProperty]
+    public partial bool LevelVolume { get; set; }
+
+    partial void OnLevelVolumeChanged(bool value) => _enhancements.LevelVolume = value;
+
+    /// <summary>Skip talking, intros and credits in music videos.</summary>
+    [ObservableProperty]
+    public partial bool SkipOffTopic { get; set; }
+
+    partial void OnSkipOffTopicChanged(bool value) => _enhancements.SkipOffTopic = value;
 
     /// <summary>"54 tracks · 312 MB" downloaded to this device.</summary>
     [ObservableProperty]

@@ -65,6 +65,27 @@
           </Grid>
         </Border>
 
+        <!-- Playback: levelling and skipping, each can be switched off. -->
+        <Label Text="{loc:Tr Settings_Playback}" Style="{StaticResource Caption}" Margin="0,10,0,0" />
+        <Border Style="{StaticResource SettingsCard}">
+          <VerticalStackLayout Spacing="12">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+              <VerticalStackLayout Spacing="2">
+                <Label Text="{loc:Tr Settings_LevelVolume}" />
+                <Label Text="{loc:Tr Settings_LevelVolumeHint}" Style="{StaticResource Secondary}" FontSize="12" />
+              </VerticalStackLayout>
+              <Switch Grid.Column="1" IsToggled="{Binding LevelVolume}" OnColor="{StaticResource Primary}" VerticalOptions="Center" />
+            </Grid>
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+              <VerticalStackLayout Spacing="2">
+                <Label Text="{loc:Tr Settings_SkipOffTopic}" />
+                <Label Text="{loc:Tr Settings_SkipOffTopicHint}" Style="{StaticResource Secondary}" FontSize="12" />
+              </VerticalStackLayout>
+              <Switch Grid.Column="1" IsToggled="{Binding SkipOffTopic}" OnColor="{StaticResource Primary}" VerticalOptions="Center" />
+            </Grid>
+          </VerticalStackLayout>
+        </Border>
+
         <!-- Downloads on this device. -->
         <Label Text="{loc:Tr Download_Title}" Style="{StaticResource Caption}" Margin="0,10,0,0" />
         <Border Style="{StaticResource SettingsCard}">

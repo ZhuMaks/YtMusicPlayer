@@ -24,7 +24,8 @@ public partial class App : Application
         LibrarySyncService sync,
         PlaybackSessionRecorder sessions,
         DownloadManager downloads,
-        PlaylistMenu playlistMenu)
+        PlaylistMenu playlistMenu,
+        PlaybackEnhancements enhancements)
     {
         _services = services;
         _sync = sync;
@@ -44,6 +45,9 @@ public partial class App : Application
         _sync.LibraryUpdated += OnLibrarySynced;
         _sync.Start();
         _sessions.Start();
+
+        // Asking for it creates it: levelling and skipping then follow the player from the first track.
+        ArgumentNullException.ThrowIfNull(enhancements);
 
         // Which tracks are on the device: read once, so they play offline from the first track.
         _ = downloads.InitializeAsync();

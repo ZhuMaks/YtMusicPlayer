@@ -246,4 +246,9 @@
   <data name="Download_PrivateLocation" xml:space="preserve"><value>Файли лежать у захищеній папці програми: інші програми їх не бачать, і вони видаляються разом з програмою.</value></data>
   <data name="Download_LocationFormat" xml:space="preserve"><value>Папка: {0}</value></data>
   <data name="Download_OpenFolder" xml:space="preserve"><value>Відкрити папку</value></data>
+  <data name="Settings_LevelVolume" xml:space="preserve"><value>Вирівнювати гучність</value></data>
+  <data name="Settings_LevelVolumeHint" xml:space="preserve"><value>Гучні треки притишуються до одного рівня, як на YouTube. Ваша гучність і далі працює поверх.</value></data>
+  <data name="Settings_SkipOffTopic" xml:space="preserve"><value>Пропускати немузичні частини</value></data>
+  <data name="Settings_SkipOffTopicHint" xml:space="preserve"><value>Розмови, вступи й титри в кліпах, які позначили користувачі SponsorBlock.</value></data>
+  <data name="Skip_Done" xml:space="preserve"><value>Пропущено немузичну частину</value></data>
 </root>

@@ -42,6 +42,8 @@ public sealed class PlayerService : IDisposable
     // the problem is the network or YouTube itself. A track the user picked is never skipped.
     private const int MaxConsecutiveSkips = 3;
     private int _consecutiveFailures;
+    private double _volume;
+    private double _gain = 1;
 
     /// <param name="queue">The play queue.</param>
     /// <param name="resolver">Finds the audio stream of a track.</param>
@@ -53,6 +55,7 @@ public sealed class PlayerService : IDisposable
         _resolver = resolver;
         _player = player;
         _retryDelay = retryDelay ?? TimeSpan.FromSeconds(1);
+        _volume = player.Volume;
 
         _player.StateChanged += OnPlayerStateChanged;
         _player.PlaybackEnded += OnPlaybackEnded;
@@ -87,12 +90,32 @@ public sealed class PlayerService : IDisposable
     /// <summary>Length of the current track, if known.</summary>
     public TimeSpan? Duration => _player.Duration;
 
-    /// <summary>Volume from 0.0 to 1.0.</summary>
+    /// <summary>The user's volume, from 0.0 to 1.0 (the slider).</summary>
     public double Volume
     {
-        get => _player.Volume;
-        set => _player.Volume = Math.Clamp(value, 0, 1);
+        get => _volume;
+        set
+        {
+            _volume = Math.Clamp(value, 0, 1);
+            ApplyVolume();
+        }
     }
+
+    /// <summary>
+    /// An extra factor from 0.0 to 1.0 on top of <see cref="Volume"/>, set by the app itself
+    /// (loudness levelling). Kept apart, so the user's own volume is never overwritten.
+    /// </summary>
+    public double Gain
+    {
+        get => _gain;
+        set
+        {
+            _gain = Math.Clamp(value, 0, 1);
+            ApplyVolume();
+        }
+    }
+
+    private void ApplyVolume() => _player.Volume = _volume * _gain;
 
     /// <summary>Replaces the queue with <paramref name="tracks"/> and starts playing.</summary>
     public Task PlayAsync(IEnumerable<Track> tracks, int startIndex = 0)

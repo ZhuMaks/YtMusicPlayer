@@ -32,6 +32,7 @@ public sealed partial class PlayerViewModel : ObservableObject, ITrackListHost, 
     private readonly AutoplayService _autoplay;
     private readonly ISettingsRepository _settings;
     private readonly SleepTimer _sleepTimer;
+    private readonly OffTopicSkipper _skipper;
     private readonly ILibraryRepository _library;
     private readonly INavigationService _navigation;
     private readonly IPlaylistRepository _playlists;
@@ -55,8 +56,10 @@ public sealed partial class PlayerViewModel : ObservableObject, ITrackListHost, 
         IPlaylistRepository playlists,
         IDialogService dialogs,
         ISettingsRepository settings,
-        SleepTimer sleepTimer)
+        SleepTimer sleepTimer,
+        OffTopicSkipper skipper)
     {
+        _skipper = skipper;
         _sleepTimer = sleepTimer;
         SleepTimerText = AppResources.Sleep_Button;
         SleepTimerCaption = AppResources.Sleep_Short;
@@ -645,6 +648,13 @@ public sealed partial class PlayerViewModel : ObservableObject, ITrackListHost, 
         PositionSeconds = Math.Min(_player.Position.TotalSeconds, DurationSeconds);
         PositionText = TimeFormatter.Format(_player.Position);
         DurationText = TimeFormatter.Format(duration);
+
+        // Inside a non-music part (talking, intro, credits): jump to where the music goes on.
+        if (_skipper.GetSkipTarget(CurrentTrack.Id, _player.Position) is { } target)
+        {
+            _ = _player.SeekAsync(target);
+            ShowInfo(AppResources.Skip_Done);
+        }
     }
 
     private void OnUi(Action action)

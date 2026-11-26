@@ -1878,6 +1878,24 @@ namespace YtMusicPlayer.Resources.Strings {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Level the volume.
+        /// </summary>
+        internal static string Settings_LevelVolume {
+            get {
+                return ResourceManager.GetString("Settings_LevelVolume", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Loud tracks are turned down to one level, as on YouTube. Your own volume still works on top..
+        /// </summary>
+        internal static string Settings_LevelVolumeHint {
+            get {
+                return ResourceManager.GetString("Settings_LevelVolumeHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Playback.
         /// </summary>
         internal static string Settings_Playback {
@@ -1892,6 +1910,24 @@ namespace YtMusicPlayer.Resources.Strings {
         internal static string Settings_SearchHistoryCleared {
             get {
                 return ResourceManager.GetString("Settings_SearchHistoryCleared", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Skip non-music parts.
+        /// </summary>
+        internal static string Settings_SkipOffTopic {
+            get {
+                return ResourceManager.GetString("Settings_SkipOffTopic", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Talking, intros and credits in music videos, marked by SponsorBlock users..
+        /// </summary>
+        internal static string Settings_SkipOffTopicHint {
+            get {
+                return ResourceManager.GetString("Settings_SkipOffTopicHint", resourceCulture);
             }
         }
         
@@ -1955,6 +1991,15 @@ namespace YtMusicPlayer.Resources.Strings {
         internal static string Size_MbFormat {
             get {
                 return ResourceManager.GetString("Size_MbFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Skipped a non-music part.
+        /// </summary>
+        internal static string Skip_Done {
+            get {
+                return ResourceManager.GetString("Skip_Done", resourceCulture);
             }
         }
         

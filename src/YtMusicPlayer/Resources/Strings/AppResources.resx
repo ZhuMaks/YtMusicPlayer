@@ -246,4 +246,9 @@
   <data name="Download_PrivateLocation" xml:space="preserve"><value>Files are kept in the app's private folder: other apps can't see them, and they are removed with the app.</value></data>
   <data name="Download_LocationFormat" xml:space="preserve"><value>Folder: {0}</value></data>
   <data name="Download_OpenFolder" xml:space="preserve"><value>Open folder</value></data>
+  <data name="Settings_LevelVolume" xml:space="preserve"><value>Level the volume</value></data>
+  <data name="Settings_LevelVolumeHint" xml:space="preserve"><value>Loud tracks are turned down to one level, as on YouTube. Your own volume still works on top.</value></data>
+  <data name="Settings_SkipOffTopic" xml:space="preserve"><value>Skip non-music parts</value></data>
+  <data name="Settings_SkipOffTopicHint" xml:space="preserve"><value>Talking, intros and credits in music videos, marked by SponsorBlock users.</value></data>
+  <data name="Skip_Done" xml:space="preserve"><value>Skipped a non-music part</value></data>
 </root>
