@@ -303,6 +303,60 @@ namespace YtMusicPlayer.Resources.Strings {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to {0:0.#}B.
+        /// </summary>
+        internal static string Count_BillionFormat {
+            get {
+                return ResourceManager.GetString("Count_BillionFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0:0.#}M.
+        /// </summary>
+        internal static string Count_MillionFormat {
+            get {
+                return ResourceManager.GetString("Count_MillionFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0:0.#}K.
+        /// </summary>
+        internal static string Count_ThousandFormat {
+            get {
+                return ResourceManager.GetString("Count_ThousandFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} times.
+        /// </summary>
+        internal static string Count_TimesFewFormat {
+            get {
+                return ResourceManager.GetString("Count_TimesFewFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} times.
+        /// </summary>
+        internal static string Count_TimesManyFormat {
+            get {
+                return ResourceManager.GetString("Count_TimesManyFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} time.
+        /// </summary>
+        internal static string Count_TimesOneFormat {
+            get {
+                return ResourceManager.GetString("Count_TimesOneFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Delete.
         /// </summary>
         internal static string Crash_Delete {
@@ -650,6 +704,222 @@ namespace YtMusicPlayer.Resources.Strings {
         internal static string Genre_Ukrainian {
             get {
                 return ResourceManager.GetString("Genre_Ukrainian", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Nothing was played in this period..
+        /// </summary>
+        internal static string History_Empty {
+            get {
+                return ResourceManager.GetString("History_Empty", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} h.
+        /// </summary>
+        internal static string History_HoursFormat {
+            get {
+                return ResourceManager.GetString("History_HoursFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Period.
+        /// </summary>
+        internal static string History_Period {
+            get {
+                return ResourceManager.GetString("History_Period", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All time.
+        /// </summary>
+        internal static string History_PeriodAll {
+            get {
+                return ResourceManager.GetString("History_PeriodAll", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Last 30 days.
+        /// </summary>
+        internal static string History_PeriodMonth {
+            get {
+                return ResourceManager.GetString("History_PeriodMonth", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Today.
+        /// </summary>
+        internal static string History_PeriodToday {
+            get {
+                return ResourceManager.GetString("History_PeriodToday", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Last 7 days.
+        /// </summary>
+        internal static string History_PeriodWeek {
+            get {
+                return ResourceManager.GetString("History_PeriodWeek", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Last year.
+        /// </summary>
+        internal static string History_PeriodYear {
+            get {
+                return ResourceManager.GetString("History_PeriodYear", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} plays.
+        /// </summary>
+        internal static string History_PlaysFewFormat {
+            get {
+                return ResourceManager.GetString("History_PlaysFewFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} plays.
+        /// </summary>
+        internal static string History_PlaysManyFormat {
+            get {
+                return ResourceManager.GetString("History_PlaysManyFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} play.
+        /// </summary>
+        internal static string History_PlaysOneFormat {
+            get {
+                return ResourceManager.GetString("History_PlaysOneFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Search the history.
+        /// </summary>
+        internal static string History_SearchPlaceholder {
+            get {
+                return ResourceManager.GetString("History_SearchPlaceholder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Order.
+        /// </summary>
+        internal static string History_Sort {
+            get {
+                return ResourceManager.GetString("History_Sort", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to By artist.
+        /// </summary>
+        internal static string History_SortArtist {
+            get {
+                return ResourceManager.GetString("History_SortArtist", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Most played.
+        /// </summary>
+        internal static string History_SortMostPlayed {
+            get {
+                return ResourceManager.GetString("History_SortMostPlayed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Newest first.
+        /// </summary>
+        internal static string History_SortNewest {
+            get {
+                return ResourceManager.GetString("History_SortNewest", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Oldest first.
+        /// </summary>
+        internal static string History_SortOldest {
+            get {
+                return ResourceManager.GetString("History_SortOldest", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to By title.
+        /// </summary>
+        internal static string History_SortTitle {
+            get {
+                return ResourceManager.GetString("History_SortTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to History.
+        /// </summary>
+        internal static string History_Title {
+            get {
+                return ResourceManager.GetString("History_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Today.
+        /// </summary>
+        internal static string History_Today {
+            get {
+                return ResourceManager.GetString("History_Today", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} tracks.
+        /// </summary>
+        internal static string History_TracksFewFormat {
+            get {
+                return ResourceManager.GetString("History_TracksFewFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} tracks.
+        /// </summary>
+        internal static string History_TracksManyFormat {
+            get {
+                return ResourceManager.GetString("History_TracksManyFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} track.
+        /// </summary>
+        internal static string History_TracksOneFormat {
+            get {
+                return ResourceManager.GetString("History_TracksOneFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Yesterday.
+        /// </summary>
+        internal static string History_Yesterday {
+            get {
+                return ResourceManager.GetString("History_Yesterday", resourceCulture);
             }
         }
         
@@ -2117,6 +2387,69 @@ namespace YtMusicPlayer.Resources.Strings {
         internal static string Sleep_UntilTrackEnd {
             get {
                 return ResourceManager.GetString("Sleep_UntilTrackEnd", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to You played it {0} times.
+        /// </summary>
+        internal static string Stats_PlayedFewFormat {
+            get {
+                return ResourceManager.GetString("Stats_PlayedFewFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to You played it {0} times.
+        /// </summary>
+        internal static string Stats_PlayedManyFormat {
+            get {
+                return ResourceManager.GetString("Stats_PlayedManyFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to You played it {0} time.
+        /// </summary>
+        internal static string Stats_PlayedOneFormat {
+            get {
+                return ResourceManager.GetString("Stats_PlayedOneFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} views on YouTube.
+        /// </summary>
+        internal static string Stats_ViewsCompactFormat {
+            get {
+                return ResourceManager.GetString("Stats_ViewsCompactFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} views on YouTube.
+        /// </summary>
+        internal static string Stats_ViewsFewFormat {
+            get {
+                return ResourceManager.GetString("Stats_ViewsFewFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} views on YouTube.
+        /// </summary>
+        internal static string Stats_ViewsManyFormat {
+            get {
+                return ResourceManager.GetString("Stats_ViewsManyFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} view on YouTube.
+        /// </summary>
+        internal static string Stats_ViewsOneFormat {
+            get {
+                return ResourceManager.GetString("Stats_ViewsOneFormat", resourceCulture);
             }
         }
         

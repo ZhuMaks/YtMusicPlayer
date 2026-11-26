@@ -23,9 +23,13 @@
       <CollectionView.Header>
         <VerticalStackLayout Padding="8,8,8,0" Spacing="10">
 
-          <!-- Tracks on this device (play without the internet). -->
-          <Button Text="{loc:Tr Download_Title}" ImageSource="icon_download.png" Style="{StaticResource SecondaryButton}"
-                  HorizontalOptions="Start" Command="{Binding OpenDownloadsCommand}" />
+          <!-- Everything played (by day and time) and the tracks on this device (play without the internet). -->
+          <HorizontalStackLayout Spacing="10">
+            <Button Text="{loc:Tr History_Title}" ImageSource="icon_history.png" Style="{StaticResource SecondaryButton}"
+                    Command="{Binding OpenHistoryCommand}" />
+            <Button Text="{loc:Tr Download_Title}" ImageSource="icon_download.png" Style="{StaticResource SecondaryButton}"
+                    Command="{Binding OpenDownloadsCommand}" />
+          </HorizontalStackLayout>
 
           <!-- My playlists: own and saved mixes. -->
           <Grid ColumnDefinitions="*,Auto">

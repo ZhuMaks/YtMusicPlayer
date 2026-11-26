@@ -95,7 +95,7 @@ public sealed partial class TrackMenu
         }
         else if (choice == AppResources.Menu_Download)
         {
-            _downloads.Enqueue([track]);
+            _downloads.Enqueue(new[] { track });
             _player.ShowInfo(Loc.Format(AppResources.Download_StartedFormat, track.Title));
         }
         else if (choice == AppResources.Menu_CancelDownload || choice == AppResources.Menu_RemoveDownload)
@@ -122,7 +122,7 @@ public sealed partial class TrackMenu
 
         try
         {
-            var copied = await MusicFolderExporter.ExportAsync([download]);
+            var copied = await MusicFolderExporter.ExportAsync(new[] { download });
             _player.ShowInfo(copied == 0
                 ? AppResources.Export_AllThere
                 : Loc.Format(AppResources.Export_DoneFormat, copied, MusicFolderExporter.LocationText));

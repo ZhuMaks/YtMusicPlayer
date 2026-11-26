@@ -255,4 +255,41 @@
   <data name="Export_DoneFormat" xml:space="preserve"><value>Copied {0} to {1}</value></data>
   <data name="Export_AllThere" xml:space="preserve"><value>Already in the Music folder.</value></data>
   <data name="Export_FailedFormat" xml:space="preserve"><value>Could not export: {0}</value></data>
+  <data name="History_Title" xml:space="preserve"><value>History</value></data>
+  <data name="History_SearchPlaceholder" xml:space="preserve"><value>Search the history</value></data>
+  <data name="History_Period" xml:space="preserve"><value>Period</value></data>
+  <data name="History_Sort" xml:space="preserve"><value>Order</value></data>
+  <data name="History_PeriodAll" xml:space="preserve"><value>All time</value></data>
+  <data name="History_PeriodToday" xml:space="preserve"><value>Today</value></data>
+  <data name="History_PeriodWeek" xml:space="preserve"><value>Last 7 days</value></data>
+  <data name="History_PeriodMonth" xml:space="preserve"><value>Last 30 days</value></data>
+  <data name="History_PeriodYear" xml:space="preserve"><value>Last year</value></data>
+  <data name="History_SortNewest" xml:space="preserve"><value>Newest first</value></data>
+  <data name="History_SortOldest" xml:space="preserve"><value>Oldest first</value></data>
+  <data name="History_SortMostPlayed" xml:space="preserve"><value>Most played</value></data>
+  <data name="History_SortTitle" xml:space="preserve"><value>By title</value></data>
+  <data name="History_SortArtist" xml:space="preserve"><value>By artist</value></data>
+  <data name="History_Today" xml:space="preserve"><value>Today</value></data>
+  <data name="History_Yesterday" xml:space="preserve"><value>Yesterday</value></data>
+  <data name="History_Empty" xml:space="preserve"><value>Nothing was played in this period.</value></data>
+  <data name="History_PlaysOneFormat" xml:space="preserve"><value>{0} play</value></data>
+  <data name="History_PlaysFewFormat" xml:space="preserve"><value>{0} plays</value></data>
+  <data name="History_PlaysManyFormat" xml:space="preserve"><value>{0} plays</value></data>
+  <data name="History_TracksOneFormat" xml:space="preserve"><value>{0} track</value></data>
+  <data name="History_TracksFewFormat" xml:space="preserve"><value>{0} tracks</value></data>
+  <data name="History_TracksManyFormat" xml:space="preserve"><value>{0} tracks</value></data>
+  <data name="History_HoursFormat" xml:space="preserve"><value>{0} h</value></data>
+  <data name="Count_TimesOneFormat" xml:space="preserve"><value>{0} time</value></data>
+  <data name="Count_TimesFewFormat" xml:space="preserve"><value>{0} times</value></data>
+  <data name="Count_TimesManyFormat" xml:space="preserve"><value>{0} times</value></data>
+  <data name="Count_ThousandFormat" xml:space="preserve"><value>{0:0.#}K</value></data>
+  <data name="Count_MillionFormat" xml:space="preserve"><value>{0:0.#}M</value></data>
+  <data name="Count_BillionFormat" xml:space="preserve"><value>{0:0.#}B</value></data>
+  <data name="Stats_PlayedOneFormat" xml:space="preserve"><value>You played it {0} time</value></data>
+  <data name="Stats_PlayedFewFormat" xml:space="preserve"><value>You played it {0} times</value></data>
+  <data name="Stats_PlayedManyFormat" xml:space="preserve"><value>You played it {0} times</value></data>
+  <data name="Stats_ViewsOneFormat" xml:space="preserve"><value>{0} view on YouTube</value></data>
+  <data name="Stats_ViewsFewFormat" xml:space="preserve"><value>{0} views on YouTube</value></data>
+  <data name="Stats_ViewsManyFormat" xml:space="preserve"><value>{0} views on YouTube</value></data>
+  <data name="Stats_ViewsCompactFormat" xml:space="preserve"><value>{0} views on YouTube</value></data>
 </root>

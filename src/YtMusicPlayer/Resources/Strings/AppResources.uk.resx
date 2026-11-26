@@ -255,4 +255,41 @@
   <data name="Export_DoneFormat" xml:space="preserve"><value>Скопійовано {0} у {1}</value></data>
   <data name="Export_AllThere" xml:space="preserve"><value>Уже є в папці «Музика».</value></data>
   <data name="Export_FailedFormat" xml:space="preserve"><value>Не вдалося експортувати: {0}</value></data>
+  <data name="History_Title" xml:space="preserve"><value>Історія</value></data>
+  <data name="History_SearchPlaceholder" xml:space="preserve"><value>Пошук в історії</value></data>
+  <data name="History_Period" xml:space="preserve"><value>Період</value></data>
+  <data name="History_Sort" xml:space="preserve"><value>Сортування</value></data>
+  <data name="History_PeriodAll" xml:space="preserve"><value>Весь час</value></data>
+  <data name="History_PeriodToday" xml:space="preserve"><value>Сьогодні</value></data>
+  <data name="History_PeriodWeek" xml:space="preserve"><value>Останні 7 днів</value></data>
+  <data name="History_PeriodMonth" xml:space="preserve"><value>Останні 30 днів</value></data>
+  <data name="History_PeriodYear" xml:space="preserve"><value>Останній рік</value></data>
+  <data name="History_SortNewest" xml:space="preserve"><value>Спочатку нові</value></data>
+  <data name="History_SortOldest" xml:space="preserve"><value>Спочатку старі</value></data>
+  <data name="History_SortMostPlayed" xml:space="preserve"><value>Найчастіше</value></data>
+  <data name="History_SortTitle" xml:space="preserve"><value>За назвою</value></data>
+  <data name="History_SortArtist" xml:space="preserve"><value>За виконавцем</value></data>
+  <data name="History_Today" xml:space="preserve"><value>Сьогодні</value></data>
+  <data name="History_Yesterday" xml:space="preserve"><value>Вчора</value></data>
+  <data name="History_Empty" xml:space="preserve"><value>За цей період нічого не слухали.</value></data>
+  <data name="History_PlaysOneFormat" xml:space="preserve"><value>{0} прослуховування</value></data>
+  <data name="History_PlaysFewFormat" xml:space="preserve"><value>{0} прослуховування</value></data>
+  <data name="History_PlaysManyFormat" xml:space="preserve"><value>{0} прослуховувань</value></data>
+  <data name="History_TracksOneFormat" xml:space="preserve"><value>{0} трек</value></data>
+  <data name="History_TracksFewFormat" xml:space="preserve"><value>{0} треки</value></data>
+  <data name="History_TracksManyFormat" xml:space="preserve"><value>{0} треків</value></data>
+  <data name="History_HoursFormat" xml:space="preserve"><value>{0} год</value></data>
+  <data name="Count_TimesOneFormat" xml:space="preserve"><value>{0} раз</value></data>
+  <data name="Count_TimesFewFormat" xml:space="preserve"><value>{0} рази</value></data>
+  <data name="Count_TimesManyFormat" xml:space="preserve"><value>{0} разів</value></data>
+  <data name="Count_ThousandFormat" xml:space="preserve"><value>{0:0.#} тис.</value></data>
+  <data name="Count_MillionFormat" xml:space="preserve"><value>{0:0.#} млн</value></data>
+  <data name="Count_BillionFormat" xml:space="preserve"><value>{0:0.#} млрд</value></data>
+  <data name="Stats_PlayedOneFormat" xml:space="preserve"><value>Ви слухали {0} раз</value></data>
+  <data name="Stats_PlayedFewFormat" xml:space="preserve"><value>Ви слухали {0} рази</value></data>
+  <data name="Stats_PlayedManyFormat" xml:space="preserve"><value>Ви слухали {0} разів</value></data>
+  <data name="Stats_ViewsOneFormat" xml:space="preserve"><value>{0} перегляд на YouTube</value></data>
+  <data name="Stats_ViewsFewFormat" xml:space="preserve"><value>{0} перегляди на YouTube</value></data>
+  <data name="Stats_ViewsManyFormat" xml:space="preserve"><value>{0} переглядів на YouTube</value></data>
+  <data name="Stats_ViewsCompactFormat" xml:space="preserve"><value>{0} переглядів на YouTube</value></data>
 </root>

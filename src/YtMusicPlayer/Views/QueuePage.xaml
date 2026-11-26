@@ -32,6 +32,7 @@
               <TapGestureRecognizer Command="{Binding OpenArtistCommand}" />
             </Label.GestureRecognizers>
           </Label>
+          <Label Text="{Binding TrackStatsText}" IsVisible="{Binding HasTrackStats}" Style="{StaticResource Secondary}" FontSize="13" />
           <HorizontalStackLayout Spacing="10">
             <Button Text="{loc:Tr Player_RadioFromTrack}" ImageSource="icon_radio.png" Style="{StaticResource PrimaryButton}"
                     Command="{Binding StartRadioFromCurrentCommand}" />
@@ -108,6 +109,7 @@
                     <TapGestureRecognizer Command="{Binding OpenArtistCommand}" />
                   </Label.GestureRecognizers>
                 </Label>
+                <Label Text="{Binding TrackStatsText}" IsVisible="{Binding HasTrackStats}" Style="{StaticResource Secondary}" FontSize="12" />
               </VerticalStackLayout>
               <ImageButton Grid.Column="1" Source="{Binding LikeIcon}" Style="{StaticResource RoundTonalButton}"
                            Command="{Binding ToggleLikeCommand}" VerticalOptions="Center" ToolTipProperties.Text="{loc:Tr Player_Like}" />

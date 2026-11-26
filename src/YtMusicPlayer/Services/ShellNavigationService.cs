@@ -23,6 +23,8 @@ public sealed class ShellNavigationService : INavigationService
             [ArtistPage.TrackParameter] = track,
         });
 
+    public Task OpenHistoryAsync() => Shell.Current.GoToAsync(HistoryPage.Route);
+
     public Task OpenDownloadsAsync() => Shell.Current.GoToAsync(DownloadsPage.Route);
 
     public Task OpenLyricsAsync() => Shell.Current.GoToAsync(LyricsPage.Route);

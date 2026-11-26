@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:YtMusicPlayer.ViewModels"
+             xmlns:controls="clr-namespace:YtMusicPlayer.Controls"
+             xmlns:services="clr-namespace:YtMusicPlayer.Services"
+             xmlns:loc="clr-namespace:YtMusicPlayer.Localization"
+             x:Class="YtMusicPlayer.Views.HistoryPage"
+             x:DataType="vm:HistoryViewModel"
+             Title="{loc:Tr History_Title}">
+
+  <!-- Sidebar, back button and player bar around the page (Controls/AppFrame.xaml). -->
+  <controls:AppFrame>
+    <!-- One list, grouped by day; more rows load while scrolling down. -->
+    <CollectionView Margin="16,0"
+                    IsGrouped="True"
+                    ItemsSource="{Binding Groups}"
+                    SelectionMode="Single"
+                    SelectedItem="{Binding SelectedItem}"
+                    RemainingItemsThreshold="15"
+                    RemainingItemsThresholdReachedCommand="{Binding LoadMoreCommand}">
+      <CollectionView.Header>
+        <VerticalStackLayout Padding="{OnPlatform Default='12,20,12,8', Android='8,12,8,4'}" Spacing="10">
+          <Label Text="{loc:Tr History_Title}" FontSize="{OnPlatform Default=34, Android=24}" FontAttributes="Bold" />
+          <Label Text="{Binding StatsText}" Style="{StaticResource Secondary}" />
+
+          <Border StrokeThickness="1" Stroke="{StaticResource Divider}" StrokeShape="RoundRectangle 8"
+                  BackgroundColor="{StaticResource Surface}" Padding="4,2" MaximumWidthRequest="720" HorizontalOptions="Fill">
+            <SearchBar Placeholder="{loc:Tr History_SearchPlaceholder}" Text="{Binding SearchText}"
+                       SearchCommand="{Binding ReloadCommand}" />
+          </Border>
+
+          <!-- Period and order, side by side. -->
+          <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+            <VerticalStackLayout Spacing="2">
+              <Label Text="{loc:Tr History_Period}" Style="{StaticResource Caption}" />
+              <Picker ItemsSource="{Binding Periods}" SelectedItem="{Binding SelectedPeriod}" TextColor="{StaticResource TextPrimary}" />
+            </VerticalStackLayout>
+            <VerticalStackLayout Grid.Column="1" Spacing="2">
+              <Label Text="{loc:Tr History_Sort}" Style="{StaticResource Caption}" />
+              <Picker ItemsSource="{Binding Sorts}" SelectedItem="{Binding SelectedSort}" TextColor="{StaticResource TextPrimary}" />
+            </VerticalStackLayout>
+          </Grid>
+
+          <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding IsLoading}">
+            <ActivityIndicator IsRunning="{Binding IsLoading}" Color="{StaticResource Primary}" HeightRequest="18" WidthRequest="18" Margin="0,0,8,0" />
+          </Grid>
+          <Label Text="{Binding StatusText}" IsVisible="{Binding HasStatus}" Style="{StaticResource Secondary}" />
+        </VerticalStackLayout>
+      </CollectionView.Header>
+
+      <CollectionView.GroupHeaderTemplate>
+        <DataTemplate x:DataType="vm:HistoryGroup">
+          <Label Text="{Binding Title}" Style="{StaticResource SectionTitle}" FontSize="17" Margin="8,16,8,4" />
+        </DataTemplate>
+      </CollectionView.GroupHeaderTemplate>
+
+      <!-- Like the usual track row, with the time or the count on the right. Hold for the track menu. -->
+      <CollectionView.ItemTemplate>
+        <DataTemplate x:DataType="vm:HistoryItem">
+          <Grid ColumnDefinitions="48,*,Auto,Auto" ColumnSpacing="12" Padding="8,5,0,5"
+                controls:ItemMenu.Command="{Binding ShowCommand, Source={StaticResource TrackMenu}, x:DataType=services:TrackMenu}"
+                controls:ItemMenu.Parameter="{Binding Track}">
+            <Border WidthRequest="48" HeightRequest="48" StrokeThickness="0" StrokeShape="RoundRectangle 6"
+                    BackgroundColor="{StaticResource Surface}">
+              <Image Source="{Binding Track.ThumbnailUrl}" Aspect="AspectFill" />
+            </Border>
+            <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
+              <Label Text="{Binding Track.Title}" FontAttributes="Bold" LineBreakMode="TailTruncation" />
+              <Label Text="{Binding Track.Artist}" Style="{StaticResource Secondary}" LineBreakMode="TailTruncation" />
+            </VerticalStackLayout>
+            <Label Grid.Column="2" Text="{Binding Detail}" Style="{StaticResource Secondary}" VerticalOptions="Center" />
+            <ImageButton Grid.Column="3" Source="icon_more.png" Style="{StaticResource IconButton}"
+                         Command="{Binding ShowCommand, Source={StaticResource TrackMenu}, x:DataType=services:TrackMenu}"
+                         CommandParameter="{Binding Track}" ToolTipProperties.Text="{loc:Tr Common_More}" />
+          </Grid>
+        </DataTemplate>
+      </CollectionView.ItemTemplate>
+    </CollectionView>
+  </controls:AppFrame>
+</ContentPage>

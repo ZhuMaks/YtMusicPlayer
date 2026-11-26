@@ -21,6 +21,9 @@ public interface INavigationService
     /// <summary>Opens the author page of the channel that uploaded <paramref name="track"/>.</summary>
     Task OpenArtistAsync(Track track);
 
+    /// <summary>Opens the full listening history.</summary>
+    Task OpenHistoryAsync();
+
     /// <summary>Opens the tracks downloaded to this device.</summary>
     Task OpenDownloadsAsync();
 

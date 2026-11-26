@@ -33,6 +33,8 @@ public sealed partial class PlayerViewModel : ObservableObject, ITrackListHost, 
     private readonly ISettingsRepository _settings;
     private readonly SleepTimer _sleepTimer;
     private readonly OffTopicSkipper _skipper;
+    private readonly IHistoryRepository _history;
+    private readonly IVideoStatsService _videoStats;
     private readonly ILibraryRepository _library;
     private readonly INavigationService _navigation;
     private readonly IPlaylistRepository _playlists;
@@ -57,8 +59,13 @@ public sealed partial class PlayerViewModel : ObservableObject, ITrackListHost, 
         IDialogService dialogs,
         ISettingsRepository settings,
         SleepTimer sleepTimer,
-        OffTopicSkipper skipper)
+        OffTopicSkipper skipper,
+        IHistoryRepository history,
+        IVideoStatsService videoStats)
     {
+        _history = history;
+        _videoStats = videoStats;
+        TrackStatsText = string.Empty;
         _skipper = skipper;
         _sleepTimer = sleepTimer;
         SleepTimerText = AppResources.Sleep_Button;
@@ -119,6 +126,61 @@ public sealed partial class PlayerViewModel : ObservableObject, ITrackListHost, 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasCurrentTrack))]
     public partial Track? CurrentTrack { get; set; }
+
+    /// <summary>"Played 14 times · 1.2B views on YouTube", under the artist in Now playing.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasTrackStats))]
+    public partial string TrackStatsText { get; set; }
+
+    public bool HasTrackStats => TrackStatsText.Length > 0;
+
+    partial void OnCurrentTrackChanged(Track? value)
+    {
+        TrackStatsText = string.Empty;
+        if (value is not null)
+        {
+            _ = LoadTrackStatsAsync(value);
+        }
+    }
+
+    // Both numbers are extras: whatever fails is simply left out.
+    private async Task LoadTrackStatsAsync(Track track)
+    {
+        var plays = 0;
+        long? views = null;
+        try
+        {
+            var viewsTask = _videoStats.GetViewCountAsync(track.Id);
+            plays = await _history.GetPlayCountAsync(track.Id);
+            views = await viewsTask;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            System.Diagnostics.Debug.WriteLine($"[Player] Track stats: {ex.Message}");
+        }
+
+        var parts = new List<string>(2);
+        if (plays > 0)
+        {
+            parts.Add(Plural.Format(plays, AppResources.Stats_PlayedOneFormat, AppResources.Stats_PlayedFewFormat, AppResources.Stats_PlayedManyFormat));
+        }
+
+        if (views is { } count)
+        {
+            parts.Add(count >= 10_000
+                ? Loc.Format(AppResources.Stats_ViewsCompactFormat, CountFormatter.Compact(count))
+                : Plural.Format(count, AppResources.Stats_ViewsOneFormat, AppResources.Stats_ViewsFewFormat, AppResources.Stats_ViewsManyFormat));
+        }
+
+        OnUi(() =>
+        {
+            // Another track may be playing by now.
+            if (CurrentTrack?.Id == track.Id)
+            {
+                TrackStatsText = string.Join(" · ", parts);
+            }
+        });
+    }
 
 
     [ObservableProperty]

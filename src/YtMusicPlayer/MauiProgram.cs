@@ -173,6 +173,7 @@ public static class MauiProgram
         services.AddTransient<LyricsViewModel>();
         services.AddTransient<ArtistViewModel>();
         services.AddTransient<DownloadsViewModel>();
+        services.AddTransient<HistoryViewModel>();
     }
 
     // Transient: Shell creates each tab's page once and keeps it.
@@ -188,5 +189,6 @@ public static class MauiProgram
         services.AddTransient<LyricsPage>();
         services.AddTransient<ArtistPage>();
         services.AddTransient<DownloadsPage>();
+        services.AddTransient<HistoryPage>();
     }
 }

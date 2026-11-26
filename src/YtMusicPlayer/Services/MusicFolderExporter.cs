@@ -15,6 +15,10 @@ public static class MusicFolderExporter
 {
     public const string FolderName = "YtMusicPlayer";
 
+    // Characters no file system on Android or Windows accepts (Android itself reports only a few).
+    private static readonly HashSet<char> s_invalidChars =
+        [.. Path.GetInvalidFileNameChars(), '/', '\\', ':', '*', '?', '"', '<', '>', '|'];
+
     /// <summary>Where the files go, for the UI.</summary>
     public static string LocationText =>
 #if WINDOWS
@@ -59,8 +63,7 @@ public static class MusicFolderExporter
     private static string FileName(DownloadedTrack download)
     {
         var baseName = $"{download.Track.Artist} - {download.Track.Title}";
-        var invalid = Path.GetInvalidFileNameChars().Concat(['/', '\\', ':', '*', '?', '"', '<', '>', '|']).ToHashSet();
-        var safe = new string(baseName.Select(c => invalid.Contains(c) ? '_' : c).ToArray()).Trim().TrimEnd('.');
+        var safe = new string(baseName.Select(c => s_invalidChars.Contains(c) ? '_' : c).ToArray()).Trim().TrimEnd('.');
         if (safe.Length > 120)
         {
             safe = safe[..120];

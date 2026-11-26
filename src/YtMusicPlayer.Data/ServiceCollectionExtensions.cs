@@ -18,6 +18,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<ISettingsRepository, SqliteSettingsRepository>();
         services.AddSingleton<IPlaybackSessionRepository, SqlitePlaybackSessionRepository>();
         services.AddSingleton<IDownloadRepository, SqliteDownloadRepository>();
+        services.AddSingleton<IHistoryRepository, SqliteHistoryRepository>();
 
         // One notifier: the repositories raise it through the concrete type, sync listens through the interface.
         services.AddSingleton<LibraryChangeNotifier>();
