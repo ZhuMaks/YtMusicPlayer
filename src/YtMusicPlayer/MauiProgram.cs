@@ -128,6 +128,7 @@ public static class MauiProgram
         services.AddSingleton<SleepTimer>();
         services.AddSingleton<LoudnessLeveler>();
         services.AddSingleton<OffTopicSkipper>();
+        services.AddSingleton<FadeController>();
         services.AddSingleton<PlaybackEnhancements>();
         services.AddSingleton<RecommendationEngine>();
         services.AddSingleton<DiscoveryShelfBuilder>();
@@ -143,6 +144,9 @@ public static class MauiProgram
             sp.GetRequiredService<IDownloadConditions>(),
             sp.GetRequiredService<TimeProvider>(),
             Path.Combine(FileSystem.AppDataDirectory, "downloads")));
+
+        services.AddSingleton<SmartCache>();
+        services.AddSingleton<SmartCacheScheduler>();
 
         // The player asks this resolver first: a downloaded track plays from its file (Decorator).
         services.Replace(ServiceDescriptor.Singleton<IAudioStreamResolver>(sp => new OfflineFirstStreamResolver(

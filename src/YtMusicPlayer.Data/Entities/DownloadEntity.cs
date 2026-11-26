@@ -23,6 +23,9 @@ public sealed class DownloadEntity
 
     public DateTime DownloadedAtUtc { get; set; }
 
+    /// <summary>Kept by the smart cache rather than by the user.</summary>
+    public bool IsAutomatic { get; set; }
+
     public static DownloadEntity FromModel(DownloadedTrack download) => new()
     {
         TrackId = download.Track.Id,
@@ -33,11 +36,13 @@ public sealed class DownloadEntity
         FilePath = download.FilePath,
         SizeBytes = download.SizeBytes,
         DownloadedAtUtc = download.DownloadedAt.UtcDateTime,
+        IsAutomatic = download.IsAutomatic,
     };
 
     public DownloadedTrack ToModel() => new(
         new Track(TrackId, Title, Artist, Duration, ThumbnailUrl),
         FilePath,
         SizeBytes,
-        new DateTimeOffset(DateTime.SpecifyKind(DownloadedAtUtc, DateTimeKind.Utc)));
+        new DateTimeOffset(DateTime.SpecifyKind(DownloadedAtUtc, DateTimeKind.Utc)),
+        IsAutomatic);
 }

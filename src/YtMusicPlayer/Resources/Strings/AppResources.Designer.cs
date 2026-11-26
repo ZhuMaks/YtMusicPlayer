@@ -2238,6 +2238,24 @@ namespace YtMusicPlayer.Resources.Strings {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Smooth transitions.
+        /// </summary>
+        internal static string Settings_SmoothTransitions {
+            get {
+                return ResourceManager.GetString("Settings_SmoothTransitions", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tracks fade in and out. The sleep timer always lowers the volume gently before it stops..
+        /// </summary>
+        internal static string Settings_SmoothTransitionsHint {
+            get {
+                return ResourceManager.GetString("Settings_SmoothTransitionsHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Source code on GitHub.
         /// </summary>
         internal static string Settings_SourceCode {
@@ -2387,6 +2405,60 @@ namespace YtMusicPlayer.Resources.Strings {
         internal static string Sleep_UntilTrackEnd {
             get {
                 return ResourceManager.GetString("Sleep_UntilTrackEnd", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Keep favourites offline.
+        /// </summary>
+        internal static string SmartCache_Enable {
+            get {
+                return ResourceManager.GetString("SmartCache_Enable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tracks you play often (3+ times in two months) and liked ones are saved by themselves over Wi-Fi, so they start at once and use no mobile data. Your own downloads are never removed..
+        /// </summary>
+        internal static string SmartCache_Hint {
+            get {
+                return ResourceManager.GetString("SmartCache_Hint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} by the smart cache.
+        /// </summary>
+        internal static string SmartCache_InDownloadsFormat {
+            get {
+                return ResourceManager.GetString("SmartCache_InDownloadsFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Space for it.
+        /// </summary>
+        internal static string SmartCache_Limit {
+            get {
+                return ResourceManager.GetString("SmartCache_Limit", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Smart cache.
+        /// </summary>
+        internal static string SmartCache_Title {
+            get {
+                return ResourceManager.GetString("SmartCache_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to In use: {0}.
+        /// </summary>
+        internal static string SmartCache_UsedFormat {
+            get {
+                return ResourceManager.GetString("SmartCache_UsedFormat", resourceCulture);
             }
         }
         

@@ -25,7 +25,8 @@ public partial class App : Application
         PlaybackSessionRecorder sessions,
         DownloadManager downloads,
         PlaylistMenu playlistMenu,
-        PlaybackEnhancements enhancements)
+        PlaybackEnhancements enhancements,
+        SmartCacheScheduler smartCache)
     {
         _services = services;
         _sync = sync;
@@ -48,6 +49,7 @@ public partial class App : Application
 
         // Asking for it creates it: levelling and skipping then follow the player from the first track.
         ArgumentNullException.ThrowIfNull(enhancements);
+        ArgumentNullException.ThrowIfNull(smartCache);
 
         // Which tracks are on the device: read once, so they play offline from the first track.
         _ = downloads.InitializeAsync();

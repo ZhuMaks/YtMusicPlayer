@@ -83,6 +83,33 @@
               </VerticalStackLayout>
               <Switch Grid.Column="1" IsToggled="{Binding SkipOffTopic}" OnColor="{StaticResource Primary}" VerticalOptions="Center" />
             </Grid>
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+              <VerticalStackLayout Spacing="2">
+                <Label Text="{loc:Tr Settings_SmoothTransitions}" />
+                <Label Text="{loc:Tr Settings_SmoothTransitionsHint}" Style="{StaticResource Secondary}" FontSize="12" />
+              </VerticalStackLayout>
+              <Switch Grid.Column="1" IsToggled="{Binding SmoothTransitions}" OnColor="{StaticResource Primary}" VerticalOptions="Center" />
+            </Grid>
+          </VerticalStackLayout>
+        </Border>
+
+        <!-- Smart cache: the most played tracks kept on the device by themselves. -->
+        <Label Text="{loc:Tr SmartCache_Title}" Style="{StaticResource Caption}" Margin="0,10,0,0" />
+        <Border Style="{StaticResource SettingsCard}">
+          <VerticalStackLayout Spacing="10">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+              <VerticalStackLayout Spacing="2">
+                <Label Text="{loc:Tr SmartCache_Enable}" />
+                <Label Text="{loc:Tr SmartCache_Hint}" Style="{StaticResource Secondary}" FontSize="12" />
+              </VerticalStackLayout>
+              <Switch Grid.Column="1" IsToggled="{Binding SmartCacheEnabled}" OnColor="{StaticResource Primary}" VerticalOptions="Center" />
+            </Grid>
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" IsVisible="{Binding SmartCacheEnabled}">
+              <Label Text="{loc:Tr SmartCache_Limit}" VerticalOptions="Center" />
+              <Picker Grid.Column="1" ItemsSource="{Binding SmartCacheLimits}" SelectedItem="{Binding SelectedSmartCacheLimit}"
+                      TextColor="{StaticResource TextPrimary}" MinimumWidthRequest="110" />
+            </Grid>
+            <Label Text="{Binding SmartCacheUsageText}" Style="{StaticResource Secondary}" FontSize="12" IsVisible="{Binding SmartCacheEnabled}" />
           </VerticalStackLayout>
         </Border>
 

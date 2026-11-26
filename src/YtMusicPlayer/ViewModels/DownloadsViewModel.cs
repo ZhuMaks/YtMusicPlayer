@@ -175,9 +175,12 @@ public sealed partial class DownloadsViewModel : ObservableObject
         }
 
         HasTracks = Tracks.Count > 0;
-        SummaryText = HasTracks
-            ? $"{Loc.Format(AppResources.Common_TrackCountFormat, Tracks.Count)} · {SizeFormatter.Format(_downloads.TotalBytes)}"
-            : AppResources.Download_Empty;
+        var automatic = downloaded.Count(d => d.IsAutomatic);
+        SummaryText = !HasTracks
+            ? AppResources.Download_Empty
+            : automatic == 0
+                ? $"{Loc.Format(AppResources.Common_TrackCountFormat, Tracks.Count)} · {SizeFormatter.Format(_downloads.TotalBytes)}"
+                : $"{Loc.Format(AppResources.Common_TrackCountFormat, Tracks.Count)} · {SizeFormatter.Format(_downloads.TotalBytes)} · {Loc.Format(AppResources.SmartCache_InDownloadsFormat, automatic)}";
 
         var pending = _downloads.PendingCount;
         ProgressText = pending == 0

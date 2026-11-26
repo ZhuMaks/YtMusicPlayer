@@ -28,6 +28,9 @@ public sealed class DownloadManager : IDisposable
     private readonly Dictionary<string, CancellationTokenSource> _running = new(StringComparer.Ordinal);
     private readonly Dictionary<string, double> _progress = new(StringComparer.Ordinal);
     private readonly HashSet<string> _failed = new(StringComparer.Ordinal);
+
+    // Queued or running downloads asked for by the smart cache only (a request by the user clears it).
+    private readonly HashSet<string> _automatic = new(StringComparer.Ordinal);
     private readonly CancellationTokenSource _shutdown = new();
     private Task? _loading;
 
@@ -75,6 +78,18 @@ public sealed class DownloadManager : IDisposable
             lock (_lock)
             {
                 return _downloaded.Values.Sum(d => d.SizeBytes);
+            }
+        }
+    }
+
+    /// <summary>Space taken by the smart cache's own downloads.</summary>
+    public long AutomaticBytes
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return _downloaded.Values.Where(d => d.IsAutomatic).Sum(d => d.SizeBytes);
             }
         }
     }
@@ -133,24 +148,58 @@ public sealed class DownloadManager : IDisposable
     }
 
     /// <summary>Queues the tracks that are not downloaded or queued yet; returns how many were added.</summary>
-    public int Enqueue(IEnumerable<Track> tracks)
+    /// <param name="tracks">Tracks to download.</param>
+    /// <param name="automatic">
+    /// Asked by the smart cache, which may remove them again. A track the user downloads is kept
+    /// for good, even if the smart cache already had it (it becomes the user's).
+    /// </param>
+    public int Enqueue(IEnumerable<Track> tracks, bool automatic = false)
     {
         ArgumentNullException.ThrowIfNull(tracks);
 
         var added = new List<string>();
+        var promoted = new List<DownloadedTrack>();
         lock (_lock)
         {
             foreach (var track in tracks)
             {
-                if (_downloaded.ContainsKey(track.Id) || _running.ContainsKey(track.Id) || _queue.Any(t => t.Id == track.Id))
+                if (_downloaded.TryGetValue(track.Id, out var existing))
                 {
+                    if (!automatic && existing.IsAutomatic)
+                    {
+                        var mine = existing with { IsAutomatic = false };
+                        _downloaded[track.Id] = mine;
+                        promoted.Add(mine);
+                        added.Add(track.Id);
+                    }
+
+                    continue;
+                }
+
+                if (_running.ContainsKey(track.Id) || _queue.Any(t => t.Id == track.Id))
+                {
+                    if (!automatic && _automatic.Remove(track.Id))
+                    {
+                        added.Add(track.Id);
+                    }
+
                     continue;
                 }
 
                 _failed.Remove(track.Id);
                 _queue.AddLast(track);
+                if (automatic)
+                {
+                    _automatic.Add(track.Id);
+                }
+
                 added.Add(track.Id);
             }
+        }
+
+        foreach (var download in promoted)
+        {
+            _ = _repository.AddAsync(download);
         }
 
         foreach (var id in added)
@@ -186,6 +235,7 @@ public sealed class DownloadManager : IDisposable
             }
 
             _failed.Remove(trackId);
+            _automatic.Remove(trackId);
         }
 
         if (removed is not null)
@@ -212,6 +262,7 @@ public sealed class DownloadManager : IDisposable
             removed = [.. _downloaded.Values];
             _downloaded.Clear();
             _failed.Clear();
+            _automatic.Clear();
         }
 
         foreach (var download in removed)
@@ -302,11 +353,18 @@ public sealed class DownloadManager : IDisposable
             var result = await _downloader.DownloadAsync(track, _folder, new Reporter(this, track.Id), cts.Token).ConfigureAwait(false);
 
             // The saved cover replaces the web one, so the list looks right offline too.
+            bool automatic;
+            lock (_lock)
+            {
+                automatic = _automatic.Contains(track.Id);
+            }
+
             var download = new DownloadedTrack(
                 track with { ThumbnailUrl = result.ThumbnailPath ?? track.ThumbnailUrl },
                 result.FilePath,
                 result.SizeBytes,
-                _time.GetUtcNow());
+                _time.GetUtcNow(),
+                automatic);
 
             if (cts.IsCancellationRequested)
             {
@@ -357,6 +415,7 @@ public sealed class DownloadManager : IDisposable
             {
                 _running.Remove(track.Id);
                 _progress.Remove(track.Id);
+                _automatic.Remove(track.Id);
             }
 
             cts.Dispose();

@@ -28,6 +28,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     private readonly DownloadManager _downloads;
     private readonly AppDownloadConditions _downloadConditions;
     private readonly PlaybackEnhancements _enhancements;
+    private readonly SmartCacheScheduler _smartCache;
 
     public SettingsViewModel(
         ILanguageService languages,
@@ -39,9 +40,17 @@ public sealed partial class SettingsViewModel : ObservableObject
         INavigationService navigation,
         DownloadManager downloads,
         AppDownloadConditions downloadConditions,
-        PlaybackEnhancements enhancements)
+        PlaybackEnhancements enhancements,
+        SmartCacheScheduler smartCache)
     {
+        _smartCache = smartCache;
         _enhancements = enhancements;
+        SmartCacheUsageText = string.Empty;
+        SmartCacheLimits = SmartCacheScheduler.LimitChoicesMb.Select(mb => SizeFormatter.Format(mb * 1024 * 1024)).ToArray();
+        SmartCacheEnabled = smartCache.IsEnabled;
+        var limitIndex = Math.Max(0, SmartCacheScheduler.LimitChoicesMb.ToList().IndexOf(smartCache.LimitMb));
+        SelectedSmartCacheLimit = SmartCacheLimits[limitIndex];
+        SmoothTransitions = enhancements.SmoothTransitions;
         LevelVolume = enhancements.LevelVolume;
         SkipOffTopic = enhancements.SkipOffTopic;
         _downloads = downloads;
@@ -106,6 +115,38 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     partial void OnSkipOffTopicChanged(bool value) => _enhancements.SkipOffTopic = value;
 
+    /// <summary>Fade tracks in and out.</summary>
+    [ObservableProperty]
+    public partial bool SmoothTransitions { get; set; }
+
+    partial void OnSmoothTransitionsChanged(bool value) => _enhancements.SmoothTransitions = value;
+
+    /// <summary>Keep the most played tracks on the device by itself.</summary>
+    [ObservableProperty]
+    public partial bool SmartCacheEnabled { get; set; }
+
+    partial void OnSmartCacheEnabledChanged(bool value)
+    {
+        if (_smartCache.IsEnabled != value)
+        {
+            _smartCache.IsEnabled = value;
+        }
+    }
+
+    public IReadOnlyList<string> SmartCacheLimits { get; }
+
+    [ObservableProperty]
+    public partial string? SelectedSmartCacheLimit { get; set; }
+
+    partial void OnSelectedSmartCacheLimitChanged(string? value)
+    {
+        var index = value is null ? -1 : SmartCacheLimits.ToList().IndexOf(value);
+        if (index >= 0 && _smartCache.LimitMb != SmartCacheScheduler.LimitChoicesMb[index])
+        {
+            _smartCache.LimitMb = SmartCacheScheduler.LimitChoicesMb[index];
+        }
+    }
+
     /// <summary>"54 tracks · 312 MB" downloaded to this device.</summary>
     [ObservableProperty]
     public partial string DownloadsSummaryText { get; set; }
@@ -126,7 +167,11 @@ public sealed partial class SettingsViewModel : ObservableObject
         DownloadsSummaryText = count == 0
             ? AppResources.Download_Empty
             : $"{Loc.Format(AppResources.Common_TrackCountFormat, count)} · {SizeFormatter.Format(_downloads.TotalBytes)}";
+        SmartCacheUsageText = Loc.Format(AppResources.SmartCache_UsedFormat, SizeFormatter.Format(_downloads.AutomaticBytes));
     }
+
+    [ObservableProperty]
+    public partial string SmartCacheUsageText { get; set; }
 
     /// <summary>Called when the page appears: the status follows the sync while the page is visible.</summary>
     public void Activate()

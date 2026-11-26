@@ -292,4 +292,12 @@
   <data name="Stats_ViewsFewFormat" xml:space="preserve"><value>{0} views on YouTube</value></data>
   <data name="Stats_ViewsManyFormat" xml:space="preserve"><value>{0} views on YouTube</value></data>
   <data name="Stats_ViewsCompactFormat" xml:space="preserve"><value>{0} views on YouTube</value></data>
+  <data name="Settings_SmoothTransitions" xml:space="preserve"><value>Smooth transitions</value></data>
+  <data name="Settings_SmoothTransitionsHint" xml:space="preserve"><value>Tracks fade in and out. The sleep timer always lowers the volume gently before it stops.</value></data>
+  <data name="SmartCache_Title" xml:space="preserve"><value>Smart cache</value></data>
+  <data name="SmartCache_Enable" xml:space="preserve"><value>Keep favourites offline</value></data>
+  <data name="SmartCache_Hint" xml:space="preserve"><value>Tracks you play often (3+ times in two months) and liked ones are saved by themselves over Wi-Fi, so they start at once and use no mobile data. Your own downloads are never removed.</value></data>
+  <data name="SmartCache_Limit" xml:space="preserve"><value>Space for it</value></data>
+  <data name="SmartCache_UsedFormat" xml:space="preserve"><value>In use: {0}</value></data>
+  <data name="SmartCache_InDownloadsFormat" xml:space="preserve"><value>{0} by the smart cache</value></data>
 </root>

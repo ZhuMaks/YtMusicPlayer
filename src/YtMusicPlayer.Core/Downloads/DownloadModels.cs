@@ -25,7 +25,8 @@ public enum DownloadState
 /// <param name="FilePath">The audio file.</param>
 /// <param name="SizeBytes">Size of the audio file.</param>
 /// <param name="DownloadedAt">When it was downloaded.</param>
-public sealed record DownloadedTrack(Track Track, string FilePath, long SizeBytes, DateTimeOffset DownloadedAt);
+/// <param name="IsAutomatic">Kept by the smart cache (may be removed by it), not downloaded by the user.</param>
+public sealed record DownloadedTrack(Track Track, string FilePath, long SizeBytes, DateTimeOffset DownloadedAt, bool IsAutomatic = false);
 
 /// <summary>What <see cref="Abstractions.ITrackDownloader"/> saved.</summary>
 /// <param name="FilePath">The audio file.</param>

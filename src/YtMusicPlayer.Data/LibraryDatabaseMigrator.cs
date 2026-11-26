@@ -16,7 +16,7 @@ namespace YtMusicPlayer.Data;
 internal static class LibraryDatabaseMigrator
 {
     /// <summary>Version of the schema described by <see cref="LibraryDbContext"/>.</summary>
-    public const int CurrentVersion = 9;
+    public const int CurrentVersion = 10;
 
     public static void Migrate(LibraryDbContext db)
     {
@@ -78,6 +78,12 @@ internal static class LibraryDatabaseMigrator
             {
                 UpgradeTo9(db);
                 SetVersion(connection, 9);
+            }
+
+            if (version < 10)
+            {
+                UpgradeTo10(db);
+                SetVersion(connection, 10);
             }
         }
         finally
@@ -226,6 +232,10 @@ internal static class LibraryDatabaseMigrator
                 "DownloadedAtUtc" TEXT NOT NULL);
             """);
     }
+
+    // v10: downloads made by the smart cache are marked, so it removes only its own.
+    private static void UpgradeTo10(LibraryDbContext db) =>
+        db.Database.ExecuteSqlRaw("""ALTER TABLE "Downloads" ADD COLUMN "IsAutomatic" INTEGER NOT NULL DEFAULT 0;""");
 
     private static int GetVersion(DbConnection connection)
     {
