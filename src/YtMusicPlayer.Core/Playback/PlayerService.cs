@@ -44,6 +44,7 @@ public sealed class PlayerService : IDisposable
     private int _consecutiveFailures;
     private double _volume;
     private double _gain = 1;
+    private double _fade = 1;
 
     /// <param name="queue">The play queue.</param>
     /// <param name="resolver">Finds the audio stream of a track.</param>
@@ -115,7 +116,21 @@ public sealed class PlayerService : IDisposable
         }
     }
 
-    private void ApplyVolume() => _player.Volume = _volume * _gain;
+    /// <summary>
+    /// A second app factor from 0.0 to 1.0 for smooth fades (start and end of a track, the sleep
+    /// timer). Separate from <see cref="Gain"/>, so a fade never undoes the levelling.
+    /// </summary>
+    public double Fade
+    {
+        get => _fade;
+        set
+        {
+            _fade = Math.Clamp(value, 0, 1);
+            ApplyVolume();
+        }
+    }
+
+    private void ApplyVolume() => _player.Volume = _volume * _gain * _fade;
 
     /// <summary>Replaces the queue with <paramref name="tracks"/> and starts playing.</summary>
     public Task PlayAsync(IEnumerable<Track> tracks, int startIndex = 0)

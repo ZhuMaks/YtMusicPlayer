@@ -84,10 +84,21 @@ public sealed partial class MediaElementAudioPlayer : IAudioPlayer
 
     public TimeSpan? Duration => View.Duration > TimeSpan.Zero ? View.Duration : null;
 
+    // Set from timers too (fades, levelling): ExoPlayer may only be touched on the main thread.
     public double Volume
     {
         get => View.Volume;
-        set => View.Volume = value;
+        set
+        {
+            if (MainThread.IsMainThread)
+            {
+                View.Volume = value;
+            }
+            else
+            {
+                MainThread.BeginInvokeOnMainThread(() => View.Volume = value);
+            }
+        }
     }
 
     public Task PlayAsync(Track track, AudioStreamInfo stream, CancellationToken cancellationToken = default)
