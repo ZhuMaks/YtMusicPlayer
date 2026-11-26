@@ -366,6 +366,15 @@ namespace YtMusicPlayer.Resources.Strings {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Artist.
+        /// </summary>
+        internal static string Home_ArtistCaption {
+            get {
+                return ResourceManager.GetString("Home_ArtistCaption", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Radios of your favourite artists.
         /// </summary>
         internal static string Home_ArtistRadios {
@@ -402,6 +411,15 @@ namespace YtMusicPlayer.Resources.Strings {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Covers and remixes.
+        /// </summary>
+        internal static string Home_CoversAndRemixes {
+            get {
+                return ResourceManager.GetString("Home_CoversAndRemixes", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Listen to a few tracks or like them (♡), and your mixes will appear here. Meanwhile, try the genres above..
         /// </summary>
         internal static string Home_EmptyFeed {
@@ -416,6 +434,15 @@ namespace YtMusicPlayer.Resources.Strings {
         internal static string Home_FeedErrorFormat {
             get {
                 return ResourceManager.GetString("Home_FeedErrorFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to From your library.
+        /// </summary>
+        internal static string Home_FromLibrary {
+            get {
+                return ResourceManager.GetString("Home_FromLibrary", resourceCulture);
             }
         }
         
@@ -456,6 +483,15 @@ namespace YtMusicPlayer.Resources.Strings {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Long music videos.
+        /// </summary>
+        internal static string Home_LongVideos {
+            get {
+                return ResourceManager.GetString("Home_LongVideos", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to New for you.
         /// </summary>
         internal static string Home_NewForYou {
@@ -488,6 +524,15 @@ namespace YtMusicPlayer.Resources.Strings {
         internal static string Home_RefreshTooltip {
             get {
                 return ResourceManager.GetString("Home_RefreshTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Mixes from songs.
+        /// </summary>
+        internal static string Home_SongsForYou {
+            get {
+                return ResourceManager.GetString("Home_SongsForYou", resourceCulture);
             }
         }
         
@@ -731,6 +776,69 @@ namespace YtMusicPlayer.Resources.Strings {
         internal static string Mix_Top {
             get {
                 return ResourceManager.GetString("Mix_Top", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Energy.
+        /// </summary>
+        internal static string Mood_Energy {
+            get {
+                return ResourceManager.GetString("Mood_Energy", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Focus.
+        /// </summary>
+        internal static string Mood_Focus {
+            get {
+                return ResourceManager.GetString("Mood_Focus", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Party.
+        /// </summary>
+        internal static string Mood_Party {
+            get {
+                return ResourceManager.GetString("Mood_Party", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Relax.
+        /// </summary>
+        internal static string Mood_Relax {
+            get {
+                return ResourceManager.GetString("Mood_Relax", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sad.
+        /// </summary>
+        internal static string Mood_Sad {
+            get {
+                return ResourceManager.GetString("Mood_Sad", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sleep.
+        /// </summary>
+        internal static string Mood_Sleep {
+            get {
+                return ResourceManager.GetString("Mood_Sleep", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Workout.
+        /// </summary>
+        internal static string Mood_Workout {
+            get {
+                return ResourceManager.GetString("Mood_Workout", resourceCulture);
             }
         }
         

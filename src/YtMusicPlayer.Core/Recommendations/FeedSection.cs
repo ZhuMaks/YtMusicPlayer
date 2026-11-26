@@ -16,7 +16,22 @@ public enum FeedSectionKind
 
     /// <summary>Radio stations built around the user's favourite artists.</summary>
     ArtistRadios,
+
+    /// <summary>"Mixes from songs": songs from radios of favourite tracks, mostly new ones.</summary>
+    SongsForYou,
+
+    /// <summary>One favourite artist's tracks (the playlist title is the artist's name).</summary>
+    ArtistSpotlight,
+
+    /// <summary>Covers and remixes of favourite tracks.</summary>
+    CoversAndRemixes,
+
+    /// <summary>Long music videos (mixes, compilations, hour-long versions) of favourite artists.</summary>
+    LongVideos,
 }
 
 /// <summary>One shelf of the home feed.</summary>
 public sealed record FeedSection(FeedSectionKind Kind, IReadOnlyList<Playlist> Playlists);
+
+/// <summary>A built home feed and when it was built (kept on disk, so the page opens instantly).</summary>
+public sealed record HomeFeedSnapshot(DateTimeOffset BuiltAt, IReadOnlyList<FeedSection> Sections);

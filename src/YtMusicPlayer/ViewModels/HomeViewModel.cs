@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
@@ -13,7 +14,16 @@ using YtMusicPlayer.Services;
 
 namespace YtMusicPlayer.ViewModels;
 
-/// <summary>ViewModel for the home page: personal mixes, "because you listened", artist radios, genre charts.</summary>
+/// <summary>
+/// ViewModel for the home page, in the spirit of YouTube Music: moods and genres, continue listening,
+/// mixes from songs, listen again, own mixes, the user's playlists, an artist shelf, "because you
+/// listened", new for you, covers and remixes, long videos, artist radios.
+/// </summary>
+/// <remarks>
+/// The built feed is saved to a file and shown at once on the next start; it is rebuilt in the
+/// background when it is older than a few hours. The personal mixes (RecommendationEngine) and the
+/// search-based shelves (DiscoveryShelfBuilder) are built at the same time, each shown when ready.
+/// </remarks>
 public sealed partial class HomeViewModel : ObservableObject, IRecipient<LanguageChangedMessage>, IRecipient<LibrarySyncedMessage>
 {
     // The feed is rebuilt at most this often when the page re-appears (manual refresh always works).
@@ -21,6 +31,10 @@ public sealed partial class HomeViewModel : ObservableObject, IRecipient<Languag
 
     // Older sessions of other devices are not offered any more.
     private static readonly TimeSpan s_continueMaxAge = TimeSpan.FromDays(7);
+
+    // Shelves built by RecommendationEngine; all other kinds come from DiscoveryShelfBuilder.
+    private static readonly FeedSectionKind[] s_engineKinds =
+        [FeedSectionKind.Mixes, FeedSectionKind.NewForYou, FeedSectionKind.BecauseYouListened, FeedSectionKind.ArtistRadios];
 
     private const int ChartLength = 50;
     private const int QuickPickCount = 15;
@@ -33,6 +47,13 @@ public sealed partial class HomeViewModel : ObservableObject, IRecipient<Languag
     private readonly IPlaybackSessionRepository _sessions;
     private readonly IDeviceIdentity _device;
     private readonly TimeProvider _time;
+    private readonly DiscoveryShelfBuilder _discovery;
+    private readonly IPlaylistRepository _playlists;
+    private readonly IPlaylistProvider _youTubePlaylists;
+    private readonly IAuthService _auth;
+    private readonly string _cachePath = Path.Combine(FileSystem.CacheDirectory, "home-feed.json");
+    private List<FeedSection> _sections = [];
+    private bool _cacheLoaded;
     private DateTimeOffset? _builtAt;
 
     public HomeViewModel(
@@ -43,8 +64,17 @@ public sealed partial class HomeViewModel : ObservableObject, IRecipient<Languag
         INavigationService navigation,
         IPlaybackSessionRepository sessions,
         IDeviceIdentity device,
-        TimeProvider time)
+        TimeProvider time,
+        DiscoveryShelfBuilder discovery,
+        IPlaylistRepository playlists,
+        IPlaylistProvider youTubePlaylists,
+        IAuthService auth)
     {
+        _discovery = discovery;
+        _playlists = playlists;
+        _youTubePlaylists = youTubePlaylists;
+        _auth = auth;
+        SpotlightTitle = string.Empty;
         _engine = engine;
         _charts = charts;
         _library = library;
@@ -94,6 +124,44 @@ public sealed partial class HomeViewModel : ObservableObject, IRecipient<Languag
 
     /// <summary>"New for you": never-played tracks matching the user's taste.</summary>
     public ObservableCollection<Track> NewForYou { get; } = [];
+
+    /// <summary>"Mixes from songs": a tap starts a radio of that song.</summary>
+    public ObservableCollection<Track> SongsForYou { get; } = [];
+
+    /// <summary>Tracks of the featured artist (<see cref="SpotlightTitle"/>).</summary>
+    public ObservableCollection<Track> SpotlightTracks { get; } = [];
+
+    public ObservableCollection<Track> CoversAndRemixes { get; } = [];
+
+    public ObservableCollection<Track> LongVideos { get; } = [];
+
+    /// <summary>"From your library": own playlists, then YouTube ones when signed in.</summary>
+    public ObservableCollection<PlaylistInfo> LibraryPlaylists { get; } = [];
+
+    [ObservableProperty]
+    public partial bool HasSongsForYou { get; set; }
+
+    [ObservableProperty]
+    public partial bool HasSpotlight { get; set; }
+
+    [ObservableProperty]
+    public partial string SpotlightTitle { get; set; }
+
+    [ObservableProperty]
+    public partial bool HasCoversAndRemixes { get; set; }
+
+    [ObservableProperty]
+    public partial bool HasLongVideos { get; set; }
+
+    [ObservableProperty]
+    public partial bool HasLibraryPlaylists { get; set; }
+
+    /// <summary>A track tapped on one of the discovery shelves.</summary>
+    [ObservableProperty]
+    public partial Track? SelectedShelfTrack { get; set; }
+
+    [ObservableProperty]
+    public partial PlaylistInfo? SelectedLibraryPlaylist { get; set; }
 
     [ObservableProperty]
     public partial bool HasQuickPicks { get; set; }
@@ -151,8 +219,16 @@ public sealed partial class HomeViewModel : ObservableObject, IRecipient<Languag
     {
         _ = LoadContinueAsync();
 
+        // The saved feed appears at once; it is rebuilt below only if it is old.
+        if (!_cacheLoaded)
+        {
+            _cacheLoaded = true;
+            await LoadCachedFeedAsync();
+        }
+
         if (_builtAt is { } builtAt && DateTimeOffset.UtcNow - builtAt < s_autoRefreshInterval)
         {
+            await LoadLocalShelvesAsync(includeYouTube: false);
             return;
         }
 
@@ -202,24 +278,23 @@ public sealed partial class HomeViewModel : ObservableObject, IRecipient<Languag
         }
 
         IsLoading = true;
-        StatusText = AppResources.Home_Preparing;
+
+        // With a saved feed on screen there is nothing to announce: it is updated in place.
+        StatusText = _sections.Count == 0 ? AppResources.Home_Preparing : string.Empty;
 
         try
         {
-            var recent = await _library.GetRecentlyPlayedAsync(QuickPickCount);
-            Replace(QuickPicks, recent);
-            HasQuickPicks = QuickPicks.Count > 0;
+            await LoadLocalShelvesAsync(includeYouTube: true);
 
-            var feed = await _engine.BuildHomeFeedAsync();
+            // Both parts are built at the same time; each is shown as soon as it is ready.
+            var discovery = _discovery.BuildAsync();
+            ReplaceSections(kind => s_engineKinds.Contains(kind), await _engine.BuildHomeFeedAsync());
+            ReplaceSections(kind => !s_engineKinds.Contains(kind), await discovery);
 
-            HasMixes = Fill(Mixes, feed, FeedSectionKind.Mixes);
-            HasBecauseYouListened = Fill(BecauseYouListened, feed, FeedSectionKind.BecauseYouListened);
-            Replace(NewForYou, feed.Where(f => f.Kind == FeedSectionKind.NewForYou).SelectMany(f => f.Playlists).SelectMany(p => p.Tracks).ToList());
-            HasNewForYou = NewForYou.Count > 0;
-            HasArtistRadios = Fill(ArtistRadios, feed, FeedSectionKind.ArtistRadios);
             _builtAt = DateTimeOffset.UtcNow;
+            await SaveCachedFeedAsync();
 
-            StatusText = feed.Count == 0
+            StatusText = _sections.Count == 0
                 ? AppResources.Home_EmptyFeed
                 : string.Empty;
         }
@@ -231,6 +306,140 @@ public sealed partial class HomeViewModel : ObservableObject, IRecipient<Languag
         {
             IsLoading = false;
         }
+    }
+
+    // Local data, cheap to read on every visit: recently played and the user's playlists.
+    // YouTube playlists cost API quota, so they are fetched only on a full refresh.
+    private async Task LoadLocalShelvesAsync(bool includeYouTube)
+    {
+        try
+        {
+            Replace(QuickPicks, await _library.GetRecentlyPlayedAsync(QuickPickCount));
+            HasQuickPicks = QuickPicks.Count > 0;
+
+            var playlists = new List<PlaylistInfo>(await _playlists.GetPlaylistsAsync());
+            var youTube = LibraryPlaylists.Where(p => p.Source == PlaylistSource.YouTube).ToList();
+            if (includeYouTube && _auth.IsSignedIn)
+            {
+                try
+                {
+                    youTube = [.. await _youTubePlaylists.GetPlaylistsAsync()];
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    Debug.WriteLine($"[Home] YouTube playlists failed: {ex.Message}");
+                }
+            }
+
+            playlists.AddRange(youTube);
+            HasLibraryPlaylists = Replace(LibraryPlaylists, playlists);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Debug.WriteLine($"[Home] Loading local shelves failed: {ex}");
+        }
+    }
+
+    private void ReplaceSections(Func<FeedSectionKind, bool> owns, IReadOnlyList<FeedSection> fresh)
+    {
+        _sections = [.. _sections.Where(s => !owns(s.Kind)), .. fresh];
+        ApplyFeed();
+    }
+
+    private void ApplyFeed()
+    {
+        HasMixes = Fill(Mixes, _sections, FeedSectionKind.Mixes);
+        HasBecauseYouListened = Fill(BecauseYouListened, _sections, FeedSectionKind.BecauseYouListened);
+        HasArtistRadios = Fill(ArtistRadios, _sections, FeedSectionKind.ArtistRadios);
+        HasNewForYou = Replace(NewForYou, TracksOf(FeedSectionKind.NewForYou));
+        HasSongsForYou = Replace(SongsForYou, TracksOf(FeedSectionKind.SongsForYou));
+        HasCoversAndRemixes = Replace(CoversAndRemixes, TracksOf(FeedSectionKind.CoversAndRemixes));
+        HasLongVideos = Replace(LongVideos, TracksOf(FeedSectionKind.LongVideos));
+
+        var spotlight = _sections.Where(s => s.Kind == FeedSectionKind.ArtistSpotlight).SelectMany(s => s.Playlists).FirstOrDefault();
+        SpotlightTitle = spotlight?.Title ?? string.Empty;
+        HasSpotlight = Replace(SpotlightTracks, spotlight?.Tracks ?? Array.Empty<Track>());
+    }
+
+    private IEnumerable<Track> TracksOf(FeedSectionKind kind) =>
+        _sections.Where(s => s.Kind == kind).SelectMany(s => s.Playlists).SelectMany(p => p.Tracks);
+
+    private async Task LoadCachedFeedAsync()
+    {
+        try
+        {
+            if (!File.Exists(_cachePath))
+            {
+                return;
+            }
+
+            var json = await File.ReadAllTextAsync(_cachePath);
+            if (HomeFeedSerializer.FromJson(json) is { } cached)
+            {
+                _sections = [.. cached.Sections];
+                _builtAt = cached.BuiltAt;
+                ApplyFeed();
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Debug.WriteLine($"[Home] Reading the saved feed failed: {ex.Message}");
+        }
+    }
+
+    private async Task SaveCachedFeedAsync()
+    {
+        try
+        {
+            var snapshot = new HomeFeedSnapshot(_builtAt ?? DateTimeOffset.UtcNow, _sections);
+            await File.WriteAllTextAsync(_cachePath, HomeFeedSerializer.ToJson(snapshot));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Debug.WriteLine($"[Home] Saving the feed failed: {ex.Message}");
+        }
+    }
+
+    // Any track on a discovery shelf starts a radio of that song, as in YouTube Music.
+    partial void OnSelectedShelfTrackChanged(Track? value)
+    {
+        if (value is null)
+        {
+            return;
+        }
+
+        SelectedShelfTrack = null;
+        _ = _player.StartRadioAsync(value);
+    }
+
+    partial void OnSelectedLibraryPlaylistChanged(PlaylistInfo? value)
+    {
+        if (value is null)
+        {
+            return;
+        }
+
+        SelectedLibraryPlaylist = null;
+        _ = _navigation.OpenPlaylistAsync(value.Source == PlaylistSource.Local
+            ? new PlaylistRequest(
+                value.Title,
+                value.ThumbnailUrl,
+                async ct => (await _playlists.GetAsync(value.Id, ct))?.Tracks ?? Array.Empty<Track>(),
+                OwnPlaylistId: value.Id)
+            : new PlaylistRequest(value.Title, value.ThumbnailUrl, ct => _youTubePlaylists.GetTracksAsync(value.Id, ct)));
+    }
+
+    /// <summary>The artist shelf's heading: all of that artist's tracks as a list.</summary>
+    [RelayCommand]
+    private Task OpenSpotlightAsync()
+    {
+        if (SpotlightTracks.Count == 0)
+        {
+            return Task.CompletedTask;
+        }
+
+        IReadOnlyList<Track> tracks = SpotlightTracks.ToList();
+        return _navigation.OpenPlaylistAsync(new PlaylistRequest(SpotlightTitle, tracks[0].ThumbnailUrl, _ => Task.FromResult(tracks)));
     }
 
     // As in YouTube Music: a quick pick starts a radio of that song.
@@ -257,13 +466,16 @@ public sealed partial class HomeViewModel : ObservableObject, IRecipient<Languag
         _ = _player.StartRadioAsync(value);
     }
 
-    private static void Replace(ObservableCollection<Track> target, IReadOnlyList<Track> items)
+    // Returns whether the collection has items (for the shelf's visibility flag).
+    private static bool Replace<T>(ObservableCollection<T> target, IEnumerable<T> items)
     {
         target.Clear();
         foreach (var item in items)
         {
             target.Add(item);
         }
+
+        return target.Count > 0;
     }
 
     partial void OnSelectedCardChanged(MixCard? value)
@@ -282,7 +494,7 @@ public sealed partial class HomeViewModel : ObservableObject, IRecipient<Languag
     [RelayCommand]
     private Task OpenGenreAsync(GenreTile tile) =>
         _navigation.OpenPlaylistAsync(new PlaylistRequest(
-            Loc.Format(AppResources.Home_TrendsFormat, tile.Name),
+            tile.IsMood ? tile.Name : Loc.Format(AppResources.Home_TrendsFormat, tile.Name),
             ThumbnailUrl: null,
             ct => _charts.GetTopTracksAsync(tile.Query, ChartLength, ct)));
 

@@ -83,6 +83,15 @@ public sealed class RecommendationEngine
         // Every radio is requested at most once, even if several sections use the same seed.
         var radios = new RadioCache(_radio, RadioLength, cancellationToken);
         var day = DateOnly.FromDateTime(now.UtcDateTime).DayNumber;
+        var latest = await _library.GetRecentlyPlayedAsync(20, cancellationToken).ConfigureAwait(false);
+
+        // The sections below are built one after another, but the radios they need are all started
+        // here at once: by the time a section asks for its radio, it has usually arrived already.
+        // (Requests that fail just return nothing, so nothing has to observe this task.)
+        _ = radios.GetManyAsync(artists.Take(MaxDailyMixes).SelectMany(a => a.Tracks.Take(SeedsPerMix))
+            .Concat(liked.Take(3))
+            .Concat(latest.DistinctBy(t => t.Artist, StringComparer.OrdinalIgnoreCase).Take(MaxBecauseYouListened))
+            .Concat(artists.Take(MaxArtistRadios).Select(a => a.Tracks[0])));
 
         var mixes = new List<Playlist>();
         foreach (var (artist, index) in artists.Take(MaxDailyMixes).Select((a, i) => (a, i)))
@@ -134,7 +143,6 @@ public sealed class RecommendationEngine
         var newForYou = await BuildNewForYouAsync(artists.Select(a => a.Tracks).ToList(), everPlayed, liked, radios, day).ConfigureAwait(false);
 
         var becauseYouListened = new List<Playlist>();
-        var latest = await _library.GetRecentlyPlayedAsync(20, cancellationToken).ConfigureAwait(false);
         foreach (var seed in latest.DistinctBy(t => t.Artist, StringComparer.OrdinalIgnoreCase).Take(MaxBecauseYouListened))
         {
             var tracks = await radios.GetAsync(seed).ConfigureAwait(false);
@@ -396,6 +404,10 @@ public sealed class RecommendationEngine
     /// <summary>Remembers radio requests so the same seed is fetched only once per feed build.</summary>
     private sealed class RadioCache(IRadioService radio, int length, CancellationToken cancellationToken)
     {
+        // At most a few radio requests at a time, across all feed builds: dozens at once would only
+        // get the app throttled by YouTube. Static, so it lives as long as the app and needs no disposal.
+        private static readonly SemaphoreSlim s_parallel = new(6, 6);
+
         private readonly Dictionary<string, Task<IReadOnlyList<Track>>> _requests = new(StringComparer.Ordinal);
 
         public Task<IReadOnlyList<Track>> GetAsync(Track seed)
@@ -418,7 +430,15 @@ public sealed class RecommendationEngine
         {
             try
             {
-                return await radio.GetRadioAsync(seed, length, cancellationToken).ConfigureAwait(false);
+                await s_parallel.WaitAsync(cancellationToken).ConfigureAwait(false);
+                try
+                {
+                    return await radio.GetRadioAsync(seed, length, cancellationToken).ConfigureAwait(false);
+                }
+                finally
+                {
+                    s_parallel.Release();
+                }
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {

@@ -171,4 +171,16 @@
   <data name="Home_ContinueFromFormat" xml:space="preserve"><value>Continue from {0}</value></data>
   <data name="Home_StoppedAtFormat" xml:space="preserve"><value>{0} · stopped at {1}</value></data>
   <data name="Home_Continue" xml:space="preserve"><value>Continue</value></data>
+  <data name="Home_SongsForYou" xml:space="preserve"><value>Mixes from songs</value></data>
+  <data name="Home_FromLibrary" xml:space="preserve"><value>From your library</value></data>
+  <data name="Home_ArtistCaption" xml:space="preserve"><value>Artist</value></data>
+  <data name="Home_CoversAndRemixes" xml:space="preserve"><value>Covers and remixes</value></data>
+  <data name="Home_LongVideos" xml:space="preserve"><value>Long music videos</value></data>
+  <data name="Mood_Relax" xml:space="preserve"><value>Relax</value></data>
+  <data name="Mood_Energy" xml:space="preserve"><value>Energy</value></data>
+  <data name="Mood_Focus" xml:space="preserve"><value>Focus</value></data>
+  <data name="Mood_Sad" xml:space="preserve"><value>Sad</value></data>
+  <data name="Mood_Party" xml:space="preserve"><value>Party</value></data>
+  <data name="Mood_Workout" xml:space="preserve"><value>Workout</value></data>
+  <data name="Mood_Sleep" xml:space="preserve"><value>Sleep</value></data>
 </root>

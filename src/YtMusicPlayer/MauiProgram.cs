@@ -116,6 +116,7 @@ public static class MauiProgram
         services.AddSingleton<PlayerService>();
         services.AddSingleton<AutoplayService>();
         services.AddSingleton<RecommendationEngine>();
+        services.AddSingleton<DiscoveryShelfBuilder>();
 
         // Library sync between devices (Core logic; local side from Data, cloud side from the Google project).
         services.AddSingleton<LibrarySyncService>();

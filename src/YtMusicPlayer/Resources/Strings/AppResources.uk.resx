@@ -171,4 +171,16 @@
   <data name="Home_ContinueFromFormat" xml:space="preserve"><value>Продовжити з пристрою {0}</value></data>
   <data name="Home_StoppedAtFormat" xml:space="preserve"><value>{0} · зупинено на {1}</value></data>
   <data name="Home_Continue" xml:space="preserve"><value>Продовжити</value></data>
+  <data name="Home_SongsForYou" xml:space="preserve"><value>Мікси з пісень</value></data>
+  <data name="Home_FromLibrary" xml:space="preserve"><value>З вашої бібліотеки</value></data>
+  <data name="Home_ArtistCaption" xml:space="preserve"><value>Виконавець</value></data>
+  <data name="Home_CoversAndRemixes" xml:space="preserve"><value>Кавер-версії та ремікси</value></data>
+  <data name="Home_LongVideos" xml:space="preserve"><value>Довгі музичні відео</value></data>
+  <data name="Mood_Relax" xml:space="preserve"><value>Відпочинок</value></data>
+  <data name="Mood_Energy" xml:space="preserve"><value>Енергія</value></data>
+  <data name="Mood_Focus" xml:space="preserve"><value>Зосередження</value></data>
+  <data name="Mood_Sad" xml:space="preserve"><value>Сумний</value></data>
+  <data name="Mood_Party" xml:space="preserve"><value>Вечірка</value></data>
+  <data name="Mood_Workout" xml:space="preserve"><value>Тренування</value></data>
+  <data name="Mood_Sleep" xml:space="preserve"><value>Сон</value></data>
 </root>
