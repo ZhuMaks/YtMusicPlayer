@@ -40,9 +40,16 @@ public partial class App : Application
     {
         var window = new Window(new AppShell()) { Title = "YtMusicPlayer" };
 
-        // MAUI does not dispose singletons when the window closes. Without this the audio player
-        // and the progress timer keep running, and the process lingers or exits with an error.
+#if WINDOWS
+        // On Windows closing the window ends the app, and MAUI does not dispose singletons then.
+        // Without this the audio player and the progress timer keep running, and the process
+        // lingers or exits with an error.
+        // Not on Android: there the system destroys the window (Back, low memory, settings change)
+        // while the process lives on, and the next start builds a new window on the SAME services.
+        // Disposing them here left a stopped player, sync and progress timer behind, which made
+        // the app hang after it was reopened and crash on the next track.
         window.Destroying += (_, _) => ShutDown();
+#endif
 
         // Back in the app: fetch what changed on other devices. Leaving it (a phone may then stop the
         // app at any time): send this device's changes right away.
@@ -73,6 +80,7 @@ public partial class App : Application
         WeakReferenceMessenger.Default.Send(new LibrarySyncedMessage());
     });
 
+#if WINDOWS
     private void ShutDown()
     {
         _sync.LibraryUpdated -= OnLibrarySynced;
@@ -85,4 +93,5 @@ public partial class App : Application
             audioPlayer.Dispose();
         }
     }
+#endif
 }

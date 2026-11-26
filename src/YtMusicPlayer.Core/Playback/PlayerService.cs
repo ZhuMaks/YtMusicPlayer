@@ -216,8 +216,9 @@ public sealed class PlayerService : IDisposable
         _player.PlaybackEnded -= OnPlaybackEnded;
         _player.NextRequested -= OnNextRequested;
         _player.PreviousRequested -= OnPreviousRequested;
+
+        // Cancelled, not disposed: a load still running may call Cancel on it (see PlayCurrentAsync).
         _loadCts?.Cancel();
-        _loadCts?.Dispose();
     }
 
     /// <param name="resumeAt">Position to continue from (after recovering a failed stream).</param>

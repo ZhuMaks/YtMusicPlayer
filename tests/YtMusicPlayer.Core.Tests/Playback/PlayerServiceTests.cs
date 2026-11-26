@@ -35,6 +35,19 @@ public sealed class PlayerServiceTests : IDisposable
         Assert.Equal(PlaybackState.Playing, _service.State);
     }
 
+    // Regression: the Android app used to dispose the service when its window closed, and the next
+    // track crashed with ObjectDisposedException from the cancelled load's token source.
+    [Fact]
+    public async Task PlayAsync_AfterDispose_DoesNotCrash()
+    {
+        await _service.PlayAsync(s_tracks);
+        _service.Dispose();
+
+        var error = await Record.ExceptionAsync(() => _service.PlayAsync(s_tracks, startIndex: 1));
+
+        Assert.Null(error);
+    }
+
     [Fact]
     public async Task TrackEnd_AutoPlaysNextTrack()
     {
