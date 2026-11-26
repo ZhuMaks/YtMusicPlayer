@@ -43,6 +43,14 @@ public sealed partial class DownloadsViewModel : ObservableObject
 
     public bool HasProgress => ProgressText.Length > 0;
 
+    /// <summary>Where the files are. On Android the folder is private to the app (other apps cannot see it).</summary>
+    public string LocationText => DeviceInfo.Platform == DevicePlatform.Android
+        ? AppResources.Download_PrivateLocation
+        : Loc.Format(AppResources.Download_LocationFormat, _downloads.Folder);
+
+    /// <summary>On a PC the folder can be opened in Explorer.</summary>
+    public bool CanOpenFolder { get; } = DeviceInfo.Platform == DevicePlatform.WinUI;
+
     [ObservableProperty]
     public partial bool HasTracks { get; set; }
 
@@ -72,6 +80,20 @@ public sealed partial class DownloadsViewModel : ObservableObject
 
         _player.EnableShuffle();
         return _player.PlayAsync(Tracks.ToList(), Random.Shared.Next(Tracks.Count));
+    }
+
+    [RelayCommand]
+    private void OpenFolder()
+    {
+        if (!CanOpenFolder)
+        {
+            return;
+        }
+
+#if WINDOWS
+        Directory.CreateDirectory(_downloads.Folder);
+        System.Diagnostics.Process.Start("explorer.exe", _downloads.Folder);
+#endif
     }
 
     [RelayCommand]

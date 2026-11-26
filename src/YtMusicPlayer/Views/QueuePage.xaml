@@ -4,6 +4,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:YtMusicPlayer.ViewModels"
              xmlns:controls="clr-namespace:YtMusicPlayer.Controls"
+             xmlns:services="clr-namespace:YtMusicPlayer.Services"
              xmlns:loc="clr-namespace:YtMusicPlayer.Localization"
              x:Class="YtMusicPlayer.Views.QueuePage"
              x:DataType="vm:PlayerViewModel"
@@ -38,8 +39,11 @@
             <Button Text="{loc:Tr Common_Save}" ImageSource="icon_add.png" Style="{StaticResource SecondaryButton}"
                     Command="{Binding SaveQueueAsPlaylistCommand}"
                     ToolTipProperties.Text="{loc:Tr Queue_SaveTooltip}" />
-            <ImageButton Source="{Binding LikeIcon}" Style="{StaticResource IconButton}" WidthRequest="44" HeightRequest="44"
+            <ImageButton Source="{Binding LikeIcon}" Style="{StaticResource RoundTonalButton}"
                          Command="{Binding ToggleLikeCommand}" ToolTipProperties.Text="{loc:Tr Player_Like}" />
+            <ImageButton Source="icon_more.png" Style="{StaticResource RoundTonalButton}" VerticalOptions="Center"
+                           Command="{Binding ShowCommand, Source={StaticResource TrackMenu}, x:DataType=services:TrackMenu}"
+                           CommandParameter="{Binding CurrentTrack}" ToolTipProperties.Text="{loc:Tr Common_More}" />
           </HorizontalStackLayout>
           <HorizontalStackLayout Spacing="10">
             <Button Text="{loc:Tr Lyrics_Button}" ImageSource="icon_lyrics.png" Style="{StaticResource SecondaryButton}"
@@ -94,7 +98,8 @@
               <Image Source="{Binding CurrentTrack.ThumbnailUrl, Converter={StaticResource UrlToImage}}" Aspect="AspectFill" />
             </Border>
 
-            <Grid ColumnDefinitions="*,Auto" Margin="0,6,0,0">
+            <!-- Like and "more" (download, add to playlist, author, ...) next to the title, as in YouTube Music. -->
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10" Margin="0,6,0,0">
               <VerticalStackLayout Spacing="2">
                 <Label Text="{Binding CurrentTrack.Title}" FontSize="20" FontAttributes="Bold" LineBreakMode="TailTruncation" />
                 <Label Text="{Binding CurrentTrack.Artist}" Style="{StaticResource Secondary}" FontSize="14" LineBreakMode="TailTruncation">
@@ -104,8 +109,11 @@
                   </Label.GestureRecognizers>
                 </Label>
               </VerticalStackLayout>
-              <ImageButton Grid.Column="1" Source="{Binding LikeIcon}" Style="{StaticResource IconButton}"
-                           Command="{Binding ToggleLikeCommand}" VerticalOptions="Center" />
+              <ImageButton Grid.Column="1" Source="{Binding LikeIcon}" Style="{StaticResource RoundTonalButton}"
+                           Command="{Binding ToggleLikeCommand}" VerticalOptions="Center" ToolTipProperties.Text="{loc:Tr Player_Like}" />
+              <ImageButton Grid.Column="2" Source="icon_more.png" Style="{StaticResource RoundTonalButton}" VerticalOptions="Center"
+                           Command="{Binding ShowCommand, Source={StaticResource TrackMenu}, x:DataType=services:TrackMenu}"
+                           CommandParameter="{Binding CurrentTrack}" ToolTipProperties.Text="{loc:Tr Common_More}" />
             </Grid>
 
             <Slider Minimum="0"
@@ -131,18 +139,33 @@
                            Command="{Binding CycleRepeatCommand}" />
             </HorizontalStackLayout>
 
-            <!-- Two equal halves: neither button text gets cut off. -->
-            <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
-              <Button Text="{loc:Tr Player_RadioFromTrack}" ImageSource="icon_radio.png" Style="{StaticResource PrimaryButton}"
-                      HeightRequest="44" Padding="8,0" Command="{Binding StartRadioFromCurrentCommand}" />
-              <Button Grid.Column="1" Text="{loc:Tr Common_Save}" ImageSource="icon_add.png" Style="{StaticResource SecondaryButton}"
-                      HeightRequest="44" CornerRadius="22" Padding="8,0" Command="{Binding SaveQueueAsPlaylistCommand}" />
-            </Grid>
-            <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
-              <Button Text="{loc:Tr Lyrics_Button}" ImageSource="icon_lyrics.png" Style="{StaticResource SecondaryButton}"
-                      HeightRequest="44" CornerRadius="22" Padding="8,0" Command="{Binding OpenLyricsCommand}" />
-              <Button Grid.Column="1" Text="{Binding SleepTimerText}" ImageSource="icon_timer.png" Style="{StaticResource SecondaryButton}"
-                      HeightRequest="44" CornerRadius="22" Padding="8,0" Command="{Binding SetSleepTimerCommand}" />
+            <!--
+              One row of small round buttons with captions instead of four big ones: the same actions,
+              half the height, and the cover and controls stay the focus. Track actions (download,
+              add to playlist, author) are in the "..." menu next to the title.
+            -->
+            <Grid ColumnDefinitions="*,*,*,*" Margin="0,6,0,0">
+              <VerticalStackLayout Spacing="4" HorizontalOptions="Center">
+                <ImageButton Source="icon_radio.png" Style="{StaticResource RoundTonalButton}" HorizontalOptions="Center"
+                             Command="{Binding StartRadioFromCurrentCommand}" />
+                <Label Text="{loc:Tr Player_RadioShort}" Style="{StaticResource Secondary}" FontSize="12" HorizontalTextAlignment="Center" />
+              </VerticalStackLayout>
+              <VerticalStackLayout Grid.Column="1" Spacing="4" HorizontalOptions="Center">
+                <ImageButton Source="icon_lyrics.png" Style="{StaticResource RoundTonalButton}" HorizontalOptions="Center"
+                             Command="{Binding OpenLyricsCommand}" />
+                <Label Text="{loc:Tr Lyrics_Button}" Style="{StaticResource Secondary}" FontSize="12" HorizontalTextAlignment="Center" />
+              </VerticalStackLayout>
+              <VerticalStackLayout Grid.Column="2" Spacing="4" HorizontalOptions="Center">
+                <ImageButton Source="icon_timer.png" Style="{StaticResource RoundTonalButton}" HorizontalOptions="Center"
+                             Command="{Binding SetSleepTimerCommand}" />
+                <!-- While the timer runs: the time left. -->
+                <Label Text="{Binding SleepTimerCaption}" Style="{StaticResource Secondary}" FontSize="12" HorizontalTextAlignment="Center" />
+              </VerticalStackLayout>
+              <VerticalStackLayout Grid.Column="3" Spacing="4" HorizontalOptions="Center">
+                <ImageButton Source="icon_add.png" Style="{StaticResource RoundTonalButton}" HorizontalOptions="Center"
+                             Command="{Binding SaveQueueAsPlaylistCommand}" ToolTipProperties.Text="{loc:Tr Queue_SaveTooltip}" />
+                <Label Text="{loc:Tr Player_SaveQueueShort}" Style="{StaticResource Secondary}" FontSize="12" HorizontalTextAlignment="Center" />
+              </VerticalStackLayout>
             </Grid>
 
             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" Margin="0,10,0,0">

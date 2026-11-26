@@ -59,6 +59,7 @@ public sealed partial class PlayerViewModel : ObservableObject, ITrackListHost, 
     {
         _sleepTimer = sleepTimer;
         SleepTimerText = AppResources.Sleep_Button;
+        SleepTimerCaption = AppResources.Sleep_Short;
         _settings = settings;
         _player = player;
         _autoplay = autoplay;
@@ -219,6 +220,10 @@ public sealed partial class PlayerViewModel : ObservableObject, ITrackListHost, 
     [ObservableProperty]
     public partial bool IsSleepTimerActive { get; set; }
 
+    /// <summary>Short caption under the timer button on the phone: "Timer", or the time left.</summary>
+    [ObservableProperty]
+    public partial string SleepTimerCaption { get; set; }
+
     /// <summary>Jumps to a position in the current track (e.g. a tapped lyrics line).</summary>
     public Task SeekToAsync(TimeSpan position) => _player.SeekAsync(position);
 
@@ -267,6 +272,9 @@ public sealed partial class PlayerViewModel : ObservableObject, ITrackListHost, 
         SleepTimerText = _sleepTimer.Remaining is { } left
             ? Loc.Format(AppResources.Sleep_RemainingFormat, TimeFormatter.Format(left))
             : _sleepTimer.StopsAtEndOfTrack ? AppResources.Sleep_UntilTrackEnd : AppResources.Sleep_Button;
+        SleepTimerCaption = _sleepTimer.Remaining is { } remaining
+            ? TimeFormatter.Format(remaining)
+            : _sleepTimer.StopsAtEndOfTrack ? AppResources.Sleep_EndShort : AppResources.Sleep_Short;
     }
 
     /// <summary>Continues what another device was playing, from where it stopped.</summary>

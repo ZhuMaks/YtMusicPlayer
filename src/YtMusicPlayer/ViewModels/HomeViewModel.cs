@@ -248,6 +248,7 @@ public sealed partial class HomeViewModel : ObservableObject, IRecipient<Languag
     private async Task AppearingAsync()
     {
         _ = LoadContinueAsync();
+        ShowItemMenuTipOnce();
 
         // The saved feed appears at once; it is rebuilt below only if it is old.
         if (!_cacheLoaded)
@@ -264,6 +265,19 @@ public sealed partial class HomeViewModel : ObservableObject, IRecipient<Languag
 
         Greeting = CreateGreeting();
         await RefreshAsync();
+    }
+
+    // Holding a card is not something people guess: say it once.
+    private void ShowItemMenuTipOnce()
+    {
+        const string Key = "tips.item-menu";
+        if (Preferences.Default.Get(Key, false))
+        {
+            return;
+        }
+
+        Preferences.Default.Set(Key, true);
+        _player.ShowInfo(DeviceInfo.Platform == DevicePlatform.Android ? AppResources.Tip_HoldItem : AppResources.Tip_RightClickItem);
     }
 
     [RelayCommand]

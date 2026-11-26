@@ -46,6 +46,9 @@
           </HorizontalStackLayout>
 
           <Label Text="{loc:Tr Download_Hint}" Style="{StaticResource Secondary}" FontSize="12" />
+          <Label Text="{Binding LocationText}" Style="{StaticResource Secondary}" FontSize="12" />
+          <Button Text="{loc:Tr Download_OpenFolder}" Style="{StaticResource SecondaryButton}" HorizontalOptions="Start"
+                  IsVisible="{Binding CanOpenFolder}" Command="{Binding OpenFolderCommand}" />
         </VerticalStackLayout>
       </CollectionView.Header>
     </CollectionView>

@@ -411,7 +411,7 @@ namespace YtMusicPlayer.Resources.Strings {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Downloaded tracks play without the internet. Use the track menu (…) or the download button of a playlist..
+        ///   Looks up a localized string similar to Downloaded tracks play without the internet. Hold a track or playlist (right-click on a PC), use its menu (…), or the download button of a playlist..
         /// </summary>
         internal static string Download_Hint {
             get {
@@ -429,11 +429,38 @@ namespace YtMusicPlayer.Resources.Strings {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Folder: {0}.
+        /// </summary>
+        internal static string Download_LocationFormat {
+            get {
+                return ResourceManager.GetString("Download_LocationFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Open downloads.
         /// </summary>
         internal static string Download_Open {
             get {
                 return ResourceManager.GetString("Download_Open", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Open folder.
+        /// </summary>
+        internal static string Download_OpenFolder {
+            get {
+                return ResourceManager.GetString("Download_OpenFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Files are kept in the app's private folder: other apps can't see them, and they are removed with the app..
+        /// </summary>
+        internal static string Download_PrivateLocation {
+            get {
+                return ResourceManager.GetString("Download_PrivateLocation", resourceCulture);
             }
         }
         
@@ -1005,6 +1032,15 @@ namespace YtMusicPlayer.Resources.Strings {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Open.
+        /// </summary>
+        internal static string Menu_Open {
+            get {
+                return ResourceManager.GetString("Menu_Open", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Playlist “{0}” created.
         /// </summary>
         internal static string Menu_PlaylistCreatedFormat {
@@ -1347,6 +1383,15 @@ namespace YtMusicPlayer.Resources.Strings {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Radio.
+        /// </summary>
+        internal static string Player_RadioShort {
+            get {
+                return ResourceManager.GetString("Player_RadioShort", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Remove from queue.
         /// </summary>
         internal static string Player_RemoveFromQueue {
@@ -1361,6 +1406,15 @@ namespace YtMusicPlayer.Resources.Strings {
         internal static string Player_Repeat {
             get {
                 return ResourceManager.GetString("Player_Repeat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save.
+        /// </summary>
+        internal static string Player_SaveQueueShort {
+            get {
+                return ResourceManager.GetString("Player_SaveQueueShort", resourceCulture);
             }
         }
         
@@ -1923,6 +1977,15 @@ namespace YtMusicPlayer.Resources.Strings {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Track end.
+        /// </summary>
+        internal static string Sleep_EndShort {
+            get {
+                return ResourceManager.GetString("Sleep_EndShort", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to In {0} min.
         /// </summary>
         internal static string Sleep_MinutesFormat {
@@ -1946,6 +2009,15 @@ namespace YtMusicPlayer.Resources.Strings {
         internal static string Sleep_RemainingFormat {
             get {
                 return ResourceManager.GetString("Sleep_RemainingFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Timer.
+        /// </summary>
+        internal static string Sleep_Short {
+            get {
+                return ResourceManager.GetString("Sleep_Short", resourceCulture);
             }
         }
         
@@ -2099,6 +2171,24 @@ namespace YtMusicPlayer.Resources.Strings {
         internal static string Sync_UpToDateFormat {
             get {
                 return ResourceManager.GetString("Sync_UpToDateFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tip: hold a track or playlist to download it, add it to the queue and more..
+        /// </summary>
+        internal static string Tip_HoldItem {
+            get {
+                return ResourceManager.GetString("Tip_HoldItem", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tip: right-click a track or playlist to download it, add it to the queue and more..
+        /// </summary>
+        internal static string Tip_RightClickItem {
+            get {
+                return ResourceManager.GetString("Tip_RightClickItem", resourceCulture);
             }
         }
     }

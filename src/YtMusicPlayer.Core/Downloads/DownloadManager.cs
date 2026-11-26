@@ -46,6 +46,9 @@ public sealed class DownloadManager : IDisposable
         _conditions.Changed += OnConditionsChanged;
     }
 
+    /// <summary>Folder of the downloaded files.</summary>
+    public string Folder => _folder;
+
     /// <summary>A download was queued, progressed, finished, failed or was removed. Any thread.</summary>
     public event EventHandler<DownloadChangedEventArgs>? Changed;
 

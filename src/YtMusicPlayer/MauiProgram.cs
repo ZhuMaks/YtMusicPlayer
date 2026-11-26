@@ -109,6 +109,7 @@ public static class MauiProgram
         services.AddSingleton<IDialogService, ShellDialogService>();
         services.AddSingleton<ILanguageService, LanguageService>();
         services.AddSingleton<TrackMenu>();
+        services.AddSingleton<PlaylistMenu>();
 
         // The platform's speech recognition (voice search), behind the toolkit's interface.
         services.AddSingleton(SpeechToText.Default);

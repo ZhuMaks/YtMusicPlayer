@@ -23,7 +23,8 @@ public partial class App : Application
         SidebarViewModel sidebar,
         LibrarySyncService sync,
         PlaybackSessionRecorder sessions,
-        DownloadManager downloads)
+        DownloadManager downloads,
+        PlaylistMenu playlistMenu)
     {
         _services = services;
         _sync = sync;
@@ -36,6 +37,7 @@ public partial class App : Application
         // "TrackMenu" is the "..." menu, "Sidebar" feeds the desktop sidebar.
         Resources["Player"] = player;
         Resources["TrackMenu"] = trackMenu;
+        Resources["PlaylistMenu"] = playlistMenu;
         Resources["Sidebar"] = sidebar;
 
         // Library sync runs in the background for the whole app lifetime (the database exists by now).

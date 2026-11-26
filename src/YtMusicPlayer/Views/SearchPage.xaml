@@ -46,7 +46,7 @@
         <CollectionView.Header>
           <VerticalStackLayout IsVisible="{Binding HasPlaylistResults}" Spacing="10" Padding="8,0,0,12">
             <Label Text="{loc:Tr Search_Playlists}" Style="{StaticResource SectionTitle}" />
-            <CollectionView HeightRequest="210" ItemsSource="{Binding PlaylistResults}"
+            <CollectionView HorizontalScrollBarVisibility="Never" HeightRequest="210" ItemsSource="{Binding PlaylistResults}"
                             ItemTemplate="{StaticResource PlaylistCardTemplate}" ItemsLayout="HorizontalList"
                             SelectionMode="Single" SelectedItem="{Binding SelectedPlaylist}" />
             <Label Text="{loc:Tr Search_Tracks}" Style="{StaticResource SectionTitle}" />

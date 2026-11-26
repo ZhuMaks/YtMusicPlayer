@@ -221,7 +221,7 @@
   <data name="Download_All" xml:space="preserve"><value>Download</value></data>
   <data name="Download_Open" xml:space="preserve"><value>Open downloads</value></data>
   <data name="Download_Empty" xml:space="preserve"><value>Nothing downloaded yet.</value></data>
-  <data name="Download_Hint" xml:space="preserve"><value>Downloaded tracks play without the internet. Use the track menu (…) or the download button of a playlist.</value></data>
+  <data name="Download_Hint" xml:space="preserve"><value>Downloaded tracks play without the internet. Hold a track or playlist (right-click on a PC), use its menu (…), or the download button of a playlist.</value></data>
   <data name="Download_StartedFormat" xml:space="preserve"><value>Downloading “{0}”</value></data>
   <data name="Download_QueuedFormat" xml:space="preserve"><value>Added to downloads: {0}</value></data>
   <data name="Download_AllAlready" xml:space="preserve"><value>Everything here is already downloaded.</value></data>
@@ -236,4 +236,14 @@
   <data name="Menu_RemoveDownload" xml:space="preserve"><value>Remove download</value></data>
   <data name="Size_MbFormat" xml:space="preserve"><value>{0:0} MB</value></data>
   <data name="Size_GbFormat" xml:space="preserve"><value>{0:0.0} GB</value></data>
+  <data name="Menu_Open" xml:space="preserve"><value>Open</value></data>
+  <data name="Player_RadioShort" xml:space="preserve"><value>Radio</value></data>
+  <data name="Player_SaveQueueShort" xml:space="preserve"><value>Save</value></data>
+  <data name="Sleep_Short" xml:space="preserve"><value>Timer</value></data>
+  <data name="Sleep_EndShort" xml:space="preserve"><value>Track end</value></data>
+  <data name="Tip_HoldItem" xml:space="preserve"><value>Tip: hold a track or playlist to download it, add it to the queue and more.</value></data>
+  <data name="Tip_RightClickItem" xml:space="preserve"><value>Tip: right-click a track or playlist to download it, add it to the queue and more.</value></data>
+  <data name="Download_PrivateLocation" xml:space="preserve"><value>Files are kept in the app's private folder: other apps can't see them, and they are removed with the app.</value></data>
+  <data name="Download_LocationFormat" xml:space="preserve"><value>Folder: {0}</value></data>
+  <data name="Download_OpenFolder" xml:space="preserve"><value>Open folder</value></data>
 </root>

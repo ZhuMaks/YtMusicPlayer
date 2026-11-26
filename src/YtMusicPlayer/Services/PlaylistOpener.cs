@@ -29,11 +29,14 @@ public sealed class PlaylistOpener
         _publicPlaylists = publicPlaylists;
     }
 
-    public Task OpenAsync(PlaylistInfo playlist)
+    public Task OpenAsync(PlaylistInfo playlist) => _navigation.OpenPlaylistAsync(CreateRequest(playlist));
+
+    /// <summary>What the playlist page needs: title, cover and how to load the tracks.</summary>
+    public PlaylistRequest CreateRequest(PlaylistInfo playlist)
     {
         ArgumentNullException.ThrowIfNull(playlist);
 
-        return _navigation.OpenPlaylistAsync(playlist.Source switch
+        return playlist.Source switch
         {
             PlaylistSource.Local => new PlaylistRequest(
                 playlist.Title,
@@ -45,6 +48,6 @@ public sealed class PlaylistOpener
                 playlist.ThumbnailUrl,
                 ct => _publicPlaylists.GetTracksAsync(playlist.Id, ct)),
             _ => new PlaylistRequest(playlist.Title, playlist.ThumbnailUrl, ct => _youTubePlaylists.GetTracksAsync(playlist.Id, ct)),
-        });
+        };
     }
 }

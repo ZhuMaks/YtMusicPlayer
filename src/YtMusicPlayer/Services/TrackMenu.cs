@@ -38,8 +38,14 @@ public sealed partial class TrackMenu
     }
 
     [RelayCommand]
-    private async Task ShowAsync(Track track)
+    private async Task ShowAsync(Track? track)
     {
+        // Now playing passes its current track, which is null for a moment between tracks.
+        if (track is null)
+        {
+            return;
+        }
+
         // The page that is on screen decides whether (and how) a track can be taken out of its list.
         var host = Shell.Current?.CurrentPage?.BindingContext as ITrackListHost;
 
