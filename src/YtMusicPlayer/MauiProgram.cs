@@ -23,6 +23,9 @@ public static class MauiProgram
 {
     public static MauiApp CreateMauiApp()
     {
+        // First of all: an error during start-up is worth a report too.
+        CrashReporter.Install();
+
         // Before anything creates a view model or a page: their texts are read in this language.
         LanguageService.ApplySavedLanguage();
 

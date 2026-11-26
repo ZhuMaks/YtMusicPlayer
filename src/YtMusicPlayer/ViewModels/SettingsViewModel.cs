@@ -47,6 +47,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         Languages = languages.Languages;
         SelectedLanguage = Languages.FirstOrDefault(l => l.Code == languages.CurrentCode) ?? Languages[0];
         SyncStatusText = string.Empty;
+        CrashReportText = string.Empty;
         UpdateSyncStatus();
     }
 
@@ -71,9 +72,17 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty]
     public partial bool NeedsSignInAgain { get; set; }
 
+    /// <summary>True when the app closed with an error last time and the report is kept.</summary>
+    [ObservableProperty]
+    public partial bool HasCrashReport { get; set; }
+
+    [ObservableProperty]
+    public partial string CrashReportText { get; set; }
+
     /// <summary>Called when the page appears: the status follows the sync while the page is visible.</summary>
     public void Activate()
     {
+        UpdateCrashReport();
         _sync.StateChanged += OnSyncStateChanged;
         _auth.SignInStateChanged += OnSyncStateChanged;
         UpdateSyncStatus();
@@ -93,6 +102,31 @@ public sealed partial class SettingsViewModel : ObservableObject
         {
             _ = _languages.SetLanguageAsync(value.Code);
         }
+    }
+
+    /// <summary>Sends the report anywhere (Telegram, mail, ...) through the system share sheet.</summary>
+    [RelayCommand]
+    private async Task ShareCrashReportAsync()
+    {
+        if (HasCrashReport && CrashReporter.ReportPath is { } path)
+        {
+            await Share.Default.RequestAsync(new ShareFileRequest(AppResources.Crash_ShareTitle, new ShareFile(path)));
+        }
+    }
+
+    [RelayCommand]
+    private void DeleteCrashReport()
+    {
+        CrashReporter.Delete();
+        UpdateCrashReport();
+    }
+
+    private void UpdateCrashReport()
+    {
+        HasCrashReport = CrashReporter.ReportTime is not null;
+        CrashReportText = CrashReporter.ReportTime is { } time
+            ? Loc.Format(AppResources.Crash_LastFormat, time.ToString("g", CultureInfo.CurrentCulture))
+            : string.Empty;
     }
 
     [RelayCommand]

@@ -205,4 +205,10 @@
   <data name="Home_CommunityPlaylists" xml:space="preserve"><value>Плейлисти від спільноти</value></data>
   <data name="Search_Playlists" xml:space="preserve"><value>Плейлисти</value></data>
   <data name="Search_Tracks" xml:space="preserve"><value>Треки</value></data>
+  <data name="Crash_Title" xml:space="preserve"><value>Звіт про збій</value></data>
+  <data name="Crash_LastFormat" xml:space="preserve"><value>Програма закрилась з помилкою {0}.</value></data>
+  <data name="Crash_Hint" xml:space="preserve"><value>Надішліть звіт розробнику: з нього видно, що пішло не так. Особистих даних у ньому немає.</value></data>
+  <data name="Crash_Share" xml:space="preserve"><value>Поділитися звітом</value></data>
+  <data name="Crash_Delete" xml:space="preserve"><value>Видалити</value></data>
+  <data name="Crash_ShareTitle" xml:space="preserve"><value>Звіт про збій YtMusicPlayer</value></data>
 </root>

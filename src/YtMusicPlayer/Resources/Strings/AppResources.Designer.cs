@@ -258,6 +258,60 @@ namespace YtMusicPlayer.Resources.Strings {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Delete.
+        /// </summary>
+        internal static string Crash_Delete {
+            get {
+                return ResourceManager.GetString("Crash_Delete", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Send the report to the developer: it shows what went wrong. It contains no personal data..
+        /// </summary>
+        internal static string Crash_Hint {
+            get {
+                return ResourceManager.GetString("Crash_Hint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The app closed with an error on {0}..
+        /// </summary>
+        internal static string Crash_LastFormat {
+            get {
+                return ResourceManager.GetString("Crash_LastFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Share report.
+        /// </summary>
+        internal static string Crash_Share {
+            get {
+                return ResourceManager.GetString("Crash_Share", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to YtMusicPlayer crash report.
+        /// </summary>
+        internal static string Crash_ShareTitle {
+            get {
+                return ResourceManager.GetString("Crash_ShareTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Crash report.
+        /// </summary>
+        internal static string Crash_Title {
+            get {
+                return ResourceManager.GetString("Crash_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Anime.
         /// </summary>
         internal static string Genre_Anime {
