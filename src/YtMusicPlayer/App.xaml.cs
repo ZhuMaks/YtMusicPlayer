@@ -103,14 +103,53 @@ public partial class App : Application
 #if WINDOWS
     private void ShutDown()
     {
-        _sync.LibraryUpdated -= OnLibrarySynced;
-        _sync.Dispose();
-        _sessions.Dispose();
-        _services.GetRequiredService<PlayerViewModel>().Dispose();
-        _services.GetRequiredService<PlayerService>().Dispose();
-        if (_services.GetRequiredService<IAudioPlayer>() is IDisposable audioPlayer)
+        // Closing the window must end the app. A dispose below can block (the system media player
+        // waits for the UI thread that is closing), and then the process lingered with no window,
+        // holding its files. The watchdog starts first, on its own thread, so it runs whatever happens.
+        var watchdog = new Thread(() =>
         {
-            audioPlayer.Dispose();
+            Thread.Sleep(TimeSpan.FromSeconds(2));
+            ShutdownLog.Write("watchdog: exit");
+            var exit = new Thread(() => Environment.Exit(0)) { IsBackground = true };
+            exit.Start();
+
+            // Environment.Exit waits for exit handlers; if even that hangs, the process is ended outright.
+            Thread.Sleep(TimeSpan.FromSeconds(3));
+            ShutdownLog.Write("watchdog: kill");
+            System.Diagnostics.Process.GetCurrentProcess().Kill();
+        })
+        { IsBackground = true, Name = "Shutdown watchdog" };
+        watchdog.Start();
+
+        ShutdownLog.Start();
+        Step("sync", () =>
+        {
+            _sync.LibraryUpdated -= OnLibrarySynced;
+            _sync.Dispose();
+        });
+        Step("sessions", _sessions.Dispose);
+        Step("player view model", _services.GetRequiredService<PlayerViewModel>().Dispose);
+        Step("player service", _services.GetRequiredService<PlayerService>().Dispose);
+        Step("audio player", () => (_services.GetRequiredService<IAudioPlayer>() as IDisposable)?.Dispose());
+        Step("fades", _services.GetRequiredService<FadeController>().Dispose);
+        Step("smart cache", _services.GetRequiredService<SmartCacheScheduler>().Dispose);
+        Step("downloads", _services.GetRequiredService<DownloadManager>().Dispose);
+        Step("loudness", _services.GetRequiredService<LoudnessLeveler>().Dispose);
+        Step("sleep timer", _services.GetRequiredService<SleepTimer>().Dispose);
+        ShutdownLog.Write("done");
+    }
+
+    // One failing dispose must not stop the others.
+    private static void Step(string name, Action dispose)
+    {
+        ShutdownLog.Write(name);
+        try
+        {
+            dispose();
+        }
+        catch (Exception ex)
+        {
+            ShutdownLog.Write($"{name} failed: {ex.GetType().Name}: {ex.Message}");
         }
     }
 #endif
