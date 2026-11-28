@@ -34,6 +34,9 @@ public static class MauiProgram
         var builder = MauiApp.CreateBuilder();
         builder.UseMauiApp<App>().UseMauiCommunityToolkit();
 
+        // Lists and pages report scrolling, so on-screen updates can wait for a quiet moment.
+        ScrollActivity.Register();
+
 #if ANDROID
         // Foreground service = background playback + media notification on Android.
         builder.UseMauiCommunityToolkitMediaElement(isAndroidForegroundServiceEnabled: true);

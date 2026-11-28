@@ -12,14 +12,17 @@ namespace YtMusicPlayer.Services;
 /// <remarks>
 /// Counts come from two places: a search hands over the counts of all its results at once
 /// (<see cref="Remember"/>), and any other row asks for its own when it is shown
-/// (<see cref="Get"/>) - at most two requests at a time, and on a PC only (see CanFetch).
+/// (<see cref="Get"/>) - at most two requests at a time, and on a phone only over Wi-Fi.
 /// Known counts are kept on disk for a week.
-/// <see cref="Version"/> changes (at most a few times a second) when new counts arrived; the rows
-/// bind to it and read their count again.
+/// <see cref="Version"/> changes when new counts arrived; the rows bind to it and read their count
+/// again. Never while the user scrolls: a row whose text changes is measured again, and on a phone
+/// that relaid the page mid-scroll (the list stuttered) - so new counts wait for a quiet moment
+/// and then all appear at once.
 /// </remarks>
 public sealed class ViewCounts : INotifyPropertyChanged
 {
     private const int MaxParallel = 2;
+    private static readonly TimeSpan s_quietBeforeShowing = TimeSpan.FromMilliseconds(600);
     private static readonly TimeSpan s_keepFor = TimeSpan.FromDays(7);
     private static readonly PropertyChangedEventArgs s_versionChanged = new(nameof(Version));
 
@@ -76,10 +79,10 @@ public sealed class ViewCounts : INotifyPropertyChanged
         Changed();
     }
 
-    // Not on a phone: every count that arrives rewrites a row's text, and on Android that makes the
-    // page lay itself out again - while scrolling, which is just when rows appear and ask, so the
-    // list stuttered. There the counts come from searches, played tracks and the saved file only.
-    private static bool CanFetch() => DeviceInfo.Platform != DevicePlatform.Android;
+    // Phones only on Wi-Fi: a long list would otherwise cost mobile data for a nice-to-have.
+    private static bool CanFetch() =>
+        DeviceInfo.Platform != DevicePlatform.Android
+        || Connectivity.Current.ConnectionProfiles.Any(p => p is ConnectionProfile.WiFi or ConnectionProfile.Ethernet);
 
     private async Task FetchAsync(string trackId)
     {
@@ -110,8 +113,8 @@ public sealed class ViewCounts : INotifyPropertyChanged
         }
     }
 
-    // Many counts arrive close together: the rows are told once, a moment later; the file is
-    // written a few seconds later still.
+    // Many counts arrive close together: the rows are told once, a moment later and only when the
+    // user is not scrolling; the file is written a few seconds later still.
     private void Changed()
     {
         if (Interlocked.Exchange(ref _notifyQueued, 1) == 0)
@@ -119,6 +122,7 @@ public sealed class ViewCounts : INotifyPropertyChanged
             MainThread.BeginInvokeOnMainThread(async () =>
             {
                 await Task.Delay(400);
+                await ScrollActivity.WaitForQuietAsync(s_quietBeforeShowing);
                 Interlocked.Exchange(ref _notifyQueued, 0);
                 Version++;
                 PropertyChanged?.Invoke(this, s_versionChanged);
