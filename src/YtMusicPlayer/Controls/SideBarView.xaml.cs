@@ -19,7 +19,7 @@ public partial class SideBarView : ContentView
 
     private readonly (Button Button, string Route, string Text)[] _sections;
     private readonly SidebarViewModel? _viewModel;
-    private Shell? _shell;
+    private Page? _page;
 
     public SideBarView()
     {
@@ -35,7 +35,8 @@ public partial class SideBarView : ContentView
             (SettingsTab, SettingsPage.Route, SettingsTab.Text),
         ];
 
-        // One sidebar for the whole app (SharedChrome), showing the app-wide SidebarViewModel.
+        // Each page has its own sidebar (AppFrame), all showing one app-wide SidebarViewModel.
+        // Bindings hold it weakly; only the PropertyChanged handler below is attached/detached.
         _viewModel = Application.Current?.Resources["Sidebar"] as SidebarViewModel;
         BindingContext = _viewModel;
 
@@ -51,19 +52,28 @@ public partial class SideBarView : ContentView
             _viewModel.PropertyChanged += OnViewModelPropertyChanged;
         }
 
-        // One sidebar for the whole app (SharedChrome): the highlight follows every navigation.
-        if (_shell != Shell.Current && Shell.Current is { } shell)
+        // Shell reuses pages, so the highlight refreshes every time the page appears.
+        if (_page is null)
         {
-            _shell = shell;
-            shell.Navigated += (_, _) => Refresh();
+            Element? parent = Parent;
+            while (parent is not null and not Page)
+            {
+                parent = parent.Parent;
+            }
+
+            _page = parent as Page;
+            if (_page is not null)
+            {
+                _page.Appearing += (_, _) => Refresh();
+            }
         }
 
         ApplyExpanded();
         Refresh();
     }
 
-    // Off screen only for a moment (moving to the next page), or for good after a language change,
-    // when a new sidebar replaces it: then the app-wide view model must not keep it alive.
+    // A plain event handler is a strong reference: detached so the long-lived view model does not
+    // keep pages alive that Shell has already thrown away.
     private void OnUnloaded(object? sender, EventArgs e)
     {
         if (_viewModel is not null)
@@ -115,8 +125,7 @@ public partial class SideBarView : ContentView
         button.ContentLayout = new Button.ButtonContentLayout(Button.ButtonContentLayout.ImagePosition.Left, show ? 12 : 0);
     }
 
-    /// <summary>Highlights the section that is open now.</summary>
-    internal void Refresh()
+    private void Refresh()
     {
         if (Shell.Current is not { } shell)
         {
