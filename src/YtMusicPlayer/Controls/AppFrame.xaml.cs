@@ -23,6 +23,15 @@ public partial class AppFrame : Grid
     public AppFrame()
     {
         InitializeComponent();
+
+        // Only Windows has a sidebar. It used to be in the XAML and hidden on Android, but hidden
+        // still means built: its buttons, playlist list and bindings on every page a phone opens -
+        // and pages like a playlist or an artist are built anew each time, during the transition.
+        if (DeviceInfo.Platform == DevicePlatform.WinUI)
+        {
+            Children.Insert(0, new SideBarView());
+        }
+
         _sidebar = Application.Current?.Resources["Sidebar"] as SidebarViewModel;
         UpdateSidebarColumn();
 

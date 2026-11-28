@@ -26,7 +26,7 @@
     without it these would be taken as Body too and replace one another.
   -->
   <Grid.Children>
-    <controls:SideBarView />
+    <!-- The sidebar (Windows only) is added in code, see AppFrame(). -->
 
     <!-- Back button above the page content; Body is added to row 1 of this grid. -->
     <Grid x:Name="ContentArea" Grid.Column="1" RowDefinitions="Auto,*">
