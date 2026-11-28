@@ -19,7 +19,7 @@
         <Border StrokeThickness="1" Stroke="{StaticResource Divider}" StrokeShape="RoundRectangle 8"
                 BackgroundColor="{StaticResource Surface}" Padding="4,2" MaximumWidthRequest="720">
           <Grid ColumnDefinitions="*,Auto">
-            <SearchBar Placeholder="{loc:Tr Search_Placeholder}"
+            <SearchBar x:Name="SearchBox" Placeholder="{loc:Tr Search_Placeholder}"
                        Text="{Binding SearchQuery}"
                        SearchCommand="{Binding SearchCommand}" />
             <!-- Voice search: red while listening; a second tap stops. -->
