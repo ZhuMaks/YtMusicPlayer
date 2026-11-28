@@ -2454,6 +2454,15 @@ namespace YtMusicPlayer.Resources.Strings {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Sound.
+        /// </summary>
+        internal static string Settings_Sound {
+            get {
+                return ResourceManager.GetString("Settings_Sound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Source code on GitHub.
         /// </summary>
         internal static string Settings_SourceCode {

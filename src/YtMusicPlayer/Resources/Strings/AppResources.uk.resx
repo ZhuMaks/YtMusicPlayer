@@ -322,4 +322,5 @@
   <data name="Home_DiscoverEmpty" xml:space="preserve"><value>Поки нічого нового: послухайте кілька треків і оновіть сторінку.</value></data>
   <data name="Home_NewArtists" xml:space="preserve"><value>Нові виконавці для вас</value></data>
   <data name="Home_NewArtistsHint" xml:space="preserve"><value>Виконавці, яких ви ще не слухали, схожі на ваших улюблених</value></data>
+  <data name="Settings_Sound" xml:space="preserve"><value>Звук</value></data>
 </root>

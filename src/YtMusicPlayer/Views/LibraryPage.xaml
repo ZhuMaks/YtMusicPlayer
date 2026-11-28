@@ -21,7 +21,7 @@
                     SelectionMode="Single"
                     SelectedItem="{Binding SelectedLikedTrack}">
       <CollectionView.Header>
-        <VerticalStackLayout Padding="8,8,8,0" Spacing="10">
+        <VerticalStackLayout Padding="{OnPlatform Default='8,16,8,0', Android='8,8,8,0'}" Spacing="10">
 
           <!--
             Shortcuts as tiles, like the top of SoundCloud's and Spotify's library: two columns on a
