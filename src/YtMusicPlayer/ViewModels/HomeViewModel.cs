@@ -1,8 +1,8 @@
-using System.Collections.ObjectModel;
 using System.Diagnostics;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
+using YtMusicPlayer.Collections;
 using YtMusicPlayer.Converters;
 using YtMusicPlayer.Core.Abstractions;
 using YtMusicPlayer.Core.Models;
@@ -141,23 +141,23 @@ public sealed partial class HomeViewModel : ObservableObject, IRecipient<Languag
     }
 
     /// <summary>"Listen again": recently played tracks in a compact 4-row grid.</summary>
-    public ObservableCollection<Track> QuickPicks { get; } = [];
+    public BulkObservableCollection<Track> QuickPicks { get; } = [];
 
     /// <summary>"New for you": never-played tracks matching the user's taste.</summary>
-    public ObservableCollection<Track> NewForYou { get; } = [];
+    public BulkObservableCollection<Track> NewForYou { get; } = [];
 
     /// <summary>"Mixes from songs": a tap starts a radio of that song.</summary>
-    public ObservableCollection<Track> SongsForYou { get; } = [];
+    public BulkObservableCollection<Track> SongsForYou { get; } = [];
 
     /// <summary>Tracks of the featured artist (<see cref="SpotlightTitle"/>).</summary>
-    public ObservableCollection<Track> SpotlightTracks { get; } = [];
+    public BulkObservableCollection<Track> SpotlightTracks { get; } = [];
 
-    public ObservableCollection<Track> CoversAndRemixes { get; } = [];
+    public BulkObservableCollection<Track> CoversAndRemixes { get; } = [];
 
-    public ObservableCollection<Track> LongVideos { get; } = [];
+    public BulkObservableCollection<Track> LongVideos { get; } = [];
 
     /// <summary>Public playlists other people made with the user's favourite artists.</summary>
-    public ObservableCollection<PlaylistInfo> CommunityPlaylists { get; } = [];
+    public BulkObservableCollection<PlaylistInfo> CommunityPlaylists { get; } = [];
 
     [ObservableProperty]
     public partial bool HasCommunityPlaylists { get; set; }
@@ -166,7 +166,7 @@ public sealed partial class HomeViewModel : ObservableObject, IRecipient<Languag
     public partial PlaylistInfo? SelectedCommunityPlaylist { get; set; }
 
     /// <summary>"From your library": own playlists, then YouTube ones when signed in.</summary>
-    public ObservableCollection<PlaylistInfo> LibraryPlaylists { get; } = [];
+    public BulkObservableCollection<PlaylistInfo> LibraryPlaylists { get; } = [];
 
     [ObservableProperty]
     public partial bool HasSongsForYou { get; set; }
@@ -206,13 +206,13 @@ public sealed partial class HomeViewModel : ObservableObject, IRecipient<Languag
     public partial Track? SelectedNewTrack { get; set; }
 
     /// <summary>Daily Mixes and Discover Mix.</summary>
-    public ObservableCollection<MixCard> Mixes { get; } = [];
+    public BulkObservableCollection<MixCard> Mixes { get; } = [];
 
     /// <summary>Radios from the latest played tracks.</summary>
-    public ObservableCollection<MixCard> BecauseYouListened { get; } = [];
+    public BulkObservableCollection<MixCard> BecauseYouListened { get; } = [];
 
     /// <summary>Artist radio stations.</summary>
-    public ObservableCollection<MixCard> ArtistRadios { get; } = [];
+    public BulkObservableCollection<MixCard> ArtistRadios { get; } = [];
 
     /// <summary>Genre chart tiles (static list, loaded on tap).</summary>
     public IReadOnlyList<GenreTile> Genres { get; } = GenreTile.All;
@@ -545,14 +545,9 @@ public sealed partial class HomeViewModel : ObservableObject, IRecipient<Languag
     }
 
     // Returns whether the collection has items (for the shelf's visibility flag).
-    private static bool Replace<T>(ObservableCollection<T> target, IEnumerable<T> items)
+    private static bool Replace<T>(BulkObservableCollection<T> target, IEnumerable<T> items)
     {
-        target.Clear();
-        foreach (var item in items)
-        {
-            target.Add(item);
-        }
-
+        target.ReplaceAll(items);
         return target.Count > 0;
     }
 
@@ -583,14 +578,9 @@ public sealed partial class HomeViewModel : ObservableObject, IRecipient<Languag
         _ => AppResources.Home_GoodEvening,
     };
 
-    private static bool Fill(ObservableCollection<MixCard> target, IReadOnlyList<FeedSection> feed, FeedSectionKind kind)
+    private static bool Fill(BulkObservableCollection<MixCard> target, IReadOnlyList<FeedSection> feed, FeedSectionKind kind)
     {
-        target.Clear();
-        foreach (var playlist in feed.Where(s => s.Kind == kind).SelectMany(s => s.Playlists))
-        {
-            target.Add(MixCard.From(playlist));
-        }
-
+        target.ReplaceAll(feed.Where(s => s.Kind == kind).SelectMany(s => s.Playlists).Select(MixCard.From));
         return target.Count > 0;
     }
 }

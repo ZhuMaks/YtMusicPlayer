@@ -1,7 +1,7 @@
-using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
+using YtMusicPlayer.Collections;
 using YtMusicPlayer.Core.Abstractions;
 using YtMusicPlayer.Core.Models;
 using YtMusicPlayer.Messages;
@@ -33,7 +33,7 @@ public sealed partial class SidebarViewModel : ObservableObject, IRecipient<Play
         _ = RefreshAsync();
     }
 
-    public ObservableCollection<PlaylistInfo> Playlists { get; } = [];
+    public BulkObservableCollection<PlaylistInfo> Playlists { get; } = [];
 
     [ObservableProperty]
     public partial PlaylistInfo? SelectedPlaylist { get; set; }
@@ -87,11 +87,7 @@ public sealed partial class SidebarViewModel : ObservableObject, IRecipient<Play
         try
         {
             var items = await _playlists.GetPlaylistsAsync();
-            Playlists.Clear();
-            foreach (var item in items)
-            {
-                Playlists.Add(item);
-            }
+            Playlists.ReplaceAll(items);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

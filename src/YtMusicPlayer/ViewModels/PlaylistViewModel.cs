@@ -1,7 +1,7 @@
-using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
+using YtMusicPlayer.Collections;
 using YtMusicPlayer.Core.Abstractions;
 using YtMusicPlayer.Core.Downloads;
 using YtMusicPlayer.Core.Models;
@@ -42,7 +42,7 @@ public sealed partial class PlaylistViewModel : ObservableObject, IQueryAttribut
         StatusText = string.Empty;
     }
 
-    public ObservableCollection<Track> Tracks { get; } = [];
+    public BulkObservableCollection<Track> Tracks { get; } = [];
 
     [ObservableProperty]
     public partial string Title { get; set; }
@@ -121,11 +121,7 @@ public sealed partial class PlaylistViewModel : ObservableObject, IQueryAttribut
         {
             var tracks = await _request.LoadTracks(CancellationToken.None);
 
-            Tracks.Clear();
-            foreach (var track in tracks)
-            {
-                Tracks.Add(track);
-            }
+            Tracks.ReplaceAll(tracks);
 
             // Lists without their own cover (Liked videos, genre charts) use the first track's one.
             if (ThumbnailUrl is null && tracks.Count > 0)

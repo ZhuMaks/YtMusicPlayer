@@ -4,6 +4,7 @@ using CommunityToolkit.Maui.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
+using YtMusicPlayer.Collections;
 using YtMusicPlayer.Core.Abstractions;
 using YtMusicPlayer.Core.Models;
 using YtMusicPlayer.Core.Search;
@@ -79,10 +80,10 @@ public sealed partial class SearchViewModel : ObservableObject, IRecipient<Langu
     public bool ShowHistory => SearchQuery.Length == 0 && RecentSearches.Count > 0;
 
     /// <summary>Search results.</summary>
-    public ObservableCollection<Track> Results { get; } = [];
+    public BulkObservableCollection<Track> Results { get; } = [];
 
     /// <summary>Public playlists matching the query (made by other people), shown above the tracks.</summary>
-    public ObservableCollection<PlaylistInfo> PlaylistResults { get; } = [];
+    public BulkObservableCollection<PlaylistInfo> PlaylistResults { get; } = [];
 
     [ObservableProperty]
     public partial bool HasPlaylistResults { get; set; }
@@ -139,17 +140,8 @@ public sealed partial class SearchViewModel : ObservableObject, IRecipient<Langu
             var playlists = SearchPlaylistsAsync(query, token);
             var tracks = await _search.SearchAsync(query, token);
 
-            Results.Clear();
-            foreach (var track in tracks)
-            {
-                Results.Add(track);
-            }
-
-            PlaylistResults.Clear();
-            foreach (var playlist in await playlists)
-            {
-                PlaylistResults.Add(playlist);
-            }
+            Results.ReplaceAll(tracks);
+            PlaylistResults.ReplaceAll(await playlists);
 
             HasPlaylistResults = PlaylistResults.Count > 0;
             StatusText = tracks.Count == 0 ? AppResources.Search_NothingFound : Loc.Format(AppResources.Search_FoundFormat, tracks.Count);

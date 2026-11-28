@@ -1,6 +1,6 @@
-using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using YtMusicPlayer.Collections;
 using YtMusicPlayer.Converters;
 using YtMusicPlayer.Core.Downloads;
 using YtMusicPlayer.Core.Models;
@@ -30,7 +30,7 @@ public sealed partial class DownloadsViewModel : ObservableObject
         ProgressText = string.Empty;
     }
 
-    public ObservableCollection<Track> Tracks { get; } = [];
+    public BulkObservableCollection<Track> Tracks { get; } = [];
 
     /// <summary>"54 tracks · 312 MB".</summary>
     [ObservableProperty]
@@ -167,11 +167,7 @@ public sealed partial class DownloadsViewModel : ObservableObject
         var downloaded = _downloads.GetDownloaded();
         if (!downloaded.Select(d => d.Track.Id).SequenceEqual(Tracks.Select(t => t.Id)))
         {
-            Tracks.Clear();
-            foreach (var download in downloaded)
-            {
-                Tracks.Add(download.Track);
-            }
+            Tracks.ReplaceAll(downloaded.Select(d => d.Track));
         }
 
         HasTracks = Tracks.Count > 0;

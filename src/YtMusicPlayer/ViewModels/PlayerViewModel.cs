@@ -1,7 +1,7 @@
-using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
+using YtMusicPlayer.Collections;
 using YtMusicPlayer.Converters;
 using YtMusicPlayer.Core.Abstractions;
 using YtMusicPlayer.Core.Models;
@@ -120,7 +120,7 @@ public sealed partial class PlayerViewModel : ObservableObject, ITrackListHost, 
     public event EventHandler? LibraryChanged;
 
     /// <summary>Tracks after the current one, for the "Up next" page.</summary>
-    public ObservableCollection<Track> UpNext { get; } = [];
+    public BulkObservableCollection<Track> UpNext { get; } = [];
 
     /// <summary>Track shown in the player bar.</summary>
     [ObservableProperty]
@@ -628,11 +628,7 @@ public sealed partial class PlayerViewModel : ObservableObject, ITrackListHost, 
 
     private void OnQueueChanged(object? sender, EventArgs e) => OnUi(() =>
     {
-        UpNext.Clear();
-        foreach (var track in _player.Queue.Upcoming.Take(MaxUpNextShown))
-        {
-            UpNext.Add(track);
-        }
+        UpNext.ReplaceAll(_player.Queue.Upcoming.Take(MaxUpNextShown));
     });
 
     // Records the play in the history and shows whether the new track is liked.

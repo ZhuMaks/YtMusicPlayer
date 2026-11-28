@@ -1,7 +1,7 @@
-using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
+using YtMusicPlayer.Collections;
 using YtMusicPlayer.Core.Abstractions;
 using YtMusicPlayer.Core.Models;
 using YtMusicPlayer.Localization;
@@ -45,10 +45,10 @@ public sealed partial class ArtistViewModel : ObservableObject, IQueryAttributab
     }
 
     /// <summary>The channel's uploads.</summary>
-    public ObservableCollection<Track> Tracks { get; } = [];
+    public BulkObservableCollection<Track> Tracks { get; } = [];
 
     /// <summary>Playlists the channel made.</summary>
-    public ObservableCollection<PlaylistInfo> Playlists { get; } = [];
+    public BulkObservableCollection<PlaylistInfo> Playlists { get; } = [];
 
     [ObservableProperty]
     public partial string Title { get; set; }
@@ -106,20 +106,12 @@ public sealed partial class ArtistViewModel : ObservableObject, IQueryAttributab
             var playlists = LoadPlaylistsAsync(channel);
             var uploads = await _channels.GetUploadsAsync(channel.Id, MaxUploads);
 
-            Tracks.Clear();
-            foreach (var track in uploads)
-            {
-                Tracks.Add(track);
-            }
+            Tracks.ReplaceAll(uploads);
 
             HasTracks = Tracks.Count > 0;
             StatusText = HasTracks ? Loc.Format(AppResources.Common_TrackCountFormat, Tracks.Count) : AppResources.Artist_NoTracks;
 
-            Playlists.Clear();
-            foreach (var playlist in await playlists)
-            {
-                Playlists.Add(playlist);
-            }
+            Playlists.ReplaceAll(await playlists);
 
             HasPlaylists = Playlists.Count > 0;
         }

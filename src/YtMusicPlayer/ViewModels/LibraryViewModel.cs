@@ -1,7 +1,7 @@
-using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
+using YtMusicPlayer.Collections;
 using YtMusicPlayer.Core.Abstractions;
 using YtMusicPlayer.Core.Downloads;
 using YtMusicPlayer.Core.Models;
@@ -56,11 +56,11 @@ public sealed partial class LibraryViewModel : ObservableObject, ITrackListHost,
     [ObservableProperty]
     public partial string DownloadsSubtitle { get; set; }
 
-    public ObservableCollection<PlaylistInfo> MyPlaylists { get; } = [];
+    public BulkObservableCollection<PlaylistInfo> MyPlaylists { get; } = [];
 
-    public ObservableCollection<Track> RecentlyPlayed { get; } = [];
+    public BulkObservableCollection<Track> RecentlyPlayed { get; } = [];
 
-    public ObservableCollection<Track> LikedTracks { get; } = [];
+    public BulkObservableCollection<Track> LikedTracks { get; } = [];
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasStatus))]
@@ -111,11 +111,17 @@ public sealed partial class LibraryViewModel : ObservableObject, ITrackListHost,
     {
         try
         {
-            Replace(MyPlaylists, await _playlists.GetPlaylistsAsync());
+            // Worker thread: SQLite runs its "async" queries synchronously, and on the UI thread they
+            // made opening the tab stutter. All three together, then the lists change in one go each
+            // (and not at all when nothing changed since the last visit).
+            var (playlists, recent, liked) = await Task.Run(async () => (
+                await _playlists.GetPlaylistsAsync(),
+                await _library.GetRecentlyPlayedAsync(RecentCount),
+                await _library.GetLikedTracksAsync()));
+            Replace(MyPlaylists, playlists);
             HasPlaylists = MyPlaylists.Count > 0;
-            Replace(RecentlyPlayed, await _library.GetRecentlyPlayedAsync(RecentCount));
+            Replace(RecentlyPlayed, recent);
             HasRecent = RecentlyPlayed.Count > 0;
-            var liked = await _library.GetLikedTracksAsync();
             Replace(LikedTracks, liked);
             LikedSubtitle = Loc.Format(AppResources.Common_TrackCountFormat, liked.Count);
 
@@ -203,14 +209,7 @@ public sealed partial class LibraryViewModel : ObservableObject, ITrackListHost,
             async ct => (await _playlists.GetAsync(playlist.Id, ct))?.Tracks ?? [],
             OwnPlaylistId: playlist.Id));
 
-    private static void Replace<T>(ObservableCollection<T> target, IReadOnlyList<T> items)
-    {
-        target.Clear();
-        foreach (var item in items)
-        {
-            target.Add(item);
-        }
-    }
+    private static void Replace<T>(BulkObservableCollection<T> target, IReadOnlyList<T> items) => target.ReplaceAll(items);
 
     private void OnLibraryChanged(object? sender, EventArgs e) => LoadCommand.Execute(null);
 
