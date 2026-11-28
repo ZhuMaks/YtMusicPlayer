@@ -1,3 +1,4 @@
+using YtMusicPlayer.Controls;
 using YtMusicPlayer.ViewModels;
 
 namespace YtMusicPlayer.Views;
@@ -119,5 +120,7 @@ public partial class QueuePage : ContentPage
     }
 
     // The CollectionView already moved the item in UpNext; the view model makes the queue follow.
-    private void OnReorderCompleted(object? sender, EventArgs e) => _player.SaveUpNextOrderCommand.Execute(null);
+    // Saved once the drag is over, not after every row it passes (see ReorderFinished).
+    private void OnReorderCompleted(object? sender, EventArgs e) =>
+        ReorderFinished.Then(() => _player.SaveUpNextOrderCommand.Execute(null));
 }

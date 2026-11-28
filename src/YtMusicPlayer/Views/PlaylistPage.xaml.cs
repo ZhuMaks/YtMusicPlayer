@@ -1,3 +1,4 @@
+using YtMusicPlayer.Controls;
 using YtMusicPlayer.ViewModels;
 
 namespace YtMusicPlayer.Views;
@@ -21,5 +22,7 @@ public partial class PlaylistPage : ContentPage
     }
 
     // The CollectionView already moved the item in the ObservableCollection; the ViewModel stores it.
-    private void OnReorderCompleted(object? sender, EventArgs e) => _viewModel.SaveOrderCommand.Execute(null);
+    // Saved once the drag is over, not after every row it passes (see ReorderFinished).
+    private void OnReorderCompleted(object? sender, EventArgs e) =>
+        ReorderFinished.Then(() => _viewModel.SaveOrderCommand.Execute(null));
 }
