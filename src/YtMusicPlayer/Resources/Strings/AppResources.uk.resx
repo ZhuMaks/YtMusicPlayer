@@ -311,4 +311,10 @@
   <data name="Download_MoveMessageFormat" xml:space="preserve"><value>Перенести вже завантажені треки ({0}) у нову папку? Інакше туди підуть лише нові.</value></data>
   <data name="Download_MoveAccept" xml:space="preserve"><value>Перенести</value></data>
   <data name="Download_MovedFormat" xml:space="preserve"><value>Перенесено: {0}</value></data>
+  <data name="Library_HistoryHint" xml:space="preserve"><value>Усе, що ви слухали</value></data>
+  <data name="Library_NewPlaylistHint" xml:space="preserve"><value>Створіть свій</value></data>
+  <data name="Player_Position" xml:space="preserve"><value>Позиція в треку</value></data>
+  <data name="Menu_SaveToDevice" xml:space="preserve"><value>Зберегти на пристрій (у «Музику»)</value></data>
+  <data name="Download_SavingToDeviceFormat" xml:space="preserve"><value>Завантажую «{0}», потім він з’явиться в «Музиці»</value></data>
+  <data name="Download_SaveToDeviceFailed" xml:space="preserve"><value>Не вдалося завантажити трек, щоб зберегти. Спробуйте пізніше.</value></data>
 </root>

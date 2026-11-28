@@ -76,6 +76,10 @@ public static class ItemMenu
 
         view.SetValue(HookedProperty, target);
         target.LongClickable = true;
+
+        // Touch feedback: the ripple Android draws on a pressed list item (SoundCloud, Play Store),
+        // drawn over the item as its foreground, in rounded corners like the hover tint on a PC.
+        target.Foreground ??= CreateRipple(target.Context!);
         target.LongClick += (_, e) =>
         {
             // The usual "held" vibration of Android; needs no permission.
@@ -98,4 +102,16 @@ public static class ItemMenu
         };
 #endif
     }
+
+#if ANDROID
+    private static Android.Graphics.Drawables.RippleDrawable CreateRipple(Android.Content.Context context)
+    {
+        var radius = 10 * context.Resources!.DisplayMetrics!.Density;
+        var mask = new Android.Graphics.Drawables.GradientDrawable();
+        mask.SetColor(Android.Graphics.Color.White);
+        mask.SetCornerRadius(radius);
+        var color = Android.Content.Res.ColorStateList.ValueOf(Android.Graphics.Color.Argb(0x40, 0xFF, 0xFF, 0xFF));
+        return new Android.Graphics.Drawables.RippleDrawable(color, null, mask);
+    }
+#endif
 }

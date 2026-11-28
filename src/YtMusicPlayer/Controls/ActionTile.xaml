@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+  A wide shortcut tile (Library: liked, history, downloads, new playlist), like the shortcut grid
+  of SoundCloud and Spotify: icon, title and a small line under it on a tonal card.
+  A transparent button covers the whole tile, so a tap anywhere works and shows feedback.
+-->
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:YtMusicPlayer.Controls"
+             x:Class="YtMusicPlayer.Controls.ActionTile"
+             x:Name="Root">
+  <Grid MinimumHeightRequest="{OnPlatform Default=60, Android=64}">
+    <Border StrokeThickness="0" StrokeShape="RoundRectangle 12" BackgroundColor="{StaticResource Tonal}" Padding="14,10">
+      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+        <Border WidthRequest="40" HeightRequest="40" StrokeThickness="0" StrokeShape="RoundRectangle 20"
+                BackgroundColor="{Binding IconBackground, Source={x:Reference Root}, x:DataType=controls:ActionTile}"
+                VerticalOptions="Center">
+          <Image Source="{Binding Icon, Source={x:Reference Root}, x:DataType=controls:ActionTile}" WidthRequest="22" HeightRequest="22" />
+        </Border>
+        <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="1">
+          <Label Text="{Binding Title, Source={x:Reference Root}, x:DataType=controls:ActionTile}" FontAttributes="Bold" FontSize="15"
+                 LineBreakMode="TailTruncation" />
+          <Label Text="{Binding Subtitle, Source={x:Reference Root}, x:DataType=controls:ActionTile}" Style="{StaticResource Secondary}" FontSize="12"
+                 LineBreakMode="TailTruncation" x:Name="SubtitleLabel" />
+        </VerticalStackLayout>
+      </Grid>
+    </Border>
+    <Button Style="{StaticResource TileOverlayButton}"
+            Command="{Binding Command, Source={x:Reference Root}, x:DataType=controls:ActionTile}"
+            SemanticProperties.Description="{Binding Title, Source={x:Reference Root}, x:DataType=controls:ActionTile}"
+            SemanticProperties.Hint="{Binding Subtitle, Source={x:Reference Root}, x:DataType=controls:ActionTile}" />
+  </Grid>
+</ContentView>

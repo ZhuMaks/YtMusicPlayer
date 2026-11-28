@@ -1,9 +1,11 @@
+using System.Runtime.CompilerServices;
 using Microsoft.Maui.Controls.Handlers.Items;
 using Microsoft.Maui.Handlers;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
+using ListViewSelectionMode = Microsoft.UI.Xaml.Controls.ListViewSelectionMode;
 using ScrollMode = Microsoft.UI.Xaml.Controls.ScrollMode;
 using ScrollViewer = Microsoft.UI.Xaml.Controls.ScrollViewer;
 
@@ -18,11 +20,18 @@ namespace YtMusicPlayer.WinUI;
 /// unreliable (WinUI may handle it first), so the shelves simply do not scroll themselves: their
 /// scroll mode is off, the wheel goes on to the page as usual, and sideways movement is done
 /// here - Shift + wheel and a touchpad's sideways swipe move the shelf.
+/// A shelf can also be dragged: press anywhere on it and pull left or right (as on a phone).
+/// A drag never opens the item it started on.
 /// </remarks>
 internal static class ShelfWheelScrolling
 {
     // Pixels per wheel notch (one notch reports a delta of 120).
     private const double PixelsPerNotch = 100;
+
+    // How far the pointer moves before a press becomes a drag (a smaller move is still a click).
+    private const double DragThreshold = 8;
+
+    private static readonly ConditionalWeakTable<FrameworkElement, DragState> s_drags = new();
 
     public static void Register()
     {
@@ -59,6 +68,105 @@ internal static class ShelfWheelScrolling
         shelf.Loaded += OnLoaded;
         shelf.PointerWheelChanged -= OnWheel;
         shelf.PointerWheelChanged += OnWheel;
+
+        // Items handle presses themselves (selection, buttons), so listen to handled events too.
+        if (!s_drags.TryGetValue(shelf, out _))
+        {
+            s_drags.Add(shelf, new DragState());
+            shelf.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler(OnPressed), handledEventsToo: true);
+            shelf.AddHandler(UIElement.PointerMovedEvent, new PointerEventHandler(OnMoved), handledEventsToo: true);
+            shelf.AddHandler(UIElement.PointerReleasedEvent, new PointerEventHandler(OnReleased), handledEventsToo: true);
+            shelf.AddHandler(UIElement.PointerCaptureLostEvent, new PointerEventHandler(OnCaptureLost), handledEventsToo: true);
+        }
+    }
+
+    private static void OnPressed(object sender, PointerRoutedEventArgs args)
+    {
+        var shelf = (FrameworkElement)sender;
+        var point = args.GetCurrentPoint(shelf);
+        if (!s_drags.TryGetValue(shelf, out var drag) || !point.Properties.IsLeftButtonPressed
+            || (shelf as ScrollViewer ?? FindChild<ScrollViewer>(shelf)) is not { } scroller)
+        {
+            return;
+        }
+
+        drag.Scroller = scroller;
+        drag.PointerId = args.Pointer.PointerId;
+        drag.StartX = point.Position.X;
+        drag.StartOffset = scroller.HorizontalOffset;
+        drag.IsPressed = true;
+        drag.IsDragging = false;
+    }
+
+    private static void OnMoved(object sender, PointerRoutedEventArgs args)
+    {
+        var shelf = (FrameworkElement)sender;
+        if (!s_drags.TryGetValue(shelf, out var drag) || !drag.IsPressed || drag.PointerId != args.Pointer.PointerId
+            || drag.Scroller is not { } scroller)
+        {
+            return;
+        }
+
+        var dx = args.GetCurrentPoint(shelf).Position.X - drag.StartX;
+        if (!drag.IsDragging)
+        {
+            if (Math.Abs(dx) < DragThreshold || scroller.ScrollableWidth <= 0)
+            {
+                return;
+            }
+
+            // From here on it is a drag: the shelf takes the pointer from the item under it, and the
+            // list stops selecting, so letting go does not open that item.
+            drag.IsDragging = true;
+            shelf.CapturePointer(args.Pointer);
+            if (shelf is ListViewBase list)
+            {
+                drag.SelectionMode = list.SelectionMode;
+                list.SelectionMode = ListViewSelectionMode.None;
+            }
+        }
+
+        scroller.ChangeView(Math.Clamp(drag.StartOffset - dx, 0, scroller.ScrollableWidth), null, null, disableAnimation: true);
+        args.Handled = true;
+    }
+
+    private static void OnReleased(object sender, PointerRoutedEventArgs args)
+    {
+        var shelf = (FrameworkElement)sender;
+        if (s_drags.TryGetValue(shelf, out var drag) && drag.IsDragging)
+        {
+            args.Handled = true;
+            shelf.ReleasePointerCapture(args.Pointer);
+        }
+
+        EndDrag(shelf);
+    }
+
+    private static void OnCaptureLost(object sender, PointerRoutedEventArgs args)
+    {
+        var shelf = (FrameworkElement)sender;
+        if (s_drags.TryGetValue(shelf, out var drag) && drag.IsDragging && drag.PointerId == args.Pointer.PointerId)
+        {
+            EndDrag(shelf);
+        }
+    }
+
+    private static void EndDrag(FrameworkElement shelf)
+    {
+        if (!s_drags.TryGetValue(shelf, out var drag))
+        {
+            return;
+        }
+
+        var wasDragging = drag.IsDragging;
+        drag.IsPressed = false;
+        drag.IsDragging = false;
+        if (wasDragging && shelf is ListViewBase list && drag.SelectionMode is { } mode)
+        {
+            // Back to selecting once this release has been processed, so it can't select anything.
+            drag.SelectionMode = null;
+            shelf.DispatcherQueue.TryEnqueue(() => list.SelectionMode = mode);
+        }
     }
 
     private static void OnLoaded(object sender, RoutedEventArgs e) => DisableOwnScrolling((FrameworkElement)sender);
@@ -120,5 +228,22 @@ internal static class ShelfWheelScrolling
         }
 
         return null;
+    }
+
+    private sealed class DragState
+    {
+        public ScrollViewer? Scroller { get; set; }
+
+        public uint PointerId { get; set; }
+
+        public double StartX { get; set; }
+
+        public double StartOffset { get; set; }
+
+        public bool IsPressed { get; set; }
+
+        public bool IsDragging { get; set; }
+
+        public ListViewSelectionMode? SelectionMode { get; set; }
     }
 }

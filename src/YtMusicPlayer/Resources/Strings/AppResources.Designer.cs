@@ -627,6 +627,24 @@ namespace YtMusicPlayer.Resources.Strings {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Couldn't download the track to save it. Try again later..
+        /// </summary>
+        internal static string Download_SaveToDeviceFailed {
+            get {
+                return ResourceManager.GetString("Download_SaveToDeviceFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Downloading «{0}», then it goes to Music.
+        /// </summary>
+        internal static string Download_SavingToDeviceFormat {
+            get {
+                return ResourceManager.GetString("Download_SavingToDeviceFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Downloading “{0}”.
         /// </summary>
         internal static string Download_StartedFormat {
@@ -1230,6 +1248,15 @@ namespace YtMusicPlayer.Resources.Strings {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Everything you played.
+        /// </summary>
+        internal static string Library_HistoryHint {
+            get {
+                return ResourceManager.GetString("Library_HistoryHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Liked.
         /// </summary>
         internal static string Library_Liked {
@@ -1253,6 +1280,15 @@ namespace YtMusicPlayer.Resources.Strings {
         internal static string Library_LoadErrorFormat {
             get {
                 return ResourceManager.GetString("Library_LoadErrorFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Create your own.
+        /// </summary>
+        internal static string Library_NewPlaylistHint {
+            get {
+                return ResourceManager.GetString("Library_NewPlaylistHint", resourceCulture);
             }
         }
         
@@ -1469,6 +1505,15 @@ namespace YtMusicPlayer.Resources.Strings {
         internal static string Menu_RemoveDownload {
             get {
                 return ResourceManager.GetString("Menu_RemoveDownload", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save to device (Music).
+        /// </summary>
+        internal static string Menu_SaveToDevice {
+            get {
+                return ResourceManager.GetString("Menu_SaveToDevice", resourceCulture);
             }
         }
         
@@ -1739,6 +1784,15 @@ namespace YtMusicPlayer.Resources.Strings {
         internal static string Player_PlaysNextFormat {
             get {
                 return ResourceManager.GetString("Player_PlaysNextFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Track position.
+        /// </summary>
+        internal static string Player_Position {
+            get {
+                return ResourceManager.GetString("Player_Position", resourceCulture);
             }
         }
         

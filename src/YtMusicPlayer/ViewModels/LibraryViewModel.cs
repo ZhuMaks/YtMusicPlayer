@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using YtMusicPlayer.Core.Abstractions;
+using YtMusicPlayer.Core.Downloads;
 using YtMusicPlayer.Core.Models;
 using YtMusicPlayer.Localization;
 using YtMusicPlayer.Messages;
@@ -21,14 +22,17 @@ public sealed partial class LibraryViewModel : ObservableObject, ITrackListHost,
     private readonly PlayerViewModel _player;
     private readonly IDialogService _dialogs;
     private readonly INavigationService _navigation;
+    private readonly DownloadManager _downloads;
 
     public LibraryViewModel(
         ILibraryRepository library,
         IPlaylistRepository playlists,
         PlayerViewModel player,
         IDialogService dialogs,
-        INavigationService navigation)
+        INavigationService navigation,
+        DownloadManager downloads)
     {
+        _downloads = downloads;
         _library = library;
         _playlists = playlists;
         _player = player;
@@ -38,8 +42,19 @@ public sealed partial class LibraryViewModel : ObservableObject, ITrackListHost,
 
         // Likes, plays and playlist changes happen elsewhere; reload so this page stays current.
         _player.LibraryChanged += OnLibraryChanged;
+        _downloads.Changed += OnDownloadsChanged;
         WeakReferenceMessenger.Default.Register(this);
+        DownloadsSubtitle = DownloadsText();
+        LikedSubtitle = string.Empty;
     }
+
+    /// <summary>Under "Liked" on its tile: how many tracks.</summary>
+    [ObservableProperty]
+    public partial string LikedSubtitle { get; set; }
+
+    /// <summary>Under "Downloads" on its tile: how many tracks are on the device.</summary>
+    [ObservableProperty]
+    public partial string DownloadsSubtitle { get; set; }
 
     public ObservableCollection<PlaylistInfo> MyPlaylists { get; } = [];
 
@@ -87,6 +102,7 @@ public sealed partial class LibraryViewModel : ObservableObject, ITrackListHost,
     public void Dispose()
     {
         _player.LibraryChanged -= OnLibraryChanged;
+        _downloads.Changed -= OnDownloadsChanged;
         WeakReferenceMessenger.Default.Unregister<PlaylistsChangedMessage>(this);
     }
 
@@ -101,6 +117,7 @@ public sealed partial class LibraryViewModel : ObservableObject, ITrackListHost,
             HasRecent = RecentlyPlayed.Count > 0;
             var liked = await _library.GetLikedTracksAsync();
             Replace(LikedTracks, liked);
+            LikedSubtitle = Loc.Format(AppResources.Common_TrackCountFormat, liked.Count);
 
             StatusText = liked.Count == 0
                 ? AppResources.Library_LikedEmpty
@@ -110,6 +127,20 @@ public sealed partial class LibraryViewModel : ObservableObject, ITrackListHost,
         {
             StatusText = Loc.Format(AppResources.Library_LoadErrorFormat, ex.Message);
         }
+    }
+
+    /// <summary>The "Liked" tile: all liked tracks, shuffled.</summary>
+    [RelayCommand]
+    private Task ShuffleLikedAsync()
+    {
+        if (LikedTracks.Count == 0)
+        {
+            _player.ShowInfo(AppResources.Library_LikedEmpty);
+            return Task.CompletedTask;
+        }
+
+        _player.EnableShuffle();
+        return _player.PlayAsync(LikedTracks.ToList(), Random.Shared.Next(LikedTracks.Count));
     }
 
     [RelayCommand]
@@ -182,4 +213,16 @@ public sealed partial class LibraryViewModel : ObservableObject, ITrackListHost,
     }
 
     private void OnLibraryChanged(object? sender, EventArgs e) => LoadCommand.Execute(null);
+
+    // Downloads finish on background threads; the tile text is changed on the UI thread.
+    // Progress reports are skipped: only a finished or removed download changes the count.
+    private void OnDownloadsChanged(object? sender, DownloadChangedEventArgs e)
+    {
+        if (e.TrackId is null || e.State is DownloadState.Downloaded or DownloadState.None)
+        {
+            MainThread.BeginInvokeOnMainThread(() => DownloadsSubtitle = DownloadsText());
+        }
+    }
+
+    private string DownloadsText() => Loc.Format(AppResources.Common_TrackCountFormat, _downloads.GetDownloaded().Count);
 }

@@ -23,6 +23,9 @@ public sealed partial class TrackMenu
     private readonly INavigationService _navigation;
     private readonly DownloadManager _downloads;
 
+    // Tracks that "Save to device" is downloading: copied to the Music folder once they are done.
+    private readonly HashSet<string> _pendingExports = [];
+
     public TrackMenu(
         PlayerViewModel player,
         IPlaylistRepository playlists,
@@ -35,6 +38,7 @@ public sealed partial class TrackMenu
         _player = player;
         _playlists = playlists;
         _dialogs = dialogs;
+        _downloads.Changed += OnDownloadChanged;
     }
 
     [RelayCommand]
@@ -62,10 +66,10 @@ public sealed partial class TrackMenu
             AppResources.Menu_GoToAuthor,
             DownloadActionText(downloadState),
         };
-        if (downloadState == DownloadState.Downloaded)
-        {
-            actions.Add(AppResources.Export_ToMusic);
-        }
+
+        // One step for "I want this file on my phone / PC": downloads it if needed, then copies it
+        // to the Music folder, where other players and the file manager see it.
+        actions.Add(AppResources.Menu_SaveToDevice);
 
         var choice = await _dialogs.ChooseAsync(track.Title, actions.ToArray(), host?.RemoveActionText);
         if (choice is null)
@@ -102,14 +106,53 @@ public sealed partial class TrackMenu
         {
             await _downloads.RemoveAsync(track.Id);
         }
-        else if (choice == AppResources.Export_ToMusic)
+        else if (choice == AppResources.Menu_SaveToDevice)
         {
-            await ExportAsync(track);
+            await SaveToDeviceAsync(track);
         }
         else if (host is not null && choice == host.RemoveActionText)
         {
             await host.RemoveAsync(track);
         }
+    }
+
+    private async Task SaveToDeviceAsync(Track track)
+    {
+        if (_downloads.GetState(track.Id) == DownloadState.Downloaded)
+        {
+            await ExportAsync(track);
+            return;
+        }
+
+        _pendingExports.Add(track.Id);
+        _downloads.Enqueue(new[] { track });
+        _player.ShowInfo(Loc.Format(AppResources.Download_SavingToDeviceFormat, track.Title));
+    }
+
+    // Downloads report from background threads; the export and its message run on the UI thread.
+    private void OnDownloadChanged(object? sender, DownloadChangedEventArgs e)
+    {
+        if (e.TrackId is not { } id || e.State is not (DownloadState.Downloaded or DownloadState.Failed or DownloadState.None))
+        {
+            return;
+        }
+
+        MainThread.BeginInvokeOnMainThread(async () =>
+        {
+            if (!_pendingExports.Remove(id))
+            {
+                return;
+            }
+
+            if (e.State == DownloadState.Downloaded && _downloads.GetDownloaded().FirstOrDefault(d => d.Track.Id == id) is { } done)
+            {
+                await ExportAsync(done.Track);
+            }
+            else if (e.State == DownloadState.Failed)
+            {
+                _player.ShowInfo(AppResources.Download_SaveToDeviceFailed);
+            }
+        });
     }
 
     private async Task ExportAsync(Track track)

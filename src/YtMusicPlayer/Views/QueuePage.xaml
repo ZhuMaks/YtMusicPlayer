@@ -18,44 +18,57 @@
       <Grid x:Name="DesktopLayout" Padding="28,20" ColumnDefinitions="2*,3*" ColumnSpacing="40"
             IsVisible="{OnPlatform WinUI=True, Default=False}">
 
-        <!-- Left: the current track, big. -->
-        <VerticalStackLayout Spacing="14" VerticalOptions="Start">
-          <Label Text="{loc:Tr Queue_NowPlaying}" Style="{StaticResource Caption}" />
-          <Border StrokeThickness="0" StrokeShape="RoundRectangle 12" BackgroundColor="{StaticResource Surface}"
-                  WidthRequest="320" HeightRequest="320" HorizontalOptions="Start">
-            <Image Source="{Binding CurrentTrack.ThumbnailUrl, Converter={StaticResource UrlToImage}}" Aspect="AspectFill" />
-          </Border>
-          <Label Text="{Binding CurrentTrack.Title}" FontSize="24" FontAttributes="Bold" LineBreakMode="TailTruncation" />
-          <Label Text="{Binding CurrentTrack.Artist}" Style="{StaticResource Secondary}" FontSize="16">
-            <!-- A tap opens the author page (the channel that uploaded the track). -->
-            <Label.GestureRecognizers>
-              <TapGestureRecognizer Command="{Binding OpenArtistCommand}" />
-            </Label.GestureRecognizers>
-          </Label>
-          <Label Text="{Binding TrackStatsText}" IsVisible="{Binding HasTrackStats}" Style="{StaticResource Secondary}" FontSize="13" />
-          <HorizontalStackLayout Spacing="10">
-            <Button Text="{loc:Tr Player_RadioFromTrack}" ImageSource="icon_radio.png" Style="{StaticResource PrimaryButton}"
-                    Command="{Binding StartRadioFromCurrentCommand}" />
-            <!-- Keep this radio / queue (in the order arranged below) as an own playlist. -->
-            <Button Text="{loc:Tr Common_Save}" ImageSource="icon_add.png" Style="{StaticResource SecondaryButton}"
-                    Command="{Binding SaveQueueAsPlaylistCommand}"
-                    ToolTipProperties.Text="{loc:Tr Queue_SaveTooltip}" />
-            <ImageButton Source="{Binding LikeIcon}" Style="{StaticResource RoundTonalButton}"
-                         Command="{Binding ToggleLikeCommand}" ToolTipProperties.Text="{loc:Tr Player_Like}" />
-            <ImageButton Source="icon_more.png" Style="{StaticResource RoundTonalButton}" VerticalOptions="Center"
+        <!--
+          Left: the current track, big. Like and "more" sit next to the title (as on the phone and in
+          YouTube Music), the actions below are one wrapping row of buttons of the same height.
+        -->
+        <ScrollView x:Name="NowPlayingPane" VerticalScrollBarVisibility="Never">
+          <VerticalStackLayout Spacing="14" VerticalOptions="Start" MaximumWidthRequest="460" HorizontalOptions="Start">
+            <Label Text="{loc:Tr Queue_NowPlaying}" Style="{StaticResource Caption}" />
+            <!-- Sized by the page to the window (QueuePage.xaml.cs), so the buttons stay on screen. -->
+            <Border x:Name="DesktopCover" StrokeThickness="0" StrokeShape="RoundRectangle 12" BackgroundColor="{StaticResource Surface}"
+                    WidthRequest="320" HeightRequest="320" HorizontalOptions="Start">
+              <Image Source="{Binding CurrentTrack.ThumbnailUrl, Converter={StaticResource UrlToImage}}" Aspect="AspectFill" />
+            </Border>
+
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+              <VerticalStackLayout Spacing="4" VerticalOptions="Center">
+                <Label Text="{Binding CurrentTrack.Title}" FontSize="22" FontAttributes="Bold" MaxLines="2" LineBreakMode="WordWrap" />
+                <Label Text="{Binding CurrentTrack.Artist}" Style="{StaticResource Secondary}" FontSize="15" LineBreakMode="TailTruncation"
+                       ToolTipProperties.Text="{loc:Tr Menu_GoToAuthor}">
+                  <!-- A tap opens the author page (the channel that uploaded the track). -->
+                  <Label.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding OpenArtistCommand}" />
+                  </Label.GestureRecognizers>
+                </Label>
+              </VerticalStackLayout>
+              <ImageButton Grid.Column="1" Source="{Binding LikeIcon}" Style="{StaticResource RoundTonalButton}" VerticalOptions="Center"
+                           Command="{Binding ToggleLikeCommand}" ToolTipProperties.Text="{loc:Tr Player_Like}"
+                           SemanticProperties.Description="{loc:Tr Player_Like}" />
+              <ImageButton Grid.Column="2" Source="icon_more.png" Style="{StaticResource RoundTonalButton}" VerticalOptions="Center"
                            Command="{Binding ShowCommand, Source={StaticResource TrackMenu}, x:DataType=services:TrackMenu}"
-                           CommandParameter="{Binding CurrentTrack}" ToolTipProperties.Text="{loc:Tr Common_More}" />
-          </HorizontalStackLayout>
-          <HorizontalStackLayout Spacing="10">
-            <Button Text="{loc:Tr Lyrics_Button}" ImageSource="icon_lyrics.png" Style="{StaticResource SecondaryButton}"
-                    Command="{Binding OpenLyricsCommand}" />
-            <Button Text="{Binding SleepTimerText}" ImageSource="icon_timer.png" Style="{StaticResource SecondaryButton}"
-                    Command="{Binding SetSleepTimerCommand}" />
-          </HorizontalStackLayout>
-        </VerticalStackLayout>
+                           CommandParameter="{Binding CurrentTrack}" ToolTipProperties.Text="{loc:Tr Common_More}"
+                           SemanticProperties.Description="{loc:Tr Common_More}" />
+            </Grid>
+            <Label Text="{Binding TrackStatsText}" IsVisible="{Binding HasTrackStats}" Style="{StaticResource Secondary}" FontSize="13" />
+
+            <FlexLayout Wrap="Wrap" JustifyContent="Start" AlignItems="Center" Margin="0,4,0,0">
+              <Button Text="{loc:Tr Player_RadioFromTrack}" ImageSource="icon_radio.png" Style="{StaticResource PrimaryButton}"
+                      Margin="0,0,8,8" Command="{Binding StartRadioFromCurrentCommand}" />
+              <!-- Keep this radio / queue (in the order arranged on the right) as an own playlist. -->
+              <Button Text="{loc:Tr Common_Save}" ImageSource="icon_add.png" Style="{StaticResource SecondaryButton}"
+                      Margin="0,0,8,8" Command="{Binding SaveQueueAsPlaylistCommand}"
+                      ToolTipProperties.Text="{loc:Tr Queue_SaveTooltip}" />
+              <Button Text="{loc:Tr Lyrics_Button}" ImageSource="icon_lyrics.png" Style="{StaticResource SecondaryButton}"
+                      Margin="0,0,8,8" Command="{Binding OpenLyricsCommand}" />
+              <Button Text="{Binding SleepTimerText}" ImageSource="icon_timer.png" Style="{StaticResource SecondaryButton}"
+                      Margin="0,0,8,8" Command="{Binding SetSleepTimerCommand}" />
+            </FlexLayout>
+          </VerticalStackLayout>
+        </ScrollView>
 
         <!-- Right: what plays next. -->
-        <Grid Grid.Column="1" RowDefinitions="Auto,Auto,*" RowSpacing="10">
+        <Grid x:Name="UpNextPane" Grid.Column="1" RowDefinitions="Auto,Auto,*" RowSpacing="10">
           <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
             <Label Text="{loc:Tr Player_UpNext}" Style="{StaticResource SectionTitle}" VerticalOptions="Center" />
             <Label Grid.Column="1" Text="{loc:Tr Queue_Autoplay}" Style="{StaticResource Secondary}" VerticalOptions="Center" />
@@ -118,12 +131,17 @@
                            CommandParameter="{Binding CurrentTrack}" ToolTipProperties.Text="{loc:Tr Common_More}" />
             </Grid>
 
-            <Slider Minimum="0"
+            <!--
+              Inset from the screen edges: at the very edge the system back gesture takes the touch,
+              and the start of the track could not be grabbed. Taller than the bar, so it is easy to hit.
+            -->
+            <Slider Minimum="0" Margin="10,4,10,0" HeightRequest="44"
                     Maximum="{Binding DurationSeconds}"
                     Value="{Binding PositionSeconds}"
                     DragStartedCommand="{Binding SeekStartedCommand}"
-                    DragCompletedCommand="{Binding SeekCompletedCommand}" />
-            <Grid ColumnDefinitions="*,*" Margin="0,-8,0,0">
+                    DragCompletedCommand="{Binding SeekCompletedCommand}"
+                    SemanticProperties.Description="{loc:Tr Player_Position}" />
+            <Grid ColumnDefinitions="*,*" Margin="24,-10,24,0">
               <Label Text="{Binding PositionText}" Style="{StaticResource Secondary}" FontSize="12" />
               <Label Grid.Column="1" Text="{Binding DurationText}" Style="{StaticResource Secondary}" FontSize="12"
                      HorizontalTextAlignment="End" />

@@ -127,9 +127,10 @@
     <Setter Property="BackgroundColor" Value="{StaticResource Tonal}" />
     <Setter Property="TextColor" Value="{StaticResource TextPrimary}" />
     <Setter Property="FontSize" Value="14" />
-    <Setter Property="CornerRadius" Value="8" />
-    <Setter Property="HeightRequest" Value="36" />
-    <Setter Property="Padding" Value="14,0" />
+    <!-- Same height and shape as PrimaryButton, so buttons in one row line up. -->
+    <Setter Property="CornerRadius" Value="20" />
+    <Setter Property="HeightRequest" Value="40" />
+    <Setter Property="Padding" Value="16,0" />
     <Setter Property="BorderWidth" Value="0" />
     <Setter Property="ContentLayout" Value="Left,8" />
     <Setter Property="VisualStateManager.VisualStateGroups">
@@ -159,7 +160,8 @@
   <!-- Filter chip ("Pop", "Rock" on the home page), like the mood chips of YouTube Music. -->
   <Style x:Key="Chip" TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
     <Setter Property="HeightRequest" Value="34" />
-    <Setter Property="Padding" Value="12,0" />
+    <Setter Property="CornerRadius" Value="17" />
+    <Setter Property="Padding" Value="14,0" />
     <Setter Property="Margin" Value="0,0,8,0" />
   </Style>
 
@@ -193,13 +195,32 @@
 
   <!-- The big white play/pause circle in the player bar (Spotify style). -->
   <!-- Phone action rows (playlist header): round tonal icon button and the big accent play button. -->
+  <!-- Same 40 px (44 on a phone) as the text buttons, with hover and press feedback. -->
   <Style x:Key="RoundTonalButton" TargetType="ImageButton">
     <Setter Property="BackgroundColor" Value="{StaticResource Tonal}" />
-    <Setter Property="WidthRequest" Value="44" />
-    <Setter Property="HeightRequest" Value="44" />
-    <Setter Property="CornerRadius" Value="22" />
-    <Setter Property="Padding" Value="11" />
+    <Setter Property="WidthRequest" Value="{OnPlatform Default=40, Android=44}" />
+    <Setter Property="HeightRequest" Value="{OnPlatform Default=40, Android=44}" />
+    <Setter Property="CornerRadius" Value="{OnPlatform Default=20, Android=22}" />
+    <Setter Property="Padding" Value="{OnPlatform Default=10, Android=11}" />
     <Setter Property="BorderWidth" Value="0" />
+    <Setter Property="VisualStateManager.VisualStateGroups">
+      <VisualStateGroupList>
+        <VisualStateGroup x:Name="CommonStates">
+          <VisualState x:Name="Normal" />
+          <VisualState x:Name="PointerOver">
+            <VisualState.Setters>
+              <Setter Property="BackgroundColor" Value="{StaticResource HoverVeil}" />
+            </VisualState.Setters>
+          </VisualState>
+          <VisualState x:Name="Pressed">
+            <VisualState.Setters>
+              <Setter Property="BackgroundColor" Value="{StaticResource PressedVeil}" />
+              <Setter Property="Scale" Value="0.94" />
+            </VisualState.Setters>
+          </VisualState>
+        </VisualStateGroup>
+      </VisualStateGroupList>
+    </Setter>
   </Style>
 
   <Style x:Key="RoundPrimaryButton" TargetType="ImageButton">
@@ -209,6 +230,24 @@
     <Setter Property="CornerRadius" Value="28" />
     <Setter Property="Padding" Value="16" />
     <Setter Property="BorderWidth" Value="0" />
+    <Setter Property="VisualStateManager.VisualStateGroups">
+      <VisualStateGroupList>
+        <VisualStateGroup x:Name="CommonStates">
+          <VisualState x:Name="Normal" />
+          <VisualState x:Name="PointerOver">
+            <VisualState.Setters>
+              <Setter Property="BackgroundColor" Value="{StaticResource PrimaryHover}" />
+            </VisualState.Setters>
+          </VisualState>
+          <VisualState x:Name="Pressed">
+            <VisualState.Setters>
+              <Setter Property="BackgroundColor" Value="{StaticResource Primary}" />
+              <Setter Property="Scale" Value="0.94" />
+            </VisualState.Setters>
+          </VisualState>
+        </VisualStateGroup>
+      </VisualStateGroupList>
+    </Setter>
   </Style>
 
   <Style x:Key="PlayButton" TargetType="ImageButton">
@@ -281,6 +320,36 @@
           <VisualState x:Name="PointerOver">
             <VisualState.Setters>
               <Setter Property="BackgroundColor" Value="{StaticResource HoverVeil}" />
+            </VisualState.Setters>
+          </VisualState>
+        </VisualStateGroup>
+      </VisualStateGroupList>
+    </Setter>
+  </Style>
+
+  <!--
+    A transparent button laid over a tile (Controls/ActionTile): the whole tile is one button, so it
+    gets the platform's touch ripple on Android, hover on Windows, keyboard focus and a screen
+    reader name, while the tile itself draws icon and texts the way a Button can't.
+  -->
+  <Style x:Key="TileOverlayButton" TargetType="Button">
+    <Setter Property="BackgroundColor" Value="Transparent" />
+    <Setter Property="BorderWidth" Value="0" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Text" Value="" />
+    <Setter Property="VisualStateManager.VisualStateGroups">
+      <VisualStateGroupList>
+        <VisualStateGroup x:Name="CommonStates">
+          <VisualState x:Name="Normal" />
+          <VisualState x:Name="PointerOver">
+            <VisualState.Setters>
+              <Setter Property="BackgroundColor" Value="{StaticResource HoverVeil}" />
+            </VisualState.Setters>
+          </VisualState>
+          <VisualState x:Name="Pressed">
+            <VisualState.Setters>
+              <Setter Property="BackgroundColor" Value="{StaticResource PressedVeil}" />
             </VisualState.Setters>
           </VisualState>
         </VisualStateGroup>

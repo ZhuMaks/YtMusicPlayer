@@ -311,4 +311,10 @@
   <data name="Download_MoveMessageFormat" xml:space="preserve"><value>Move the {0} downloaded tracks to the new folder too? Otherwise only new downloads go there.</value></data>
   <data name="Download_MoveAccept" xml:space="preserve"><value>Move</value></data>
   <data name="Download_MovedFormat" xml:space="preserve"><value>Moved: {0}</value></data>
+  <data name="Library_HistoryHint" xml:space="preserve"><value>Everything you played</value></data>
+  <data name="Library_NewPlaylistHint" xml:space="preserve"><value>Create your own</value></data>
+  <data name="Player_Position" xml:space="preserve"><value>Track position</value></data>
+  <data name="Menu_SaveToDevice" xml:space="preserve"><value>Save to device (Music)</value></data>
+  <data name="Download_SavingToDeviceFormat" xml:space="preserve"><value>Downloading «{0}», then it goes to Music</value></data>
+  <data name="Download_SaveToDeviceFailed" xml:space="preserve"><value>Couldn't download the track to save it. Try again later.</value></data>
 </root>

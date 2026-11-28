@@ -23,20 +23,31 @@
       <CollectionView.Header>
         <VerticalStackLayout Padding="8,8,8,0" Spacing="10">
 
-          <!-- Everything played (by day and time) and the tracks on this device (play without the internet). -->
-          <HorizontalStackLayout Spacing="10">
-            <Button Text="{loc:Tr History_Title}" ImageSource="icon_history.png" Style="{StaticResource SecondaryButton}"
-                    Command="{Binding OpenHistoryCommand}" />
-            <Button Text="{loc:Tr Download_Title}" ImageSource="icon_download.png" Style="{StaticResource SecondaryButton}"
-                    Command="{Binding OpenDownloadsCommand}" />
-          </HorizontalStackLayout>
+          <!--
+            Shortcuts as tiles, like the top of SoundCloud's and Spotify's library: two columns on a
+            phone, one row of four on a PC. Liked plays shuffled; the list itself is further down.
+          -->
+          <Grid ColumnDefinitions="{OnPlatform Default='*,*,*,*', Android='*,*'}"
+                RowDefinitions="{OnPlatform Default='Auto', Android='Auto,Auto'}"
+                ColumnSpacing="10" RowSpacing="10" Margin="0,4,0,8">
+            <controls:ActionTile Title="{loc:Tr Library_Liked}" Subtitle="{Binding LikedSubtitle}"
+                                 Icon="icon_heart.png" IconBackground="#33FF3D57"
+                                 Command="{Binding ShuffleLikedCommand}" />
+            <controls:ActionTile Grid.Column="1" Title="{loc:Tr History_Title}" Subtitle="{loc:Tr Library_HistoryHint}"
+                                 Icon="icon_history.png" IconBackground="{StaticResource Tonal}"
+                                 Command="{Binding OpenHistoryCommand}" />
+            <controls:ActionTile Grid.Column="{OnPlatform Default=2, Android=0}" Grid.Row="{OnPlatform Default=0, Android=1}"
+                                 Title="{loc:Tr Download_Title}" Subtitle="{Binding DownloadsSubtitle}"
+                                 Icon="icon_download.png" IconBackground="{StaticResource Tonal}"
+                                 Command="{Binding OpenDownloadsCommand}" />
+            <controls:ActionTile Grid.Column="{OnPlatform Default=3, Android=1}" Grid.Row="{OnPlatform Default=0, Android=1}"
+                                 Title="{loc:Tr Common_NewPlaylist}" Subtitle="{loc:Tr Library_NewPlaylistHint}"
+                                 Icon="icon_add.png" IconBackground="{StaticResource Tonal}"
+                                 Command="{Binding CreatePlaylistCommand}" />
+          </Grid>
 
           <!-- My playlists: own and saved mixes. -->
-          <Grid ColumnDefinitions="*,Auto">
-            <Label Text="{loc:Tr Sidebar_MyPlaylists}" Style="{StaticResource SectionTitle}" VerticalOptions="Center" />
-            <Button Grid.Column="1" Text="{loc:Tr Common_NewPlaylist}" ImageSource="icon_add.png"
-                    Style="{StaticResource SecondaryButton}" Command="{Binding CreatePlaylistCommand}" />
-          </Grid>
+          <Label Text="{loc:Tr Sidebar_MyPlaylists}" Style="{StaticResource SectionTitle}" />
           <Label Text="{loc:Tr Library_NoPlaylistsHint}"
                  Style="{StaticResource Secondary}" IsVisible="{Binding HasNoPlaylists}" />
           <CollectionView HorizontalScrollBarVisibility="Never" HeightRequest="212"
