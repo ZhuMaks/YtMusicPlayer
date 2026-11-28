@@ -34,7 +34,7 @@
             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
               <VerticalStackLayout Spacing="4" VerticalOptions="Center">
                 <Label Text="{Binding CurrentTrack.Title}" FontSize="22" FontAttributes="Bold" MaxLines="2" LineBreakMode="WordWrap" />
-                <Label Text="{Binding CurrentTrack.Artist}" Style="{StaticResource Secondary}" FontSize="15" LineBreakMode="TailTruncation"
+                <Label Text="{Binding CurrentTrack.Artist}" Style="{StaticResource LinkLabel}" FontSize="15" LineBreakMode="TailTruncation"
                        ToolTipProperties.Text="{loc:Tr Menu_GoToAuthor}">
                   <!-- A tap opens the author page (the channel that uploaded the track). -->
                   <Label.GestureRecognizers>
@@ -116,7 +116,7 @@
             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10" Margin="0,6,0,0">
               <VerticalStackLayout Spacing="2">
                 <Label Text="{Binding CurrentTrack.Title}" FontSize="20" FontAttributes="Bold" LineBreakMode="TailTruncation" />
-                <Label Text="{Binding CurrentTrack.Artist}" Style="{StaticResource Secondary}" FontSize="14" LineBreakMode="TailTruncation">
+                <Label Text="{Binding CurrentTrack.Artist}" Style="{StaticResource LinkLabel}" FontSize="14" LineBreakMode="TailTruncation">
                   <!-- A tap opens the author page (the channel that uploaded the track). -->
                   <Label.GestureRecognizers>
                     <TapGestureRecognizer Command="{Binding OpenArtistCommand}" />

@@ -124,7 +124,7 @@
 
           <!-- One favourite artist (changes daily); the heading opens all of their tracks. -->
           <VerticalStackLayout Spacing="10" IsVisible="{Binding HasSpotlight}" Margin="0,14,0,0">
-            <Grid ColumnDefinitions="*,Auto">
+            <Grid ColumnDefinitions="*,Auto" Style="{StaticResource HoverSurface}" Padding="6,2" Margin="-6,0">
               <Grid.GestureRecognizers>
                 <TapGestureRecognizer Command="{Binding OpenSpotlightCommand}" />
               </Grid.GestureRecognizers>

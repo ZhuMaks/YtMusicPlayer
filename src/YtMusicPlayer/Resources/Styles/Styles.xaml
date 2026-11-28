@@ -56,6 +56,23 @@
     <Setter Property="TextColor" Value="{StaticResource TextSecondary}" />
   </Style>
 
+  <!-- Grey text that opens something (the artist under a track): underlined under the mouse, like a link. -->
+  <Style x:Key="LinkLabel" TargetType="Label" BasedOn="{StaticResource Secondary}">
+    <Setter Property="VisualStateManager.VisualStateGroups">
+      <VisualStateGroupList>
+        <VisualStateGroup x:Name="CommonStates">
+          <VisualState x:Name="Normal" />
+          <VisualState x:Name="PointerOver">
+            <VisualState.Setters>
+              <Setter Property="TextDecorations" Value="Underline" />
+              <Setter Property="TextColor" Value="{StaticResource TextPrimary}" />
+            </VisualState.Setters>
+          </VisualState>
+        </VisualStateGroup>
+      </VisualStateGroupList>
+    </Setter>
+  </Style>
+
   <!-- Small grey uppercase caption above content ("NOW PLAYING"). -->
   <Style x:Key="Caption" TargetType="Label">
     <Setter Property="TextColor" Value="{StaticResource TextSecondary}" />
