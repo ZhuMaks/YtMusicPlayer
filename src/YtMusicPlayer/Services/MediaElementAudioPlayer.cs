@@ -16,6 +16,10 @@ namespace YtMusicPlayer.Services;
 /// </remarks>
 public sealed partial class MediaElementAudioPlayer : IAudioPlayer
 {
+    // The volume to apply on the main thread (see Volume), and whether an update is on its way.
+    private float _targetVolume = 1;
+    private int _volumeUpdateQueued;
+
 #if ANDROID
     private bool _queueCommandsInstalled;
 #endif
@@ -84,20 +88,40 @@ public sealed partial class MediaElementAudioPlayer : IAudioPlayer
 
     public TimeSpan? Duration => View.Duration > TimeSpan.Zero ? View.Duration : null;
 
-    // Set from timers too (fades, levelling): ExoPlayer may only be touched on the main thread.
+    // Set from timers too (fades: up to ten times a second), and ExoPlayer may only be touched on
+    // the main thread. That once made Android close the app as "not responding": every change was
+    // its own message to the main thread, and each went round twice - the toolkit hands the volume
+    // to ExoPlayer as a float, ExoPlayer reports it back, and the toolkit writes that float into
+    // MediaElement.Volume, which differs from the double that was set, so it was applied again.
+    // Now the value is rounded to a float first (the echo then changes nothing), an unchanged value
+    // is skipped, and at most one update waits for the main thread - it takes the latest value.
     public double Volume
     {
         get => View.Volume;
         set
         {
+            Interlocked.Exchange(ref _targetVolume, (float)Math.Clamp(value, 0, 1));
             if (MainThread.IsMainThread)
             {
-                View.Volume = value;
+                ApplyVolume();
             }
-            else
+            else if (Interlocked.Exchange(ref _volumeUpdateQueued, 1) == 0)
             {
-                MainThread.BeginInvokeOnMainThread(() => View.Volume = value);
+                MainThread.BeginInvokeOnMainThread(() =>
+                {
+                    Interlocked.Exchange(ref _volumeUpdateQueued, 0);
+                    ApplyVolume();
+                });
             }
+        }
+    }
+
+    private void ApplyVolume()
+    {
+        var target = Volatile.Read(ref _targetVolume);
+        if ((float)View.Volume != target)
+        {
+            View.Volume = target;
         }
     }
 
