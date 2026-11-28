@@ -333,4 +333,14 @@
   <data name="Settings_CheckingUpdates" xml:space="preserve"><value>Перевіряю…</value></data>
   <data name="Settings_UpToDate" xml:space="preserve"><value>У вас остання версія.</value></data>
   <data name="Settings_UpdateCheckFailed" xml:space="preserve"><value>Не вдалося перевірити оновлення. Перевірте з’єднання.</value></data>
+  <data name="Settings_CacheFormat" xml:space="preserve"><value>Кеш (обкладинки, тимчасові файли): {0}</value></data>
+  <data name="Settings_ClearCache" xml:space="preserve"><value>Очистити кеш</value></data>
+  <data name="Settings_CacheCleared" xml:space="preserve"><value>Кеш очищено</value></data>
+  <data name="Diag_Title" xml:space="preserve"><value>Діагностика</value></data>
+  <data name="Diag_Record" xml:space="preserve"><value>Записувати підвисання інтерфейсу</value></data>
+  <data name="Diag_RecordHint" xml:space="preserve"><value>Відмічає кожен момент, коли застосунок не відповідав довше 0,1 с, і на якій сторінці. Трохи навантажує, тому вимкнено за замовчуванням.</value></data>
+  <data name="Diag_SummaryFormat" xml:space="preserve"><value>Підвисань: {0}, найдовше {1} мс, у середньому {2} мс</value></data>
+  <data name="Diag_None" xml:space="preserve"><value>Підвисань не записано.</value></data>
+  <data name="Diag_Share" xml:space="preserve"><value>Поділитися</value></data>
+  <data name="Diag_Clear" xml:space="preserve"><value>Очистити</value></data>
 </root>

@@ -22,6 +22,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     private readonly PlayerViewModel _player;
     private readonly IDialogService _dialogs;
     private readonly UpdateNotifier _updates;
+    private readonly StallMonitor _stalls;
     private readonly IExternalBrowser _browser;
     private readonly IAuthService _auth;
     private readonly LibrarySyncService _sync;
@@ -45,8 +46,13 @@ public sealed partial class SettingsViewModel : ObservableObject
         PlaybackEnhancements enhancements,
         SmartCacheScheduler smartCache,
         IDialogService dialogs,
-        UpdateNotifier updates)
+        UpdateNotifier updates,
+        StallMonitor stalls)
     {
+        _stalls = stalls;
+        DiagnosticsEnabled = stalls.IsEnabled;
+        DiagnosticsSummaryText = string.Empty;
+        DiagnosticsRecentText = string.Empty;
         _updates = updates;
         UpdateStatusText = string.Empty;
         _dialogs = dialogs;
@@ -64,6 +70,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         _downloadConditions = downloadConditions;
         DownloadsWifiOnly = downloadConditions.WifiOnly;
         DownloadsSummaryText = string.Empty;
+        CacheUsageText = string.Empty;
         _languages = languages;
         _search = search;
         _player = player;
@@ -233,6 +240,19 @@ public sealed partial class SettingsViewModel : ObservableObject
             ? AppResources.Download_Empty
             : $"{Loc.Format(AppResources.Common_TrackCountFormat, count)} · {SizeFormatter.Format(_downloads.TotalBytes)}";
         SmartCacheUsageText = Loc.Format(AppResources.SmartCache_UsedFormat, SizeFormatter.Format(_downloads.AutomaticBytes));
+        CacheUsageText = Loc.Format(AppResources.Settings_CacheFormat, SizeFormatter.Format(await AppCache.GetSizeAsync()));
+    }
+
+    /// <summary>"Cache (covers, temporary files): 120 MB".</summary>
+    [ObservableProperty]
+    public partial string CacheUsageText { get; set; }
+
+    [RelayCommand]
+    private async Task ClearCacheAsync()
+    {
+        await AppCache.ClearAsync();
+        CacheUsageText = Loc.Format(AppResources.Settings_CacheFormat, SizeFormatter.Format(await AppCache.GetSizeAsync()));
+        _player.ShowInfo(AppResources.Settings_CacheCleared);
     }
 
     [ObservableProperty]
@@ -246,6 +266,8 @@ public sealed partial class SettingsViewModel : ObservableObject
         _sync.StateChanged += OnSyncStateChanged;
         _auth.SignInStateChanged += OnSyncStateChanged;
         UpdateSyncStatus();
+        _stalls.Changed += OnStallsChanged;
+        UpdateDiagnostics();
     }
 
     /// <summary>Called when the page disappears, so the singleton services don't keep this view model alive.</summary>
@@ -253,7 +275,62 @@ public sealed partial class SettingsViewModel : ObservableObject
     {
         _sync.StateChanged -= OnSyncStateChanged;
         _auth.SignInStateChanged -= OnSyncStateChanged;
+        _stalls.Changed -= OnStallsChanged;
     }
+
+    /// <summary>Diagnostics: note the moments the interface did not respond (see StallMonitor).</summary>
+    [ObservableProperty]
+    public partial bool DiagnosticsEnabled { get; set; }
+
+    partial void OnDiagnosticsEnabledChanged(bool value)
+    {
+        _stalls.IsEnabled = value;
+        UpdateDiagnostics();
+    }
+
+    /// <summary>"Freezes: 12, longest 840 ms, average 210 ms".</summary>
+    [ObservableProperty]
+    public partial string DiagnosticsSummaryText { get; set; }
+
+    /// <summary>The last few freezes, one per line: time, length, page.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasDiagnosticsRecent))]
+    public partial string DiagnosticsRecentText { get; set; }
+
+    public bool HasDiagnosticsRecent => DiagnosticsRecentText.Length > 0;
+
+    [RelayCommand]
+    private async Task ShareDiagnosticsAsync()
+    {
+        var records = _stalls.Records;
+        var text = string.Join(Environment.NewLine, new[]
+        {
+            $"YtMusicPlayer {AppInfo.Current.VersionString}, {DeviceInfo.Current.Manufacturer} {DeviceInfo.Current.Model}, {DeviceInfo.Current.Platform} {DeviceInfo.Current.VersionString}",
+            Summary(records),
+            string.Empty,
+        }.Concat(records.Select(Line)));
+        await Share.Default.RequestAsync(new ShareTextRequest(text, AppResources.Diag_Title));
+    }
+
+    [RelayCommand]
+    private void ClearDiagnostics() => _stalls.Clear();
+
+    private void OnStallsChanged(object? sender, EventArgs e) => _dispatcher.Dispatch(UpdateDiagnostics);
+
+    private void UpdateDiagnostics()
+    {
+        var records = _stalls.Records;
+        DiagnosticsSummaryText = Summary(records);
+        DiagnosticsRecentText = string.Join(Environment.NewLine, records.TakeLast(8).Reverse().Select(Line));
+    }
+
+    private static string Summary(IReadOnlyList<StallRecord> records) =>
+        records.Count == 0
+            ? AppResources.Diag_None
+            : Loc.Format(AppResources.Diag_SummaryFormat, records.Count, records.Max(r => r.Milliseconds), (int)records.Average(r => r.Milliseconds));
+
+    private static string Line(StallRecord r) =>
+        $"{r.At:HH:mm:ss}  {r.Milliseconds,5} ms  {r.Page}";
 
     // Picking a language applies it at once (the UI is rebuilt in it).
     partial void OnSelectedLanguageChanged(LanguageOption? value)

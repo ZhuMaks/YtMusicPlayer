@@ -188,6 +188,9 @@ public static class MauiProgram
         services.AddSingleton<IReleaseSource>(_ => new GitHubReleaseSource(new HttpClient { Timeout = TimeSpan.FromSeconds(15) }, "ZhuMaks/YtMusicPlayer"));
         services.AddSingleton(sp => new UpdateChecker(sp.GetRequiredService<IReleaseSource>(), AppInfo.Current.Version));
         services.AddSingleton<UpdateNotifier>();
+
+        // Diagnostics in Settings: measured freezes of the interface (off by default).
+        services.AddSingleton<StallMonitor>();
         services.AddSingleton<PlayerViewModel>();
         services.AddSingleton<SidebarViewModel>();
         services.AddSingleton<HomeViewModel>();

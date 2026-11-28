@@ -59,6 +59,9 @@ public partial class App : Application
 
         // A newer version published on GitHub is offered once a day (fixes for YouTube changes).
         _ = services.GetRequiredService<UpdateNotifier>().CheckOnStartAsync();
+
+        // Diagnostics (if turned on in Settings) measure from the start, not from opening Settings.
+        services.GetRequiredService<StallMonitor>();
     }
 
     protected override Window CreateWindow(IActivationState? activationState)

@@ -333,4 +333,14 @@
   <data name="Settings_CheckingUpdates" xml:space="preserve"><value>Checking…</value></data>
   <data name="Settings_UpToDate" xml:space="preserve"><value>You have the latest version.</value></data>
   <data name="Settings_UpdateCheckFailed" xml:space="preserve"><value>Couldn't check for updates. Check the connection.</value></data>
+  <data name="Settings_CacheFormat" xml:space="preserve"><value>Cache (covers, temporary files): {0}</value></data>
+  <data name="Settings_ClearCache" xml:space="preserve"><value>Clear cache</value></data>
+  <data name="Settings_CacheCleared" xml:space="preserve"><value>Cache cleared</value></data>
+  <data name="Diag_Title" xml:space="preserve"><value>Diagnostics</value></data>
+  <data name="Diag_Record" xml:space="preserve"><value>Record interface freezes</value></data>
+  <data name="Diag_RecordHint" xml:space="preserve"><value>Notes every moment the app did not respond for longer than 0.1 s, and on which page. Adds a little load, so it is off by default.</value></data>
+  <data name="Diag_SummaryFormat" xml:space="preserve"><value>Freezes: {0}, longest {1} ms, average {2} ms</value></data>
+  <data name="Diag_None" xml:space="preserve"><value>No freezes recorded.</value></data>
+  <data name="Diag_Share" xml:space="preserve"><value>Share</value></data>
+  <data name="Diag_Clear" xml:space="preserve"><value>Clear</value></data>
 </root>

@@ -2976,5 +2976,95 @@ namespace YtMusicPlayer.Resources.Strings {
                 return ResourceManager.GetString("Settings_UpdateCheckFailed", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cache (covers, temporary files): {0}.
+        /// </summary>
+        internal static string Settings_CacheFormat {
+            get {
+                return ResourceManager.GetString("Settings_CacheFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Clear cache.
+        /// </summary>
+        internal static string Settings_ClearCache {
+            get {
+                return ResourceManager.GetString("Settings_ClearCache", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cache cleared.
+        /// </summary>
+        internal static string Settings_CacheCleared {
+            get {
+                return ResourceManager.GetString("Settings_CacheCleared", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Diagnostics.
+        /// </summary>
+        internal static string Diag_Title {
+            get {
+                return ResourceManager.GetString("Diag_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Record interface freezes.
+        /// </summary>
+        internal static string Diag_Record {
+            get {
+                return ResourceManager.GetString("Diag_Record", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Notes every moment the app did not respond for longer than 0.1 s, and on which page. Adds a little load, so it is off by default..
+        /// </summary>
+        internal static string Diag_RecordHint {
+            get {
+                return ResourceManager.GetString("Diag_RecordHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Freezes: {0}, longest {1} ms, average {2} ms.
+        /// </summary>
+        internal static string Diag_SummaryFormat {
+            get {
+                return ResourceManager.GetString("Diag_SummaryFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No freezes recorded..
+        /// </summary>
+        internal static string Diag_None {
+            get {
+                return ResourceManager.GetString("Diag_None", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Share.
+        /// </summary>
+        internal static string Diag_Share {
+            get {
+                return ResourceManager.GetString("Diag_Share", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Clear.
+        /// </summary>
+        internal static string Diag_Clear {
+            get {
+                return ResourceManager.GetString("Diag_Clear", resourceCulture);
+            }
+        }
     }
 }

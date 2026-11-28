@@ -125,6 +125,12 @@
               <Button Text="{loc:Tr Download_Open}" ImageSource="icon_download.png" Style="{StaticResource SecondaryButton}"
                       Command="{Binding OpenDownloadsCommand}" />
             </HorizontalStackLayout>
+            <!-- The app's own cache (covers, temporary files): visible, so it never grows unnoticed. -->
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,6,0,0">
+              <Label Text="{Binding CacheUsageText}" VerticalOptions="Center" />
+              <Button Grid.Column="1" Text="{loc:Tr Settings_ClearCache}" Style="{StaticResource SecondaryButton}"
+                      Command="{Binding ClearCacheCommand}" />
+            </Grid>
           </VerticalStackLayout>
         </Border>
 
@@ -133,6 +139,27 @@
           <Button Text="{loc:Tr Settings_ClearSearchHistory}" ImageSource="icon_history.png"
                   Style="{StaticResource SecondaryButton}" HorizontalOptions="Start"
                   Command="{Binding ClearSearchHistoryCommand}" />
+        </Border>
+
+        <!-- Diagnostics: measured freezes of the interface, to share when the app feels slow. -->
+        <Label Text="{loc:Tr Diag_Title}" Style="{StaticResource Caption}" Margin="0,10,0,0" />
+        <Border Style="{StaticResource SettingsCard}">
+          <VerticalStackLayout Spacing="8">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+              <VerticalStackLayout Spacing="2">
+                <Label Text="{loc:Tr Diag_Record}" />
+                <Label Text="{loc:Tr Diag_RecordHint}" Style="{StaticResource Secondary}" FontSize="12" />
+              </VerticalStackLayout>
+              <Switch Grid.Column="1" IsToggled="{Binding DiagnosticsEnabled}" OnColor="{StaticResource Primary}" VerticalOptions="Center" />
+            </Grid>
+            <Label Text="{Binding DiagnosticsSummaryText}" FontSize="15" />
+            <Label Text="{Binding DiagnosticsRecentText}" Style="{StaticResource Secondary}" FontSize="12"
+                   FontFamily="{OnPlatform WinUI=Consolas, Android=monospace}" IsVisible="{Binding HasDiagnosticsRecent}" />
+            <HorizontalStackLayout Spacing="8" IsVisible="{Binding HasDiagnosticsRecent}">
+              <Button Text="{loc:Tr Diag_Share}" Style="{StaticResource SecondaryButton}" Command="{Binding ShareDiagnosticsCommand}" />
+              <Button Text="{loc:Tr Diag_Clear}" Style="{StaticResource SecondaryButton}" Command="{Binding ClearDiagnosticsCommand}" />
+            </HorizontalStackLayout>
+          </VerticalStackLayout>
         </Border>
 
         <!-- Shown only after the app closed with an error: the report can be sent to the developer. -->
