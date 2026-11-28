@@ -96,16 +96,24 @@
 
     <Label x:Name="PlaylistsCaption" Grid.Row="4" Text="{loc:Tr Sidebar_MyPlaylists}" Style="{StaticResource Caption}" Margin="6,16,6,6" />
 
-    <CollectionView x:Name="PlaylistList" Grid.Row="5"
-                    ItemsSource="{Binding Playlists}"
-                    SelectionMode="Single"
-                    SelectedItem="{Binding SelectedPlaylist}">
-      <CollectionView.ItemTemplate>
+    <!--
+      A plain stack, not a CollectionView: every page has its own sidebar, and WinUI rebuilt a list's
+      rows each time its page came back on screen - the main cost of every tab switch (0.2-0.4 s).
+      Plain views stay built; a sidebar holds a few dozen playlists, so nothing needs virtualizing.
+    -->
+    <ScrollView x:Name="PlaylistList" Grid.Row="5">
+      <VerticalStackLayout BindableLayout.ItemsSource="{Binding Playlists}">
+      <BindableLayout.ItemTemplate>
         <DataTemplate x:DataType="models:PlaylistInfo">
           <!-- Hover tint in rounded corners like the rest of the app; right click opens the playlist menu. -->
           <Border Style="{StaticResource HoverSurface}" StrokeThickness="0" StrokeShape="RoundRectangle 8" Padding="8,7" Margin="0,0,4,2"
                   controls:ItemMenu.Command="{Binding ShowCommand, Source={StaticResource PlaylistMenu}, x:DataType=services:PlaylistMenu}"
-                  controls:ItemMenu.Parameter="{Binding .}">
+                  controls:ItemMenu.Parameter="{Binding .}"
+                  SemanticProperties.Description="{Binding Title}">
+            <Border.GestureRecognizers>
+              <TapGestureRecognizer Command="{Binding OpenPlaylistCommand, Source={RelativeSource AncestorType={x:Type vm:SidebarViewModel}}, x:DataType=vm:SidebarViewModel}"
+                                    CommandParameter="{Binding .}" />
+            </Border.GestureRecognizers>
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
               <VerticalStackLayout Spacing="1">
                 <Label Text="{Binding Title}" FontSize="14" LineBreakMode="TailTruncation" />
@@ -123,12 +131,13 @@
             </Grid>
           </Border>
         </DataTemplate>
-      </CollectionView.ItemTemplate>
-      <CollectionView.EmptyView>
+      </BindableLayout.ItemTemplate>
+      <BindableLayout.EmptyView>
         <Label Text="{loc:Tr Sidebar_Empty}" Style="{StaticResource Secondary}"
                FontSize="12" Margin="6,0" />
-      </CollectionView.EmptyView>
-    </CollectionView>
+      </BindableLayout.EmptyView>
+      </VerticalStackLayout>
+    </ScrollView>
 
     <!-- Settings at the bottom, as in most desktop apps. -->
     <Button x:Name="SettingsTab" Grid.Row="6" Text="{loc:Tr Nav_Settings}" ImageSource="icon_settings.png"

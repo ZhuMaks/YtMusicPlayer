@@ -35,9 +35,6 @@ public sealed partial class SidebarViewModel : ObservableObject, IRecipient<Play
 
     public BulkObservableCollection<PlaylistInfo> Playlists { get; } = [];
 
-    [ObservableProperty]
-    public partial PlaylistInfo? SelectedPlaylist { get; set; }
-
     /// <summary>Full sidebar (icons + names + playlists) or a narrow strip of icons, as the user chose.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsShownExpanded))]
@@ -83,21 +80,12 @@ public sealed partial class SidebarViewModel : ObservableObject, IRecipient<Play
 
         var id = await _playlists.CreateAsync(name, Array.Empty<Track>());
         WeakReferenceMessenger.Default.Send(new PlaylistsChangedMessage());
-        await OpenAsync(new PlaylistInfo(id, name, 0, null, PlaylistSource.Local));
+        await OpenPlaylistAsync(new PlaylistInfo(id, name, 0, null, PlaylistSource.Local));
     }
 
-    partial void OnSelectedPlaylistChanged(PlaylistInfo? value)
-    {
-        if (value is null)
-        {
-            return;
-        }
-
-        SelectedPlaylist = null;
-        _ = OpenAsync(value);
-    }
-
-    private Task OpenAsync(PlaylistInfo playlist) =>
+    /// <summary>A click on a playlist in the sidebar opens it.</summary>
+    [RelayCommand]
+    private Task OpenPlaylistAsync(PlaylistInfo playlist) =>
         _navigation.OpenPlaylistAsync(new PlaylistRequest(
             playlist.Title,
             playlist.ThumbnailUrl,
