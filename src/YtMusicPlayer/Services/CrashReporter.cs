@@ -83,8 +83,8 @@ public static class CrashReporter
     /// <summary>
     /// Saves the newest native crash or "not responding" kill that Android recorded since the last
     /// check (Android 11+). For a native crash Android 12+ also keeps the tombstone: a binary
-    /// (protobuf) file whose readable parts - signal, abort message, the functions on the stack -
-    /// are what tells where it happened, so those are kept.
+    /// (protobuf) file with the signal, every thread's stack and the last log lines, turned into
+    /// text by <see cref="Core.Diagnostics.TombstoneReader"/>.
     /// </summary>
     private static void SaveLastNativeCrash()
     {
@@ -168,7 +168,7 @@ public static class CrashReporter
         var bytes = buffer.ToArray();
         return (int)exit.Reason == ReasonAnr
             ? Encoding.UTF8.GetString(bytes)
-            : ReadableParts(bytes);
+            : Core.Diagnostics.TombstoneReader.Read(bytes) ?? ReadableParts(bytes);
     }
 
     /// <summary>Runs of printable characters (like the "strings" tool), one per line, in file order.</summary>
