@@ -54,7 +54,6 @@ public sealed partial class SettingsViewModel : ObservableObject
         SmartCacheEnabled = smartCache.IsEnabled;
         var limitIndex = Math.Max(0, SmartCacheScheduler.LimitChoicesMb.ToList().IndexOf(smartCache.LimitMb));
         SelectedSmartCacheLimit = SmartCacheLimits[limitIndex];
-        SmoothTransitions = enhancements.SmoothTransitions;
         LevelVolume = enhancements.LevelVolume;
         SkipOffTopic = enhancements.SkipOffTopic;
         _downloads = downloads;
@@ -119,11 +118,6 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     partial void OnSkipOffTopicChanged(bool value) => _enhancements.SkipOffTopic = value;
 
-    /// <summary>Fade tracks in and out.</summary>
-    [ObservableProperty]
-    public partial bool SmoothTransitions { get; set; }
-
-    partial void OnSmoothTransitionsChanged(bool value) => _enhancements.SmoothTransitions = value;
 
     /// <summary>Keep the most played tracks on the device by itself.</summary>
     [ObservableProperty]

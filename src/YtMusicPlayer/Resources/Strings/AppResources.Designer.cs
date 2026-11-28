@@ -2444,23 +2444,7 @@ namespace YtMusicPlayer.Resources.Strings {
             }
         }
         
-        /// <summary>
-        ///   Looks up a localized string similar to Smooth transitions.
-        /// </summary>
-        internal static string Settings_SmoothTransitions {
-            get {
-                return ResourceManager.GetString("Settings_SmoothTransitions", resourceCulture);
-            }
-        }
         
-        /// <summary>
-        ///   Looks up a localized string similar to Tracks fade in and out. The sleep timer always lowers the volume gently before it stops..
-        /// </summary>
-        internal static string Settings_SmoothTransitionsHint {
-            get {
-                return ResourceManager.GetString("Settings_SmoothTransitionsHint", resourceCulture);
-            }
-        }
         
         /// <summary>
         ///   Looks up a localized string similar to Sound.

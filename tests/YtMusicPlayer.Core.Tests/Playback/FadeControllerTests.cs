@@ -30,19 +30,6 @@ public sealed class FadeControllerTests : IDisposable
     }
 
     [Theory]
-    [InlineData(0, 0)]
-    [InlineData(0.75, 0.5)]
-    [InlineData(60, 1)]
-    [InlineData(178, 0.5)]
-    [InlineData(180, 0)]
-    public void ATrack_FadesInAndOut(double seconds, double expected) =>
-        Assert.Equal(expected, FadeController.TrackFade(TimeSpan.FromSeconds(seconds), TimeSpan.FromMinutes(3)), precision: 3);
-
-    [Fact]
-    public void AShortTrack_IsNotFadedAtTheEnd() =>
-        Assert.Equal(1, FadeController.TrackFade(TimeSpan.FromSeconds(19), TimeSpan.FromSeconds(20)));
-
-    [Theory]
     [InlineData(null, 1)]
     [InlineData(60.0, 1)]
     [InlineData(15.0, 0.5)]
@@ -51,32 +38,29 @@ public sealed class FadeControllerTests : IDisposable
         Assert.Equal(expected, FadeController.SleepTimerFade(secondsLeft is { } s ? TimeSpan.FromSeconds(s) : null), precision: 3);
 
     [Fact]
-    public async Task Tick_SetsTheFadeOnTopOfTheUsersVolume()
+    public async Task TracksPlayAtTheUsersVolume_FromStartToEnd()
     {
         _player.Volume = 0.8;
         await _player.PlayAsync(s_tracks);
-        _audio.Position = TimeSpan.FromSeconds(60);
 
-        _fades.Tick();
-        Assert.Equal(0.8, _audio.Volume, precision: 3);
-
-        _audio.Position = TimeSpan.FromSeconds(178);
-        _fades.Tick();
-        Assert.Equal(0.4, _audio.Volume, precision: 3);
-        Assert.Equal(0.8, _player.Volume, precision: 3); // the user's own volume is untouched
+        foreach (var seconds in new[] { 0, 1, 60, 178, 180 })
+        {
+            _audio.Position = TimeSpan.FromSeconds(seconds);
+            _fades.Tick();
+            Assert.Equal(0.8, _audio.Volume, precision: 3);
+        }
     }
 
     [Fact]
-    public async Task Off_KeepsTracksAtFullVolume_ButTheSleepTimerStillFades()
+    public async Task TheSleepTimer_LowersTheVolume_OnTopOfTheUsersVolume()
     {
-        _fades.IsEnabled = false;
+        _player.Volume = 0.8;
         await _player.PlayAsync(s_tracks);
-        _audio.Position = TimeSpan.FromSeconds(179);
-        _fades.Tick();
-        Assert.Equal(1, _player.Fade);
 
         _sleep.Start(TimeSpan.FromSeconds(15));
         _fades.Tick();
-        Assert.Equal(0.5, _player.Fade, precision: 3);
+
+        Assert.Equal(0.4, _audio.Volume, precision: 3);
+        Assert.Equal(0.8, _player.Volume, precision: 3); // the user's own volume is untouched
     }
 }

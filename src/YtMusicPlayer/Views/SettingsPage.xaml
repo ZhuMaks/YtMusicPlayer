@@ -83,13 +83,6 @@
               </VerticalStackLayout>
               <Switch Grid.Column="1" IsToggled="{Binding SkipOffTopic}" OnColor="{StaticResource Primary}" VerticalOptions="Center" />
             </Grid>
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-              <VerticalStackLayout Spacing="2">
-                <Label Text="{loc:Tr Settings_SmoothTransitions}" />
-                <Label Text="{loc:Tr Settings_SmoothTransitionsHint}" Style="{StaticResource Secondary}" FontSize="12" />
-              </VerticalStackLayout>
-              <Switch Grid.Column="1" IsToggled="{Binding SmoothTransitions}" OnColor="{StaticResource Primary}" VerticalOptions="Center" />
-            </Grid>
           </VerticalStackLayout>
         </Border>
 

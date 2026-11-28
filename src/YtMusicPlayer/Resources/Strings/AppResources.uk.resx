@@ -292,8 +292,6 @@
   <data name="Stats_ViewsFewFormat" xml:space="preserve"><value>{0} перегляди на YouTube</value></data>
   <data name="Stats_ViewsManyFormat" xml:space="preserve"><value>{0} переглядів на YouTube</value></data>
   <data name="Stats_ViewsCompactFormat" xml:space="preserve"><value>{0} переглядів на YouTube</value></data>
-  <data name="Settings_SmoothTransitions" xml:space="preserve"><value>Плавні переходи</value></data>
-  <data name="Settings_SmoothTransitionsHint" xml:space="preserve"><value>Треки плавно починаються й затихають. Таймер сну завжди плавно притишує перед зупинкою.</value></data>
   <data name="SmartCache_Title" xml:space="preserve"><value>Розумний кеш</value></data>
   <data name="SmartCache_Enable" xml:space="preserve"><value>Зберігати улюблене офлайн</value></data>
   <data name="SmartCache_Hint" xml:space="preserve"><value>Треки, які ви часто слухаєте (3+ рази за два місяці), і вподобані зберігаються самі через Wi-Fi: стартують миттєво й не витрачають мобільний інтернет. Ваші власні завантаження не видаляються.</value></data>
