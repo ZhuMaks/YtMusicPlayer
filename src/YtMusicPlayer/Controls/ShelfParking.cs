@@ -1,36 +1,39 @@
 using System.Collections;
+using YtMusicPlayer.Services;
 
 namespace YtMusicPlayer.Controls;
 
 /// <summary>
-/// Lets a long page of horizontal shelves (the home page) come back on screen quickly on Windows.
+/// Lets a long page of horizontal shelves (the home page) come back on screen quickly.
 /// </summary>
 /// <remarks>
-/// Each shelf is a list (WinUI ListView). When Shell switches tabs, the page leaves the window,
-/// and on its return every list builds all its visible cards again - on the home page about a
-/// hundred cards in one go, which froze the window for about 0.7 s on every visit (and 1.6 s
-/// when the saved feed first appeared at start).
+/// Coming back to the home page cost far more than to any other tab: both platforms lay out every
+/// shelf again (13 shelves, about a hundred cards), and Windows even builds all their cards anew.
+/// That froze the window for about 0.7 s on every visit (1.6 s when the saved feed first appeared
+/// at start) and was the slowest tab switch on a phone too.
 ///
-/// So shelves that are not on screen are "parked": their items are taken away while the page is
-/// away, and given back one shelf per frame once the page is back - top first, the visible ones
-/// before everything else. A shelf keeps its fixed height meanwhile, so the page does not jump.
-/// The collections themselves stay the view model's: only the list's link to them is paused.
+/// So shelves that are not on screen are "parked" while the page is away and come back one by one
+/// once it is back - the visible ones first, the rest only while the user is not scrolling:
+/// - Windows: the list's link to its items is paused (a WinUI list builds its cards again anyway);
+/// - Android: the shelf is hidden, its cards stay built, and a hidden view is not laid out.
+/// A shelf's section keeps its height meanwhile, so the page does not jump.
 /// </remarks>
 internal sealed class ShelfParking
 {
     // A shelf that ends this close below or above the visible part counts as visible.
     private const double Margin = 150;
     private static readonly TimeSpan s_stepDelay = TimeSpan.FromMilliseconds(30);
+    private static readonly TimeSpan s_quiet = TimeSpan.FromMilliseconds(300);
 
     private readonly ScrollView _scroll;
-    private readonly Dictionary<CollectionView, IEnumerable> _parked = [];
+    private readonly Dictionary<CollectionView, Parked> _parked = [];
     private int _generation;
 
     public ShelfParking(ScrollView scroll) => _scroll = scroll;
 
     /// <summary>
-    /// Takes the items away from shelves that are not on screen. Before the first layout nothing
-    /// is known about positions, so all but the first <paramref name="keepFirst"/> shelves are parked.
+    /// Parks the shelves that are not on screen. Before the first layout nothing is known about
+    /// positions, so all but the first <paramref name="keepFirst"/> shelves are parked.
     /// </summary>
     public void Park(int keepFirst = 2)
     {
@@ -39,40 +42,75 @@ internal sealed class ShelfParking
         var index = 0;
         foreach (var shelf in Shelves())
         {
-            var keep = laidOut ? IsOnScreen(shelf) : index < keepFirst;
+            var section = SectionOf(shelf);
+            var keep = laidOut ? IsOnScreen(section) : index < keepFirst;
             index++;
-            if (!keep && !_parked.ContainsKey(shelf) && shelf.ItemsSource is { } items)
+            if (!keep && !_parked.ContainsKey(shelf))
             {
-                _parked[shelf] = items;
-                shelf.ItemsSource = null;
+                _parked[shelf] = ParkOne(shelf, section);
             }
         }
     }
 
-    /// <summary>Gives the items back, the shelves on screen first, one shelf per frame.</summary>
-    public void Restore()
+    /// <summary>Brings the parked shelves back: the ones on screen first, then one per quiet moment.</summary>
+    public async void Restore()
     {
         var generation = ++_generation;
-        var order = _parked.Keys.OrderByDescending(IsOnScreen).ThenBy(Top).ToList();
+        var order = _parked.Keys
+            .OrderByDescending(s => IsOnScreen(SectionOf(s)))
+            .ThenBy(s => Top(SectionOf(s)))
+            .ToList();
 
-        void Next(int i)
+        foreach (var shelf in order)
         {
+            // Not while the user scrolls: each shelf is laid out (and on Windows built) when it comes back.
+            await ScrollActivity.WaitForQuietAsync(s_quiet);
+
             // Parked again meanwhile (the user left the page): stop here.
-            if (generation != _generation || i >= order.Count)
+            if (generation != _generation)
             {
                 return;
             }
 
-            var shelf = order[i];
-            if (_parked.Remove(shelf, out var items))
+            if (_parked.Remove(shelf, out var parked))
             {
-                shelf.ItemsSource = items;
+                Unpark(shelf, parked);
             }
 
-            _scroll.Dispatcher.DispatchDelayed(s_stepDelay, () => Next(i + 1));
+            await Task.Delay(s_stepDelay);
+        }
+    }
+
+    private static Parked ParkOne(CollectionView shelf, VisualElement section)
+    {
+#if WINDOWS
+        var items = shelf.ItemsSource;
+        shelf.ItemsSource = null;
+        return new Parked(items, section, PinnedHeight: false);
+#else
+        // The section keeps its height (its title and the hidden shelf), so nothing below moves.
+        var pinned = section != shelf && section.Height > 0;
+        if (pinned)
+        {
+            section.HeightRequest = section.Height;
         }
 
-        Next(0);
+        shelf.IsVisible = false;
+        return new Parked(null, section, pinned);
+#endif
+    }
+
+    private static void Unpark(CollectionView shelf, Parked parked)
+    {
+#if WINDOWS
+        shelf.ItemsSource = parked.Items;
+#else
+        shelf.IsVisible = true;
+        if (parked.PinnedHeight)
+        {
+            parked.Section.HeightRequest = -1;
+        }
+#endif
     }
 
     private IEnumerable<CollectionView> Shelves() =>
@@ -81,28 +119,33 @@ internal sealed class ShelfParking
                 or GridItemsLayout { Orientation: ItemsLayoutOrientation.Horizontal })
             .ToList();
 
-    private bool IsOnScreen(CollectionView shelf)
+    // The shelf with its title: the part of the page that has to keep its place.
+    private static VisualElement SectionOf(CollectionView shelf) => shelf.Parent as VisualElement ?? shelf;
+
+    private bool IsOnScreen(VisualElement section)
     {
         // A hidden section (no items of that kind) has no size: nothing to show, so it can wait.
-        if (shelf.Height <= 0)
+        if (section.Height <= 0)
         {
             return false;
         }
 
-        var top = Top(shelf);
-        return top + shelf.Height > _scroll.ScrollY - Margin
+        var top = Top(section);
+        return top + section.Height > _scroll.ScrollY - Margin
             && top < _scroll.ScrollY + _scroll.Height + Margin;
     }
 
-    // Position within the scrolled content: the offsets of the shelf and its containers added up.
-    private double Top(VisualElement shelf)
+    // Position within the scrolled content: the offsets of the element and its containers added up.
+    private double Top(VisualElement element)
     {
         double y = 0;
-        for (Element? element = shelf; element is VisualElement visual && element != _scroll; element = element.Parent)
+        for (Element? current = element; current is VisualElement visual && current != _scroll; current = current.Parent)
         {
             y += visual.Y;
         }
 
         return y;
     }
+
+    private readonly record struct Parked(IEnumerable? Items, VisualElement Section, bool PinnedHeight);
 }

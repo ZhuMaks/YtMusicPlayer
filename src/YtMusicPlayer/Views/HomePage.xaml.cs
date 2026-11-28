@@ -9,9 +9,10 @@ public partial class HomePage : ContentPage
 {
     private readonly HomeViewModel _viewModel;
 
-    // Windows: shelves off screen wait while the page is away (see ShelfParking).
-    private readonly ShelfParking? _parking;
-    private bool _waitsForFeed;
+    // Shelves off screen wait while the page is away (see ShelfParking).
+    private readonly ShelfParking _parking;
+    private bool _waitsForFeed = true;
+    private bool _isShown;
 
     public HomePage(HomeViewModel viewModel, IAudioPlayer audioPlayer)
     {
@@ -36,19 +37,15 @@ public partial class HomePage : ContentPage
             RootGrid.Add(mediaElementPlayer.View);
         }
 
-        if (DeviceInfo.Platform == DevicePlatform.WinUI)
-        {
-            _parking = new ShelfParking(PageScroll);
+        _parking = new ShelfParking(PageScroll);
 
-            // At start only the top shelves get the saved feed at once, the rest follow it.
-            _parking.Park();
-            _waitsForFeed = true;
-            _viewModel.FeedApplied += OnFeedApplied;
+        // At start only the top shelves get the saved feed at once, the rest follow it.
+        _parking.Park();
+        _viewModel.FeedApplied += OnFeedApplied;
 
-            // Without a saved feed and offline no feed comes: the shelves that do have items
-            // (listen again, own playlists) are shown anyway.
-            Dispatcher.DispatchDelayed(TimeSpan.FromSeconds(4), () => OnFeedApplied(this, EventArgs.Empty));
-        }
+        // Without a saved feed and offline no feed comes: the shelves that do have items
+        // (listen again, own playlists) are shown anyway.
+        Dispatcher.DispatchDelayed(TimeSpan.FromSeconds(4), () => OnFeedApplied(this, EventArgs.Empty));
     }
 
     protected override void OnAppearing()
@@ -56,8 +53,9 @@ public partial class HomePage : ContentPage
         base.OnAppearing();
         _viewModel.AppearingCommand.Execute(null);
 
-        // Back from another tab: the visible shelves are built with the page, the rest one by one.
-        if (_parking is not null && !_waitsForFeed)
+        // Back from another tab: the visible shelves come with the page, the rest one by one.
+        _isShown = true;
+        if (!_waitsForFeed)
         {
             Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(50), _parking.Restore);
         }
@@ -67,25 +65,21 @@ public partial class HomePage : ContentPage
     {
         base.OnDisappearing();
 
-        // A moment later, when the next page is already on screen.
-        if (_parking is not null)
+        // A moment later, when the next page is already on screen (and not if the user came
+        // straight back). A flag, not IsLoaded: a hidden tab stays in the window on Android.
+        _isShown = false;
+        Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(400), () =>
         {
-            Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(400), () =>
+            if (!_isShown)
             {
-                if (!IsVisibleOnScreen)
-                {
-                    _parking.Park();
-                }
-            });
-        }
+                _parking.Park();
+            }
+        });
     }
-
-    // Shell keeps the page object; Window is set only while it is part of the window.
-    private bool IsVisibleOnScreen => Window is not null && Handler is not null && IsLoaded;
 
     private void OnFeedApplied(object? sender, EventArgs e)
     {
-        if (!_waitsForFeed || _parking is null)
+        if (!_waitsForFeed)
         {
             return;
         }
