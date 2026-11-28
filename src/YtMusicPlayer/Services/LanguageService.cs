@@ -55,6 +55,8 @@ public sealed class LanguageService : ILanguageService
         // again. View models are singletons and keep their state: what plays keeps playing.
         if (Application.Current?.Windows is [{ } window, ..])
         {
+            // The app-wide sidebar and player bar too (YtMusicPlayer.Controls.SharedChrome).
+            Controls.SharedChrome.Reset();
             var shell = new AppShell();
             window.Page = shell;
 

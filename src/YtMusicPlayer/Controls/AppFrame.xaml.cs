@@ -23,15 +23,6 @@ public partial class AppFrame : Grid
     public AppFrame()
     {
         InitializeComponent();
-
-        // Only Windows has a sidebar. It used to be in the XAML and hidden on Android, but hidden
-        // still means built: its buttons, playlist list and bindings on every page a phone opens -
-        // and pages like a playlist or an artist are built anew each time, during the transition.
-        if (DeviceInfo.Platform == DevicePlatform.WinUI)
-        {
-            Children.Insert(0, new SideBarView());
-        }
-
         _sidebar = Application.Current?.Resources["Sidebar"] as SidebarViewModel;
         UpdateSidebarColumn();
 
@@ -44,8 +35,7 @@ public partial class AppFrame : Grid
     /// full player itself, and a second progress line moving below it is just noise.
     /// </summary>
     public static readonly BindableProperty ShowPlayerBarProperty = BindableProperty.Create(
-        nameof(ShowPlayerBar), typeof(bool), typeof(AppFrame), true,
-        propertyChanged: (bindable, _, newValue) => ((AppFrame)bindable).PlayerBar.IsVisible = (bool)newValue);
+        nameof(ShowPlayerBar), typeof(bool), typeof(AppFrame), true);
 
     public bool ShowPlayerBar
     {
@@ -73,13 +63,14 @@ public partial class AppFrame : Grid
         }
     }
 
-    private void OnLoaded(object? sender, EventArgs e)
+    // The frame is the page's content: once it is set, the frame follows the page's appearing.
+    protected override void OnParentSet()
     {
-        // Shell reuses tab pages, so the back button is refreshed every time the page appears.
+        base.OnParentSet();
         if (_page is null && Parent is Page page)
         {
             _page = page;
-            _page.Appearing += (_, _) => RefreshBackButton();
+            _page.Appearing += OnPageAppearing;
 
             // Shell draws its own back arrow in the window title bar; ours is enough on Windows.
             if (DeviceInfo.Platform == DevicePlatform.WinUI)
@@ -87,7 +78,29 @@ public partial class AppFrame : Grid
                 Shell.SetBackButtonBehavior(page, new BackButtonBehavior { IsVisible = false });
             }
         }
+    }
 
+    // The page comes on screen: the app-wide sidebar and player bar move into this frame.
+    // (Appearing comes before the page is laid out, so they arrive with it, not a frame later.)
+    private void OnPageAppearing(object? sender, EventArgs e)
+    {
+        if (DeviceInfo.Platform == DevicePlatform.WinUI)
+        {
+            var sidebar = SharedChrome.Sidebar;
+            SharedChrome.MoveTo(sidebar, this, column: 0, row: 0);
+            sidebar.Refresh();
+        }
+
+        if (ShowPlayerBar)
+        {
+            SharedChrome.MoveTo(SharedChrome.PlayerBar, this, column: 0, row: 1, columnSpan: 2);
+        }
+
+        RefreshBackButton();
+    }
+
+    private void OnLoaded(object? sender, EventArgs e)
+    {
         if (_sidebar is not null)
         {
             _sidebar.PropertyChanged -= OnSidebarPropertyChanged; // never twice

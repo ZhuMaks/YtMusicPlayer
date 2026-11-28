@@ -26,8 +26,6 @@
     without it these would be taken as Body too and replace one another.
   -->
   <Grid.Children>
-    <!-- The sidebar (Windows only) is added in code, see AppFrame(). -->
-
     <!-- Back button above the page content; Body is added to row 1 of this grid. -->
     <Grid x:Name="ContentArea" Grid.Column="1" RowDefinitions="Auto,*">
       <!-- Top left of the content (as in Spotify), shown only when there is a page to go back to. -->
@@ -41,6 +39,6 @@
               ToolTipProperties.Text="{loc:Tr Nav_Back}" />
     </Grid>
 
-    <controls:PlayerBarView x:Name="PlayerBar" Grid.Row="1" Grid.ColumnSpan="2" />
+    <!-- The sidebar (column 0, Windows) and the player bar (row 1) are the app-wide ones, see SharedChrome. -->
   </Grid.Children>
 </Grid>
