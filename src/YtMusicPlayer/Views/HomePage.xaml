@@ -52,6 +52,11 @@
 
           <!-- Genre chips (YouTube Music's mood chips): a click opens that genre's trending tracks. -->
           <ScrollView Orientation="Horizontal" HorizontalScrollBarVisibility="Never" Margin="0,4,0,0">
+            <HorizontalStackLayout>
+            <!-- First chip: a queue of music the user has never heard (new artists, new songs). -->
+            <Button Text="{loc:Tr Home_Discover}" ImageSource="icon_radio.png" Style="{StaticResource AccentChip}"
+                    IsVisible="{Binding HasDiscovery}" Command="{Binding PlayDiscoveryCommand}"
+                    ToolTipProperties.Text="{loc:Tr Home_DiscoverTooltip}" SemanticProperties.Hint="{loc:Tr Home_DiscoverTooltip}" />
             <HorizontalStackLayout BindableLayout.ItemsSource="{Binding Genres}">
               <BindableLayout.ItemTemplate>
                 <DataTemplate x:DataType="vm:GenreTile">
@@ -61,6 +66,7 @@
                           CommandParameter="{Binding .}" />
                 </DataTemplate>
               </BindableLayout.ItemTemplate>
+            </HorizontalStackLayout>
             </HorizontalStackLayout>
           </ScrollView>
 
@@ -143,6 +149,15 @@
             <Label Text="{loc:Tr Home_NewForYou}" Style="{StaticResource SectionTitle}" />
             <Label Text="{loc:Tr Home_NewForYouHint}" Style="{StaticResource Secondary}" FontSize="13" Margin="0,-6,0,0" />
             <CollectionView HorizontalScrollBarVisibility="Never" HeightRequest="227" ItemsSource="{Binding NewForYou}"
+                            ItemTemplate="{StaticResource TrackCardTemplate}" ItemsLayout="HorizontalList"
+                            SelectionMode="Single" SelectedItem="{Binding SelectedNewTrack}" />
+          </VerticalStackLayout>
+
+          <!-- New artists: one song each from artists never played, found next to the favourites. -->
+          <VerticalStackLayout Spacing="10" IsVisible="{Binding HasNewArtists}" Margin="0,14,0,0">
+            <Label Text="{loc:Tr Home_NewArtists}" Style="{StaticResource SectionTitle}" />
+            <Label Text="{loc:Tr Home_NewArtistsHint}" Style="{StaticResource Secondary}" FontSize="13" Margin="0,-6,0,0" />
+            <CollectionView HorizontalScrollBarVisibility="Never" HeightRequest="227" ItemsSource="{Binding NewArtists}"
                             ItemTemplate="{StaticResource TrackCardTemplate}" ItemsLayout="HorizontalList"
                             SelectionMode="Single" SelectedItem="{Binding SelectedNewTrack}" />
           </VerticalStackLayout>

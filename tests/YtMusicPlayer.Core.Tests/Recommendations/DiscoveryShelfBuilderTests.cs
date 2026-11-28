@@ -59,6 +59,25 @@ public class DiscoveryShelfBuilderTests
     }
 
     [Fact]
+    public async Task NewArtists_AreOneSongEach_FromArtistsHardlyPlayed()
+    {
+        _library.Play(s_song, 5, s_now.AddDays(-1));
+        _library.Play(T("k", "Known song", "Known"), 2, s_now.AddDays(-300));
+        _library.Play(T("o", "Once", "New 3"), 1, s_now.AddDays(-200)); // heard once (autoplay): still new
+        _radio.Stations["a"] =
+        [
+            T("n1", "N1", "New 1"), T("n2", "N2", "New 1"), // the same artist: only the first counts
+            T("k2", "K2", "known"), // played before (any letter case): not new
+            T("n3", "N3", "New 2"), T("n4", "N4", "New 3"), T("e1", "E1", ""), T("n5", "N5", "New 4"),
+        ];
+
+        var sections = await CreateBuilder().BuildAsync();
+
+        var artists = Shelf(sections, FeedSectionKind.NewArtists)!.Playlists[0].Tracks;
+        Assert.Equal(["n1", "n3", "n4", "n5"], artists.Select(t => t.Id));
+    }
+
+    [Fact]
     public async Task TooFewResults_LeaveTheShelfOut_AndFailuresDoNotBreakThePage()
     {
         _library.Play(s_song, 5, s_now.AddDays(-1));

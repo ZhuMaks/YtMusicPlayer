@@ -5,7 +5,7 @@ namespace YtMusicPlayer.Core.Recommendations;
 
 /// <summary>
 /// Home shelves found through YouTube search and radio, in the spirit of YouTube Music's home page:
-/// "Mixes from songs", an artist shelf, covers and remixes, long music videos.
+/// "Mixes from songs", an artist shelf, covers and remixes, long music videos, new artists.
 /// </summary>
 /// <remarks>
 /// Seeds come from what the user played in the last months. Which artist and tracks are featured
@@ -47,9 +47,15 @@ public sealed class DiscoveryShelfBuilder
             return [];
         }
 
-        var played = (await _library.GetMostPlayedAsync(DateTimeOffset.MinValue, 5000, cancellationToken).ConfigureAwait(false))
-            .Select(p => p.Track.Id)
-            .ToHashSet(StringComparer.Ordinal);
+        var everPlayed = await _library.GetMostPlayedAsync(DateTimeOffset.MinValue, 5000, cancellationToken).ConfigureAwait(false);
+        var played = everPlayed.Select(p => p.Track.Id).ToHashSet(StringComparer.Ordinal);
+
+        // Artists heard more than once. One play is usually autoplay passing by, not a known artist.
+        var knownArtists = everPlayed
+            .GroupBy(p => p.Track.Artist, StringComparer.OrdinalIgnoreCase)
+            .Where(g => g.Sum(p => p.PlayCount) > 1)
+            .Select(g => g.Key)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         var topTracks = top.Select(p => p.Track).ToList();
         var artists = top
@@ -65,6 +71,9 @@ public sealed class DiscoveryShelfBuilder
         var coverSeeds = Rotate(topTracks.Take(6), day + 1).Take(2).ToList();
         var longVideoArtists = Rotate(artists.Take(4), day + 2).Take(2).ToList();
 
+        // Radios of songs a little further down the list lead to less obvious neighbours.
+        var deepSeeds = Rotate(topTracks.Skip(10).Take(30), day + 3).Take(3).ToList();
+
         // Everything is requested at once; the page waits only for the slowest request.
         var songRadios = songSeeds.Select(seed => SafeAsync(() => _radio.GetRadioAsync(seed, RadioLength, cancellationToken))).ToList();
         var spotlight = SafeAsync(() => _search.SearchAsync(spotlightArtist, cancellationToken));
@@ -72,11 +81,12 @@ public sealed class DiscoveryShelfBuilder
             .SelectMany(seed => new[] { $"{seed.Title} cover", $"{seed.Title} remix" })
             .Select(query => SafeAsync(() => _search.SearchAsync(query, cancellationToken)))
             .ToList();
+        var deepRadios = deepSeeds.Select(seed => SafeAsync(() => _radio.GetRadioAsync(seed, RadioLength, cancellationToken))).ToList();
         var longVideos = longVideoArtists
             .Select(artist => SafeAsync(() => _search.SearchAsync($"{artist} 1 hour mix", cancellationToken)))
             .ToList();
 
-        await Task.WhenAll(songRadios.Concat(covers).Concat(longVideos).Append(spotlight)).ConfigureAwait(false);
+        await Task.WhenAll(songRadios.Concat(deepRadios).Concat(covers).Concat(longVideos).Append(spotlight)).ConfigureAwait(false);
 
         var sections = new List<FeedSection>();
         var seedIds = topTracks.Select(t => t.Id).ToHashSet(StringComparer.Ordinal);
@@ -109,6 +119,15 @@ public sealed class DiscoveryShelfBuilder
             .Take(ShelfLength)
             .ToList();
         AddShelf(sections, FeedSectionKind.LongVideos, "shelf:long", "Long music videos", longTracks);
+
+        // New artists: one song from each artist the radios brought up that the user (almost) never played.
+        // Real channel names only (no "Topic"-less blanks), and the deep radios first for variety.
+        var newArtists = Distinct(Interleave(deepRadios.Concat(songRadios).Select(t => t.Result)))
+            .Where(t => t.Artist.Length > 0 && !knownArtists.Contains(t.Artist) && !played.Contains(t.Id))
+            .DistinctBy(t => t.Artist, StringComparer.OrdinalIgnoreCase)
+            .Take(ShelfLength)
+            .ToList();
+        AddShelf(sections, FeedSectionKind.NewArtists, "shelf:new-artists", "New artists for you", newArtists);
 
         return sections;
     }

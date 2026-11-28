@@ -156,6 +156,16 @@ public sealed partial class HomeViewModel : ObservableObject, IRecipient<Languag
 
     public BulkObservableCollection<Track> LongVideos { get; } = [];
 
+    /// <summary>"New artists for you": one song each from artists never played before.</summary>
+    public BulkObservableCollection<Track> NewArtists { get; } = [];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasDiscovery))]
+    public partial bool HasNewArtists { get; set; }
+
+    /// <summary>Whether "Discover something new" has anything to play.</summary>
+    public bool HasDiscovery => HasNewArtists || HasNewForYou;
+
     /// <summary>Public playlists other people made with the user's favourite artists.</summary>
     public BulkObservableCollection<PlaylistInfo> CommunityPlaylists { get; } = [];
 
@@ -197,6 +207,7 @@ public sealed partial class HomeViewModel : ObservableObject, IRecipient<Languag
     public partial bool HasQuickPicks { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasDiscovery))]
     public partial bool HasNewForYou { get; set; }
 
     [ObservableProperty]
@@ -427,6 +438,7 @@ public sealed partial class HomeViewModel : ObservableObject, IRecipient<Languag
         HasSongsForYou = Replace(SongsForYou, TracksOf(FeedSectionKind.SongsForYou));
         HasCoversAndRemixes = Replace(CoversAndRemixes, TracksOf(FeedSectionKind.CoversAndRemixes));
         HasLongVideos = Replace(LongVideos, TracksOf(FeedSectionKind.LongVideos));
+        HasNewArtists = Replace(NewArtists, TracksOf(FeedSectionKind.NewArtists));
 
         var spotlight = _sections.Where(s => s.Kind == FeedSectionKind.ArtistSpotlight).SelectMany(s => s.Playlists).FirstOrDefault();
         SpotlightTitle = spotlight?.Title ?? string.Empty;
@@ -533,6 +545,24 @@ public sealed partial class HomeViewModel : ObservableObject, IRecipient<Languag
     }
 
     // A new track starts a radio, so the user hears more in that direction.
+    /// <summary>
+    /// "Discover something new": the never-heard tracks and new artists of the home page in a random
+    /// order, as one queue; autoplay then keeps going with similar music.
+    /// </summary>
+    [RelayCommand]
+    private Task PlayDiscoveryAsync()
+    {
+        var tracks = NewArtists.Concat(NewForYou).DistinctBy(t => t.Id, StringComparer.Ordinal).ToList();
+        if (tracks.Count == 0)
+        {
+            _player.ShowInfo(AppResources.Home_DiscoverEmpty);
+            return Task.CompletedTask;
+        }
+
+        Random.Shared.Shuffle(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(tracks));
+        return _player.PlayAsync(tracks, 0);
+    }
+
     partial void OnSelectedNewTrackChanged(Track? value)
     {
         if (value is null)

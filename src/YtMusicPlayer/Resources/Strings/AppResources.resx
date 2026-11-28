@@ -317,4 +317,9 @@
   <data name="Menu_SaveToDevice" xml:space="preserve"><value>Save to device (Music)</value></data>
   <data name="Download_SavingToDeviceFormat" xml:space="preserve"><value>Downloading «{0}», then it goes to Music</value></data>
   <data name="Download_SaveToDeviceFailed" xml:space="preserve"><value>Couldn't download the track to save it. Try again later.</value></data>
+  <data name="Home_Discover" xml:space="preserve"><value>Discover</value></data>
+  <data name="Home_DiscoverTooltip" xml:space="preserve"><value>Play music you have never heard: new artists and new songs in your taste</value></data>
+  <data name="Home_DiscoverEmpty" xml:space="preserve"><value>Nothing new yet: listen to a few tracks and refresh the page.</value></data>
+  <data name="Home_NewArtists" xml:space="preserve"><value>New artists for you</value></data>
+  <data name="Home_NewArtistsHint" xml:space="preserve"><value>Artists you have never played, close to your favourites</value></data>
 </root>

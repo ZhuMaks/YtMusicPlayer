@@ -28,6 +28,9 @@ public enum FeedSectionKind
 
     /// <summary>Long music videos (mixes, compilations, hour-long versions) of favourite artists.</summary>
     LongVideos,
+
+    /// <summary>One song each from artists the user has never played, found next to their favourites.</summary>
+    NewArtists,
 }
 
 /// <summary>One shelf of the home feed.</summary>

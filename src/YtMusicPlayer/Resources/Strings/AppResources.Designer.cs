@@ -1104,6 +1104,33 @@ namespace YtMusicPlayer.Resources.Strings {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Discover.
+        /// </summary>
+        internal static string Home_Discover {
+            get {
+                return ResourceManager.GetString("Home_Discover", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Nothing new yet: listen to a few tracks and refresh the page..
+        /// </summary>
+        internal static string Home_DiscoverEmpty {
+            get {
+                return ResourceManager.GetString("Home_DiscoverEmpty", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Play music you have never heard: new artists and new songs in your taste.
+        /// </summary>
+        internal static string Home_DiscoverTooltip {
+            get {
+                return ResourceManager.GetString("Home_DiscoverTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Listen to a few tracks or like them (♡), and your mixes will appear here. Meanwhile, try the genres above..
         /// </summary>
         internal static string Home_EmptyFeed {
@@ -1172,6 +1199,24 @@ namespace YtMusicPlayer.Resources.Strings {
         internal static string Home_LongVideos {
             get {
                 return ResourceManager.GetString("Home_LongVideos", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to New artists for you.
+        /// </summary>
+        internal static string Home_NewArtists {
+            get {
+                return ResourceManager.GetString("Home_NewArtists", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Artists you have never played, close to your favourites.
+        /// </summary>
+        internal static string Home_NewArtistsHint {
+            get {
+                return ResourceManager.GetString("Home_NewArtistsHint", resourceCulture);
             }
         }
         

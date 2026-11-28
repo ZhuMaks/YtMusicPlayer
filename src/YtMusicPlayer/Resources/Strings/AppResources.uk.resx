@@ -317,4 +317,9 @@
   <data name="Menu_SaveToDevice" xml:space="preserve"><value>Зберегти на пристрій (у «Музику»)</value></data>
   <data name="Download_SavingToDeviceFormat" xml:space="preserve"><value>Завантажую «{0}», потім він з’явиться в «Музиці»</value></data>
   <data name="Download_SaveToDeviceFailed" xml:space="preserve"><value>Не вдалося завантажити трек, щоб зберегти. Спробуйте пізніше.</value></data>
+  <data name="Home_Discover" xml:space="preserve"><value>Відкрити нове</value></data>
+  <data name="Home_DiscoverTooltip" xml:space="preserve"><value>Увімкнути музику, яку ви ще не чули: нових виконавців і нові пісні у вашому смаку</value></data>
+  <data name="Home_DiscoverEmpty" xml:space="preserve"><value>Поки нічого нового: послухайте кілька треків і оновіть сторінку.</value></data>
+  <data name="Home_NewArtists" xml:space="preserve"><value>Нові виконавці для вас</value></data>
+  <data name="Home_NewArtistsHint" xml:space="preserve"><value>Виконавці, яких ви ще не слухали, схожі на ваших улюблених</value></data>
 </root>
