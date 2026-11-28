@@ -35,22 +35,22 @@
           <Label Text="{Binding CurrentTrack.Artist}" Style="{StaticResource Secondary}" FontSize="12" LineBreakMode="TailTruncation" />
         </VerticalStackLayout>
         <ImageButton Grid.Column="2" Source="{Binding LikeIcon}" Style="{StaticResource IconButton}"
-                     Command="{Binding ToggleLikeCommand}" ToolTipProperties.Text="{loc:Tr Player_Like}" />
+                     Command="{Binding ToggleLikeCommand}" ToolTipProperties.Text="{loc:Tr Player_Like}" SemanticProperties.Description="{loc:Tr Player_Like}" />
       </Grid>
 
       <!-- Center: transport controls above the progress bar. -->
       <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
         <HorizontalStackLayout HorizontalOptions="Center" Spacing="12">
           <ImageButton Source="icon_shuffle.png" Style="{StaticResource IconButton}" Opacity="{Binding ShuffleOpacity}"
-                       Command="{Binding ToggleShuffleCommand}" ToolTipProperties.Text="{loc:Tr Player_Shuffle}" />
+                       Command="{Binding ToggleShuffleCommand}" ToolTipProperties.Text="{loc:Tr Player_Shuffle}" SemanticProperties.Description="{loc:Tr Player_Shuffle}" />
           <ImageButton Source="icon_previous.png" Style="{StaticResource IconButton}"
-                       Command="{Binding PreviousCommand}" ToolTipProperties.Text="{loc:Tr Player_Previous}" />
+                       Command="{Binding PreviousCommand}" ToolTipProperties.Text="{loc:Tr Player_Previous}" SemanticProperties.Description="{loc:Tr Player_Previous}" />
           <ImageButton Source="{Binding PlayPauseIcon}" Style="{StaticResource PlayButton}"
-                       Command="{Binding TogglePlayPauseCommand}" ToolTipProperties.Text="{loc:Tr Player_PlayPause}" />
+                       Command="{Binding TogglePlayPauseCommand}" ToolTipProperties.Text="{loc:Tr Player_PlayPause}" SemanticProperties.Description="{loc:Tr Player_PlayPause}" />
           <ImageButton Source="icon_next.png" Style="{StaticResource IconButton}"
-                       Command="{Binding NextCommand}" ToolTipProperties.Text="{loc:Tr Player_Next}" />
+                       Command="{Binding NextCommand}" ToolTipProperties.Text="{loc:Tr Player_Next}" SemanticProperties.Description="{loc:Tr Player_Next}" />
           <ImageButton Source="{Binding RepeatIcon}" Style="{StaticResource IconButton}" Opacity="{Binding RepeatOpacity}"
-                       Command="{Binding CycleRepeatCommand}" ToolTipProperties.Text="{loc:Tr Player_Repeat}" />
+                       Command="{Binding CycleRepeatCommand}" ToolTipProperties.Text="{loc:Tr Player_Repeat}" SemanticProperties.Description="{loc:Tr Player_Repeat}" />
         </HorizontalStackLayout>
 
         <Grid ColumnDefinitions="44,*,44" ColumnSpacing="6">
@@ -75,11 +75,11 @@
       <!-- Right: radio from this track, up next, volume. -->
       <HorizontalStackLayout Grid.Column="2" HorizontalOptions="End" VerticalOptions="Center" Spacing="4">
         <ImageButton Source="icon_radio.png" Style="{StaticResource IconButton}"
-                     Command="{Binding StartRadioFromCurrentCommand}" ToolTipProperties.Text="{loc:Tr Player_RadioFromTrack}" />
+                     Command="{Binding StartRadioFromCurrentCommand}" ToolTipProperties.Text="{loc:Tr Player_RadioFromTrack}" SemanticProperties.Description="{loc:Tr Player_RadioFromTrack}" />
         <ImageButton Source="icon_queue.png" Style="{StaticResource IconButton}"
-                     Command="{Binding ToggleQueuePageCommand}" ToolTipProperties.Text="{loc:Tr Player_UpNext}" />
+                     Command="{Binding ToggleQueuePageCommand}" ToolTipProperties.Text="{loc:Tr Player_UpNext}" SemanticProperties.Description="{loc:Tr Player_UpNext}" />
         <ImageButton Source="{Binding VolumeIcon}" Style="{StaticResource IconButton}"
-                     Command="{Binding ToggleMuteCommand}" ToolTipProperties.Text="{loc:Tr Player_Mute}" />
+                     Command="{Binding ToggleMuteCommand}" ToolTipProperties.Text="{loc:Tr Player_Mute}" SemanticProperties.Description="{loc:Tr Player_Mute}" />
         <Slider Minimum="0" Maximum="1" Value="{Binding Volume}" WidthRequest="110" VerticalOptions="Center" />
       </HorizontalStackLayout>
     </Grid>

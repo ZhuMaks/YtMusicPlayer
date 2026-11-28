@@ -30,7 +30,7 @@
           <Grid ColumnDefinitions="*,Auto">
             <Label Text="{Binding Greeting}" Style="{StaticResource Headline}" VerticalOptions="Center" />
             <ImageButton Grid.Column="1" Source="icon_refresh.png" Style="{StaticResource IconButton}"
-                         VerticalOptions="Center" Command="{Binding RefreshCommand}" ToolTipProperties.Text="{loc:Tr Home_RefreshTooltip}" />
+                         VerticalOptions="Center" Command="{Binding RefreshCommand}" ToolTipProperties.Text="{loc:Tr Home_RefreshTooltip}" SemanticProperties.Description="{loc:Tr Home_RefreshTooltip}" />
           </Grid>
 
           <!-- Continue what another device of the same account was playing (library sync). -->

@@ -125,10 +125,10 @@
                 <Label Text="{Binding TrackStatsText}" IsVisible="{Binding HasTrackStats}" Style="{StaticResource Secondary}" FontSize="12" />
               </VerticalStackLayout>
               <ImageButton Grid.Column="1" Source="{Binding LikeIcon}" Style="{StaticResource RoundTonalButton}"
-                           Command="{Binding ToggleLikeCommand}" VerticalOptions="Center" ToolTipProperties.Text="{loc:Tr Player_Like}" />
+                           Command="{Binding ToggleLikeCommand}" VerticalOptions="Center" ToolTipProperties.Text="{loc:Tr Player_Like}" SemanticProperties.Description="{loc:Tr Player_Like}" />
               <ImageButton Grid.Column="2" Source="icon_more.png" Style="{StaticResource RoundTonalButton}" VerticalOptions="Center"
                            Command="{Binding ShowCommand, Source={StaticResource TrackMenu}, x:DataType=services:TrackMenu}"
-                           CommandParameter="{Binding CurrentTrack}" ToolTipProperties.Text="{loc:Tr Common_More}" />
+                           CommandParameter="{Binding CurrentTrack}" ToolTipProperties.Text="{loc:Tr Common_More}" SemanticProperties.Description="{loc:Tr Common_More}" />
             </Grid>
 
             <!--
@@ -149,14 +149,14 @@
 
             <HorizontalStackLayout HorizontalOptions="Center" Spacing="18">
               <ImageButton Source="icon_shuffle.png" Style="{StaticResource IconButton}" Opacity="{Binding ShuffleOpacity}"
-                           Command="{Binding ToggleShuffleCommand}" />
-              <ImageButton Source="icon_previous.png" Style="{StaticResource IconButton}" Command="{Binding PreviousCommand}" />
+                           Command="{Binding ToggleShuffleCommand}" SemanticProperties.Description="{loc:Tr Player_Shuffle}" ToolTipProperties.Text="{loc:Tr Player_Shuffle}" />
+              <ImageButton Source="icon_previous.png" Style="{StaticResource IconButton}" Command="{Binding PreviousCommand}" SemanticProperties.Description="{loc:Tr Player_Previous}" ToolTipProperties.Text="{loc:Tr Player_Previous}" />
               <ImageButton Source="{Binding PlayPauseIcon}" Style="{StaticResource PlayButton}"
                            WidthRequest="56" HeightRequest="56" CornerRadius="28" Padding="14"
-                           Command="{Binding TogglePlayPauseCommand}" />
-              <ImageButton Source="icon_next.png" Style="{StaticResource IconButton}" Command="{Binding NextCommand}" />
+                           Command="{Binding TogglePlayPauseCommand}" SemanticProperties.Description="{loc:Tr Player_PlayPause}" ToolTipProperties.Text="{loc:Tr Player_PlayPause}" />
+              <ImageButton Source="icon_next.png" Style="{StaticResource IconButton}" Command="{Binding NextCommand}" SemanticProperties.Description="{loc:Tr Player_Next}" ToolTipProperties.Text="{loc:Tr Player_Next}" />
               <ImageButton Source="{Binding RepeatIcon}" Style="{StaticResource IconButton}" Opacity="{Binding RepeatOpacity}"
-                           Command="{Binding CycleRepeatCommand}" />
+                           Command="{Binding CycleRepeatCommand}" SemanticProperties.Description="{loc:Tr Player_Repeat}" ToolTipProperties.Text="{loc:Tr Player_Repeat}" />
             </HorizontalStackLayout>
 
             <!--
@@ -167,23 +167,23 @@
             <Grid ColumnDefinitions="*,*,*,*" Margin="0,6,0,0">
               <VerticalStackLayout Spacing="4" HorizontalOptions="Center">
                 <ImageButton Source="icon_radio.png" Style="{StaticResource RoundTonalButton}" HorizontalOptions="Center"
-                             Command="{Binding StartRadioFromCurrentCommand}" />
+                             Command="{Binding StartRadioFromCurrentCommand}" SemanticProperties.Description="{loc:Tr Player_RadioFromTrack}" ToolTipProperties.Text="{loc:Tr Player_RadioFromTrack}" />
                 <Label Text="{loc:Tr Player_RadioShort}" Style="{StaticResource Secondary}" FontSize="12" HorizontalTextAlignment="Center" />
               </VerticalStackLayout>
               <VerticalStackLayout Grid.Column="1" Spacing="4" HorizontalOptions="Center">
                 <ImageButton Source="icon_lyrics.png" Style="{StaticResource RoundTonalButton}" HorizontalOptions="Center"
-                             Command="{Binding OpenLyricsCommand}" />
+                             Command="{Binding OpenLyricsCommand}" SemanticProperties.Description="{loc:Tr Lyrics_Button}" ToolTipProperties.Text="{loc:Tr Lyrics_Button}" />
                 <Label Text="{loc:Tr Lyrics_Button}" Style="{StaticResource Secondary}" FontSize="12" HorizontalTextAlignment="Center" />
               </VerticalStackLayout>
               <VerticalStackLayout Grid.Column="2" Spacing="4" HorizontalOptions="Center">
                 <ImageButton Source="icon_timer.png" Style="{StaticResource RoundTonalButton}" HorizontalOptions="Center"
-                             Command="{Binding SetSleepTimerCommand}" />
+                             Command="{Binding SetSleepTimerCommand}" SemanticProperties.Description="{loc:Tr Sleep_Button}" ToolTipProperties.Text="{loc:Tr Sleep_Button}" />
                 <!-- While the timer runs: the time left. -->
                 <Label Text="{Binding SleepTimerCaption}" Style="{StaticResource Secondary}" FontSize="12" HorizontalTextAlignment="Center" />
               </VerticalStackLayout>
               <VerticalStackLayout Grid.Column="3" Spacing="4" HorizontalOptions="Center">
                 <ImageButton Source="icon_add.png" Style="{StaticResource RoundTonalButton}" HorizontalOptions="Center"
-                             Command="{Binding SaveQueueAsPlaylistCommand}" ToolTipProperties.Text="{loc:Tr Queue_SaveTooltip}" />
+                             Command="{Binding SaveQueueAsPlaylistCommand}" ToolTipProperties.Text="{loc:Tr Queue_SaveTooltip}" SemanticProperties.Description="{loc:Tr Queue_SaveTooltip}" />
                 <Label Text="{loc:Tr Player_SaveQueueShort}" Style="{StaticResource Secondary}" FontSize="12" HorizontalTextAlignment="Center" />
               </VerticalStackLayout>
             </Grid>

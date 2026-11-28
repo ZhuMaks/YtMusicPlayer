@@ -39,14 +39,17 @@
     <Setter Property="FontSize" Value="14" />
   </Style>
 
+  <!-- Headings are marked as such, so screen readers (TalkBack, Narrator) can jump between sections. -->
   <Style x:Key="Headline" TargetType="Label">
     <Setter Property="FontSize" Value="32" />
     <Setter Property="FontAttributes" Value="Bold" />
+    <Setter Property="SemanticProperties.HeadingLevel" Value="Level1" />
   </Style>
 
   <Style x:Key="SectionTitle" TargetType="Label">
     <Setter Property="FontSize" Value="22" />
     <Setter Property="FontAttributes" Value="Bold" />
+    <Setter Property="SemanticProperties.HeadingLevel" Value="Level2" />
   </Style>
 
   <Style x:Key="Secondary" TargetType="Label">
@@ -166,12 +169,13 @@
   </Style>
 
   <!-- Round transparent button with an SVG icon (player controls, toolbar actions). -->
+  <!-- 44 px on a phone: big enough for a finger (touch target guidelines ask for about 48 dp). -->
   <Style x:Key="IconButton" TargetType="ImageButton">
     <Setter Property="BackgroundColor" Value="Transparent" />
-    <Setter Property="WidthRequest" Value="40" />
-    <Setter Property="HeightRequest" Value="40" />
-    <Setter Property="CornerRadius" Value="20" />
-    <Setter Property="Padding" Value="9" />
+    <Setter Property="WidthRequest" Value="{OnPlatform Default=40, Android=44}" />
+    <Setter Property="HeightRequest" Value="{OnPlatform Default=40, Android=44}" />
+    <Setter Property="CornerRadius" Value="{OnPlatform Default=20, Android=22}" />
+    <Setter Property="Padding" Value="{OnPlatform Default=9, Android=11}" />
     <Setter Property="BorderWidth" Value="0" />
     <Setter Property="VisualStateManager.VisualStateGroups">
       <VisualStateGroupList>

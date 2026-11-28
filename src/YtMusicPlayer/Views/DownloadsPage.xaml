@@ -32,9 +32,9 @@
             <Button Text="{loc:Tr Download_DeleteAll}" Style="{StaticResource SecondaryButton}" VerticalOptions="Center"
                     IsVisible="{Binding HasTracks}" Command="{Binding DeleteAllCommand}" />
             <ImageButton Grid.Column="2" Source="icon_shuffle.png" Style="{StaticResource RoundTonalButton}"
-                         VerticalOptions="Center" IsVisible="{Binding HasTracks}" Command="{Binding ShufflePlayCommand}" />
+                         VerticalOptions="Center" IsVisible="{Binding HasTracks}" Command="{Binding ShufflePlayCommand}" SemanticProperties.Description="{loc:Tr Player_Shuffle}" ToolTipProperties.Text="{loc:Tr Player_Shuffle}" />
             <ImageButton Grid.Column="3" Source="icon_play.png" Style="{StaticResource RoundPrimaryButton}"
-                         IsVisible="{Binding HasTracks}" Command="{Binding PlayAllCommand}" />
+                         IsVisible="{Binding HasTracks}" Command="{Binding PlayAllCommand}" SemanticProperties.Description="{loc:Tr Playlist_Play}" ToolTipProperties.Text="{loc:Tr Playlist_Play}" />
           </Grid>
           <HorizontalStackLayout IsVisible="{OnPlatform WinUI=True, Default=False}" Spacing="8">
             <Button Text="{loc:Tr Playlist_Play}" ImageSource="icon_play.png" Style="{StaticResource PrimaryButton}"

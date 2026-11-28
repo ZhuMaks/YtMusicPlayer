@@ -13,8 +13,12 @@ public partial class AppFrame : Grid
     public static readonly BindableProperty BodyProperty = BindableProperty.Create(
         nameof(Body), typeof(View), typeof(AppFrame), propertyChanged: OnBodyChanged);
 
+    // Below this width the sidebar shows only icons.
+    private const double NarrowWindowWidth = 900;
+
     private readonly SidebarViewModel? _sidebar;
     private Page? _page;
+    private bool _wasNarrow;
 
     public AppFrame()
     {
@@ -85,6 +89,21 @@ public partial class AppFrame : Grid
         RefreshBackButton();
     }
 
+    // Narrow window (snapped to half a small screen): the sidebar shrinks to icons on its own.
+    protected override void OnSizeAllocated(double width, double height)
+    {
+        base.OnSizeAllocated(width, height);
+        if (DeviceInfo.Platform == DevicePlatform.WinUI && _sidebar is not null && width > 0)
+        {
+            var narrow = width < NarrowWindowWidth;
+            if (narrow != _wasNarrow)
+            {
+                _wasNarrow = narrow;
+                _sidebar.IsNarrowWindow = narrow;
+            }
+        }
+    }
+
     // A plain event handler is a strong reference: detached so the app-wide view model does not
     // keep pages alive that Shell has already thrown away.
     private void OnUnloaded(object? sender, EventArgs e)
@@ -97,7 +116,7 @@ public partial class AppFrame : Grid
 
     private void OnSidebarPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(SidebarViewModel.IsExpanded))
+        if (e.PropertyName == nameof(SidebarViewModel.IsShownExpanded))
         {
             UpdateSidebarColumn();
         }
@@ -109,7 +128,7 @@ public partial class AppFrame : Grid
         double width = 0;
         if (DeviceInfo.Platform == DevicePlatform.WinUI)
         {
-            width = _sidebar?.IsExpanded ?? true ? SideBarView.ExpandedWidth : SideBarView.CollapsedWidth;
+            width = _sidebar?.IsShownExpanded ?? true ? SideBarView.ExpandedWidth : SideBarView.CollapsedWidth;
         }
 
         ColumnDefinitions[0].Width = new GridLength(width);

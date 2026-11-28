@@ -49,16 +49,16 @@
               <!-- Phone: one row of round buttons, the main action biggest and on the right (as in YouTube Music). -->
               <Grid IsVisible="{OnPlatform Android=True, Default=False}" ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto" ColumnSpacing="12">
                 <ImageButton Source="icon_add.png" Style="{StaticResource RoundTonalButton}"
-                             IsVisible="{Binding IsReadOnlyList}" Command="{Binding SaveAsPlaylistCommand}" />
+                             IsVisible="{Binding IsReadOnlyList}" Command="{Binding SaveAsPlaylistCommand}" SemanticProperties.Description="{loc:Tr Common_SaveAsPlaylist}" ToolTipProperties.Text="{loc:Tr Common_SaveAsPlaylist}" />
                 <ImageButton Grid.Column="1" Source="icon_more.png" Style="{StaticResource RoundTonalButton}"
-                             IsVisible="{Binding IsOwnPlaylist}" Command="{Binding ShowMenuCommand}" />
+                             IsVisible="{Binding IsOwnPlaylist}" Command="{Binding ShowMenuCommand}" SemanticProperties.Description="{loc:Tr Common_More}" ToolTipProperties.Text="{loc:Tr Common_More}" />
                 <!-- Download the whole list to the device. -->
                 <ImageButton Grid.Column="2" Source="icon_download.png" Style="{StaticResource RoundTonalButton}"
-                             Command="{Binding DownloadAllCommand}" />
+                             Command="{Binding DownloadAllCommand}" SemanticProperties.Description="{loc:Tr Download_All}" ToolTipProperties.Text="{loc:Tr Download_All}" />
                 <ImageButton Grid.Column="4" Source="icon_shuffle.png" Style="{StaticResource RoundTonalButton}"
-                             VerticalOptions="Center" Command="{Binding ShufflePlayCommand}" />
+                             VerticalOptions="Center" Command="{Binding ShufflePlayCommand}" SemanticProperties.Description="{loc:Tr Player_Shuffle}" ToolTipProperties.Text="{loc:Tr Player_Shuffle}" />
                 <ImageButton Grid.Column="5" Source="icon_play.png" Style="{StaticResource RoundPrimaryButton}"
-                             Command="{Binding PlayAllCommand}" />
+                             Command="{Binding PlayAllCommand}" SemanticProperties.Description="{loc:Tr Playlist_Play}" ToolTipProperties.Text="{loc:Tr Playlist_Play}" />
               </Grid>
 
               <!-- Desktop: text buttons; FlexLayout wraps them onto a second line when the window is narrow. -->

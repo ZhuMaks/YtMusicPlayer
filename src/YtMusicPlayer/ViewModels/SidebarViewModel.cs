@@ -38,15 +38,37 @@ public sealed partial class SidebarViewModel : ObservableObject, IRecipient<Play
     [ObservableProperty]
     public partial PlaylistInfo? SelectedPlaylist { get; set; }
 
-    /// <summary>Full sidebar (icons + names + playlists) or a narrow strip of icons.</summary>
+    /// <summary>Full sidebar (icons + names + playlists) or a narrow strip of icons, as the user chose.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsShownExpanded))]
     public partial bool IsExpanded { get; set; }
+
+    /// <summary>The window is too narrow for the full sidebar (set by the app frame).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsShownExpanded))]
+    public partial bool IsNarrowWindow { get; set; }
+
+    /// <summary>
+    /// What is shown: the user's choice, except that a narrow window gets the strip of icons, so the
+    /// page keeps its room. The choice itself is kept and comes back when the window is wide again.
+    /// </summary>
+    public bool IsShownExpanded => IsExpanded && !IsNarrowWindow;
 
     // The choice is remembered between launches, like in YouTube Music.
     partial void OnIsExpandedChanged(bool value) => Preferences.Default.Set(ExpandedKey, value);
 
     [RelayCommand]
-    private void ToggleExpanded() => IsExpanded = !IsExpanded;
+    private void ToggleExpanded()
+    {
+        // In a narrow window the button opens the full sidebar for now, without changing the choice.
+        if (IsNarrowWindow && IsExpanded)
+        {
+            IsNarrowWindow = false;
+            return;
+        }
+
+        IsExpanded = !IsExpanded;
+    }
 
     public void Receive(PlaylistsChangedMessage message) => _ = RefreshAsync();
 

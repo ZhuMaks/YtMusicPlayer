@@ -25,7 +25,7 @@
             <!-- Voice search: red while listening; a second tap stops. -->
             <ImageButton Grid.Column="1" Source="{Binding MicIcon}" Style="{StaticResource IconButton}"
                          VerticalOptions="Center" Command="{Binding VoiceSearchCommand}"
-                         ToolTipProperties.Text="{loc:Tr Search_Voice}" />
+                         ToolTipProperties.Text="{loc:Tr Search_Voice}" SemanticProperties.Description="{loc:Tr Search_Voice}" />
           </Grid>
         </Border>
         <!-- Grid, not HorizontalStackLayout: the text gets the rest of the width and wraps. -->
@@ -77,7 +77,7 @@
                     <ImageButton Grid.Column="2" Source="icon_close.png" Style="{StaticResource IconButton}"
                                  WidthRequest="32" HeightRequest="32" Padding="7"
                                  Command="{Binding RemoveRecentCommand, Source={RelativeSource AncestorType={x:Type vm:SearchViewModel}}, x:DataType=vm:SearchViewModel}"
-                                 CommandParameter="{Binding .}" ToolTipProperties.Text="{loc:Tr Search_RemoveFromHistory}" />
+                                 CommandParameter="{Binding .}" ToolTipProperties.Text="{loc:Tr Search_RemoveFromHistory}" SemanticProperties.Description="{loc:Tr Search_RemoveFromHistory}" />
                   </Grid>
                 </Border>
               </DataTemplate>

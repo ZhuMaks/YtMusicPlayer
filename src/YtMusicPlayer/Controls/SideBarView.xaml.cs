@@ -84,7 +84,7 @@ public partial class SideBarView : ContentView
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(SidebarViewModel.IsExpanded))
+        if (e.PropertyName == nameof(SidebarViewModel.IsShownExpanded))
         {
             ApplyExpanded();
         }
@@ -94,7 +94,7 @@ public partial class SideBarView : ContentView
     // The width itself is the column width AppFrame gives the sidebar.
     private void ApplyExpanded()
     {
-        var expanded = _viewModel?.IsExpanded ?? true;
+        var expanded = _viewModel?.IsShownExpanded ?? true;
 
         AppName.IsVisible = expanded;
         PlaylistsCaption.IsVisible = expanded;

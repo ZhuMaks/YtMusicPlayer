@@ -58,7 +58,7 @@
              VerticalOptions="Center" />
       <ImageButton Grid.Column="3" Source="icon_more.png" Style="{StaticResource IconButton}"
                    Command="{Binding ShowCommand, Source={StaticResource TrackMenu}, x:DataType=services:TrackMenu}"
-                   CommandParameter="{Binding .}" ToolTipProperties.Text="{loc:Tr Common_More}" />
+                   CommandParameter="{Binding .}" ToolTipProperties.Text="{loc:Tr Common_More}" SemanticProperties.Description="{loc:Tr Common_More}" />
     </Grid>
   </DataTemplate>
 

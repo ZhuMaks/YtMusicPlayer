@@ -40,11 +40,11 @@
           <Grid IsVisible="{OnPlatform Android=True, Default=False}" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="12">
             <!-- Keep the author's tracks as an own playlist. -->
             <ImageButton Source="icon_add.png" Style="{StaticResource RoundTonalButton}"
-                         IsVisible="{Binding HasTracks}" Command="{Binding SaveAsPlaylistCommand}" />
+                         IsVisible="{Binding HasTracks}" Command="{Binding SaveAsPlaylistCommand}" SemanticProperties.Description="{loc:Tr Common_SaveAsPlaylist}" ToolTipProperties.Text="{loc:Tr Common_SaveAsPlaylist}" />
             <ImageButton Grid.Column="2" Source="icon_shuffle.png" Style="{StaticResource RoundTonalButton}"
-                         VerticalOptions="Center" Command="{Binding ShufflePlayCommand}" />
+                         VerticalOptions="Center" Command="{Binding ShufflePlayCommand}" SemanticProperties.Description="{loc:Tr Player_Shuffle}" ToolTipProperties.Text="{loc:Tr Player_Shuffle}" />
             <ImageButton Grid.Column="3" Source="icon_play.png" Style="{StaticResource RoundPrimaryButton}"
-                         Command="{Binding PlayAllCommand}" />
+                         Command="{Binding PlayAllCommand}" SemanticProperties.Description="{loc:Tr Playlist_Play}" ToolTipProperties.Text="{loc:Tr Playlist_Play}" />
           </Grid>
           <HorizontalStackLayout IsVisible="{OnPlatform WinUI=True, Default=False}" Spacing="8">
             <Button Text="{loc:Tr Playlist_Play}" ImageSource="icon_play.png" Style="{StaticResource PrimaryButton}" Command="{Binding PlayAllCommand}" />
