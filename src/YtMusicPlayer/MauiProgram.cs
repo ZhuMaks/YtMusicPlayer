@@ -168,6 +168,7 @@ public static class MauiProgram
     // PlayerViewModel is shared by every page; SearchViewModel keeps results while switching tabs.
     private static void RegisterViewModels(IServiceCollection services)
     {
+        services.AddSingleton<ViewCounts>();
         services.AddSingleton<PlayerViewModel>();
         services.AddSingleton<SidebarViewModel>();
         services.AddSingleton<HomeViewModel>();

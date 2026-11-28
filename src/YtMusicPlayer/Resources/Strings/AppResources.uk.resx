@@ -323,4 +323,8 @@
   <data name="Home_NewArtists" xml:space="preserve"><value>Нові виконавці для вас</value></data>
   <data name="Home_NewArtistsHint" xml:space="preserve"><value>Виконавці, яких ви ще не слухали, схожі на ваших улюблених</value></data>
   <data name="Settings_Sound" xml:space="preserve"><value>Звук</value></data>
+  <data name="Stats_ViewsShortOneFormat" xml:space="preserve"><value>{0} перегляд</value></data>
+  <data name="Stats_ViewsShortFewFormat" xml:space="preserve"><value>{0} перегляди</value></data>
+  <data name="Stats_ViewsShortManyFormat" xml:space="preserve"><value>{0} переглядів</value></data>
+  <data name="Stats_ViewsShortCompactFormat" xml:space="preserve"><value>{0} переглядів</value></data>
 </root>

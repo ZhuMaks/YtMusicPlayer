@@ -323,4 +323,8 @@
   <data name="Home_NewArtists" xml:space="preserve"><value>New artists for you</value></data>
   <data name="Home_NewArtistsHint" xml:space="preserve"><value>Artists you have never played, close to your favourites</value></data>
   <data name="Settings_Sound" xml:space="preserve"><value>Sound</value></data>
+  <data name="Stats_ViewsShortOneFormat" xml:space="preserve"><value>{0} view</value></data>
+  <data name="Stats_ViewsShortFewFormat" xml:space="preserve"><value>{0} views</value></data>
+  <data name="Stats_ViewsShortManyFormat" xml:space="preserve"><value>{0} views</value></data>
+  <data name="Stats_ViewsShortCompactFormat" xml:space="preserve"><value>{0} views</value></data>
 </root>

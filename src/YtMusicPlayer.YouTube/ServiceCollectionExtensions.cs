@@ -42,6 +42,11 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<ITrackSearchService, YoutubeExplodeSearchService>();
         services.AddSingleton<IPlaylistSearchService, YoutubeExplodePlaylistSearchService>();
         services.AddSingleton<IVideoStatsService, YoutubeExplodeVideoStatsService>();
+        services.AddSingleton<ISearchViewCounts>(_ => new InnertubeSearchViewCounts(new HttpClient(
+            new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(15) })
+        {
+            Timeout = TimeSpan.FromSeconds(10),
+        }));
         services.AddSingleton<IChannelService>(sp => new YoutubeExplodeChannelService(
             sp.GetRequiredService<YoutubeClient>(),
             new HttpClient(new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(15) })

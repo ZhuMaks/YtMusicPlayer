@@ -26,7 +26,8 @@ public partial class App : Application
         DownloadManager downloads,
         PlaylistMenu playlistMenu,
         PlaybackEnhancements enhancements,
-        SmartCacheScheduler smartCache)
+        SmartCacheScheduler smartCache,
+        ViewCounts viewCounts)
     {
         _services = services;
         _sync = sync;
@@ -41,6 +42,7 @@ public partial class App : Application
         Resources["TrackMenu"] = trackMenu;
         Resources["PlaylistMenu"] = playlistMenu;
         Resources["Sidebar"] = sidebar;
+        Resources["ViewCounts"] = viewCounts;
 
         // Library sync runs in the background for the whole app lifetime (the database exists by now).
         _sync.LibraryUpdated += OnLibrarySynced;

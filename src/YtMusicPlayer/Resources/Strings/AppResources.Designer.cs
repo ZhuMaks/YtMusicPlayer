@@ -2733,6 +2733,42 @@ namespace YtMusicPlayer.Resources.Strings {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to {0} views.
+        /// </summary>
+        internal static string Stats_ViewsShortCompactFormat {
+            get {
+                return ResourceManager.GetString("Stats_ViewsShortCompactFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} views.
+        /// </summary>
+        internal static string Stats_ViewsShortFewFormat {
+            get {
+                return ResourceManager.GetString("Stats_ViewsShortFewFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} views.
+        /// </summary>
+        internal static string Stats_ViewsShortManyFormat {
+            get {
+                return ResourceManager.GetString("Stats_ViewsShortManyFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} view.
+        /// </summary>
+        internal static string Stats_ViewsShortOneFormat {
+            get {
+                return ResourceManager.GetString("Stats_ViewsShortOneFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Sync failed: {0}.
         /// </summary>
         internal static string Sync_FailedFormat {

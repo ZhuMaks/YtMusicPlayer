@@ -27,6 +27,8 @@ public sealed partial class SearchViewModel : ObservableObject, IRecipient<Langu
     private readonly ISpeechToText _speech;
     private readonly IPlaylistSearchService _playlistSearch;
     private readonly PlaylistOpener _opener;
+    private readonly ISearchViewCounts _searchViews;
+    private readonly ViewCounts _viewCounts;
 
     // In-memory copy for an instant UI; the repository keeps it (and syncs it to other devices).
     private RecentSearches _history = new();
@@ -41,8 +43,12 @@ public sealed partial class SearchViewModel : ObservableObject, IRecipient<Langu
         ISearchHistoryRepository historyStore,
         ISpeechToText speech,
         IPlaylistSearchService playlistSearch,
-        PlaylistOpener opener)
+        PlaylistOpener opener,
+        ISearchViewCounts searchViews,
+        ViewCounts viewCounts)
     {
+        _searchViews = searchViews;
+        _viewCounts = viewCounts;
         _playlistSearch = playlistSearch;
         _opener = opener;
         _speech = speech;
@@ -138,7 +144,21 @@ public sealed partial class SearchViewModel : ObservableObject, IRecipient<Langu
         {
             // Playlists are searched at the same time; if that fails, the tracks still show.
             var playlists = SearchPlaylistsAsync(query, token);
+            var views = _searchViews.GetAsync(query, token);
             var tracks = await _search.SearchAsync(query, token);
+
+            // The view counts of all results come with one more search request. They are handed
+            // over before the rows appear (waiting a moment at most), so the rows don't each ask
+            // for their own count; a late answer still fills them in when it comes.
+            if (await Task.WhenAny(views, Task.Delay(1500, token)) == views)
+            {
+                _viewCounts.Remember(await views);
+            }
+            else
+            {
+                _ = views.ContinueWith(t => _viewCounts.Remember(t.Result), CancellationToken.None,
+                    TaskContinuationOptions.OnlyOnRanToCompletion, TaskScheduler.Default);
+            }
 
             Results.ReplaceAll(tracks);
             PlaylistResults.ReplaceAll(await playlists);

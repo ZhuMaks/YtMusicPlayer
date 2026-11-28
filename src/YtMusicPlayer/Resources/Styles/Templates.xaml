@@ -13,6 +13,7 @@
   <converters:IsCurrentTrackConverter x:Key="IsCurrentTrack" />
   <converters:UrlToImageSourceConverter x:Key="UrlToImage" />
   <loc:LocalizedFormatConverter x:Key="LocalizedFormat" />
+  <converters:ArtistWithViewsConverter x:Key="ArtistWithViews" />
 
   <!--
     One row of a track list (search, playlists, liked, up next).
@@ -52,7 +53,16 @@
       </Border>
       <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
         <Label Text="{Binding Title}" FontAttributes="Bold" LineBreakMode="TailTruncation" />
-        <Label Text="{Binding Artist}" Style="{StaticResource Secondary}" LineBreakMode="TailTruncation" />
+        <!-- "Artist · 1.2B views": how popular a track is, at a glance (as in YouTube Music). -->
+        <Label Style="{StaticResource Secondary}" LineBreakMode="TailTruncation">
+          <Label.Text>
+            <MultiBinding Converter="{StaticResource ArtistWithViews}">
+              <Binding Path="Artist" />
+              <Binding Path="Id" />
+              <Binding Path="Version" Source="{StaticResource ViewCounts}" x:DataType="services:ViewCounts" />
+            </MultiBinding>
+          </Label.Text>
+        </Label>
       </VerticalStackLayout>
       <Label Grid.Column="2" Text="{Binding Duration, Converter={StaticResource TimeText}}" Style="{StaticResource Secondary}"
              VerticalOptions="Center" />
@@ -92,7 +102,15 @@
       </Border>
         <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
           <Label Text="{Binding Title}" FontAttributes="Bold" LineBreakMode="TailTruncation" />
-          <Label Text="{Binding Artist}" Style="{StaticResource Secondary}" FontSize="12" LineBreakMode="TailTruncation" />
+          <Label Style="{StaticResource Secondary}" FontSize="12" LineBreakMode="TailTruncation">
+            <Label.Text>
+              <MultiBinding Converter="{StaticResource ArtistWithViews}">
+                <Binding Path="Artist" />
+                <Binding Path="Id" />
+                <Binding Path="Version" Source="{StaticResource ViewCounts}" x:DataType="services:ViewCounts" />
+              </MultiBinding>
+            </Label.Text>
+          </Label>
         </VerticalStackLayout>
       </Grid>
     </Border>
