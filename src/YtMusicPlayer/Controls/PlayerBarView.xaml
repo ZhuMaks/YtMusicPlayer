@@ -17,7 +17,7 @@
 
   <Grid RowDefinitions="1,Auto,Auto">
     <!-- Thin divider line separating the bar from the page content. -->
-    <BoxView Color="{StaticResource Divider}" IsVisible="{OnPlatform Android=False, Default=True}" />
+    <BoxView Color="{StaticResource Divider}" />
 
     <!-- Desktop: the full bar in three zones. -->
     <Grid x:Name="DesktopBar" Grid.Row="1" BackgroundColor="{StaticResource PlayerBackground}" Padding="16,10"
@@ -30,9 +30,12 @@
                 BackgroundColor="{StaticResource SurfaceRaised}">
           <Image Source="{Binding CurrentTrack.ThumbnailUrl, Converter={StaticResource UrlToImage}}" Aspect="AspectFill" />
         </Border>
-        <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
+        <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="1">
           <Label Text="{Binding CurrentTrack.Title}" FontAttributes="Bold" LineBreakMode="TailTruncation" />
           <Label Text="{Binding CurrentTrack.Artist}" Style="{StaticResource Secondary}" FontSize="12" LineBreakMode="TailTruncation" />
+          <!-- Your plays and the YouTube views, as soon as the track starts. -->
+          <Label Text="{Binding TrackStatsText}" IsVisible="{Binding HasTrackStats}" Style="{StaticResource Secondary}"
+                 FontSize="11" Opacity="0.8" LineBreakMode="TailTruncation" />
         </VerticalStackLayout>
         <ImageButton Grid.Column="2" Source="{Binding LikeIcon}" Style="{StaticResource IconButton}"
                      Command="{Binding ToggleLikeCommand}" ToolTipProperties.Text="{loc:Tr Player_Like}" SemanticProperties.Description="{loc:Tr Player_Like}" />
@@ -85,48 +88,49 @@
     </Grid>
 
     <!--
-      Phone: a compact mini player above the tabs, a rounded card as in SoundCloud and Spotify.
-      A tap anywhere on it opens Now playing (with the full controls and the seek bar); the thin line
-      at the bottom shows the progress. No slider here: one at the screen edge was grabbed by the
-      system back gesture and by accident while scrolling.
+      Phone: a compact mini player above the tabs, across the whole width (as in Spotify's older bar
+      and YouTube Music). The line on top shows the progress and can be dragged to seek without
+      opening Now playing; a tap anywhere else opens it.
     -->
-    <Grid x:Name="PhoneBar" Grid.Row="2" RowDefinitions="Auto,Auto" Padding="8,0,8,6"
+    <Grid x:Name="PhoneBar" Grid.Row="2" BackgroundColor="{StaticResource PlayerBackground}" RowDefinitions="Auto,Auto,Auto"
           IsVisible="{OnPlatform Android=True, Default=False}">
-      <Border StrokeThickness="0" StrokeShape="RoundRectangle 12" BackgroundColor="{StaticResource SurfaceRaised}">
-        <Grid RowDefinitions="Auto,2">
-          <!-- The whole card is one button underneath the content: ripple on touch, a name for TalkBack. -->
-          <Button Grid.RowSpan="2" Style="{StaticResource TileOverlayButton}" CornerRadius="0"
-                  Command="{Binding ToggleQueuePageCommand}"
-                  SemanticProperties.Description="{loc:Tr Queue_NowPlaying}" />
+      <!-- The negative margin pulls in the slider's built-in padding, so the line spans the full width.
+           HeightRequest gives the finger a strip to grab, while the line itself stays thin. -->
+      <Slider Minimum="0" Maximum="{Binding DurationSeconds}" Value="{Binding PositionSeconds}"
+              ThumbColor="{StaticResource Primary}" Margin="-14,-10,-14,-12" HeightRequest="32"
+              DragStartedCommand="{Binding SeekStartedCommand}"
+              DragCompletedCommand="{Binding SeekCompletedCommand}"
+              SemanticProperties.Description="{loc:Tr Player_Position}" />
 
-          <Grid Padding="8,6,4,6" ColumnDefinitions="44,*,Auto,Auto,Auto" ColumnSpacing="8">
-            <Border WidthRequest="44" HeightRequest="44" StrokeThickness="0" StrokeShape="RoundRectangle 6"
-                    BackgroundColor="{StaticResource Surface}" InputTransparent="True">
-              <Image Source="{Binding CurrentTrack.ThumbnailUrl, Converter={StaticResource UrlToImage}}" Aspect="AspectFill" />
-            </Border>
-            <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="1" InputTransparent="True">
-              <Label Text="{Binding CurrentTrack.Title}" FontAttributes="Bold" FontSize="13" LineBreakMode="TailTruncation" />
-              <Label Text="{Binding CurrentTrack.Artist}" Style="{StaticResource Secondary}" FontSize="12" LineBreakMode="TailTruncation" />
-            </VerticalStackLayout>
-            <ImageButton Grid.Column="2" Source="{Binding LikeIcon}" Style="{StaticResource IconButton}"
-                         WidthRequest="44" HeightRequest="44" CornerRadius="22" Padding="11"
-                         Command="{Binding ToggleLikeCommand}" SemanticProperties.Description="{loc:Tr Player_Like}" />
-            <ImageButton Grid.Column="3" Source="{Binding PlayPauseIconLight}" Style="{StaticResource IconButton}"
-                         WidthRequest="44" HeightRequest="44" CornerRadius="22" Padding="11"
-                         Command="{Binding TogglePlayPauseCommand}" SemanticProperties.Description="{loc:Tr Player_PlayPause}" />
-            <ImageButton Grid.Column="4" Source="icon_next.png" Style="{StaticResource IconButton}"
-                         WidthRequest="44" HeightRequest="44" CornerRadius="22" Padding="11"
-                         Command="{Binding NextCommand}" SemanticProperties.Description="{loc:Tr Player_Next}" />
-          </Grid>
+      <Grid Grid.Row="1">
+        <!-- The whole row is one button underneath the content: ripple on touch, a name for TalkBack. -->
+        <Button Style="{StaticResource TileOverlayButton}" CornerRadius="0"
+                Command="{Binding ToggleQueuePageCommand}"
+                SemanticProperties.Description="{loc:Tr Queue_NowPlaying}" />
 
-          <ProgressBar Grid.Row="1" Progress="{Binding Progress}" ProgressColor="{StaticResource Primary}"
-                       BackgroundColor="#33FFFFFF" HeightRequest="2" Margin="10,0" InputTransparent="True" />
+        <Grid Padding="10,2,4,6" ColumnDefinitions="44,*,Auto,Auto,Auto" ColumnSpacing="8">
+          <Border WidthRequest="44" HeightRequest="44" StrokeThickness="0" StrokeShape="RoundRectangle 6"
+                  BackgroundColor="{StaticResource SurfaceRaised}" InputTransparent="True">
+            <Image Source="{Binding CurrentTrack.ThumbnailUrl, Converter={StaticResource UrlToImage}}" Aspect="AspectFill" />
+          </Border>
+          <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="0" InputTransparent="True">
+            <Label Text="{Binding CurrentTrack.Title}" FontAttributes="Bold" FontSize="13" LineBreakMode="TailTruncation" />
+            <Label Text="{Binding CurrentTrack.Artist}" Style="{StaticResource Secondary}" FontSize="12" LineBreakMode="TailTruncation" />
+            <Label Text="{Binding TrackStatsText}" IsVisible="{Binding HasTrackStats}" Style="{StaticResource Secondary}"
+                   FontSize="11" Opacity="0.8" LineBreakMode="TailTruncation" />
+          </VerticalStackLayout>
+          <ImageButton Grid.Column="2" Source="{Binding LikeIcon}" Style="{StaticResource IconButton}"
+                       Command="{Binding ToggleLikeCommand}" SemanticProperties.Description="{loc:Tr Player_Like}" />
+          <ImageButton Grid.Column="3" Source="{Binding PlayPauseIconLight}" Style="{StaticResource IconButton}"
+                       Command="{Binding TogglePlayPauseCommand}" SemanticProperties.Description="{loc:Tr Player_PlayPause}" />
+          <ImageButton Grid.Column="4" Source="icon_next.png" Style="{StaticResource IconButton}"
+                       Command="{Binding NextCommand}" SemanticProperties.Description="{loc:Tr Player_Next}" />
         </Grid>
-      </Border>
+      </Grid>
 
-      <Label Grid.Row="1" Text="{Binding ErrorText}" IsVisible="{Binding HasError}" Margin="6,4,6,0"
+      <Label Grid.Row="2" Text="{Binding ErrorText}" IsVisible="{Binding HasError}" Margin="10,0,10,6"
              TextColor="{StaticResource Primary}" FontSize="12" LineBreakMode="WordWrap" MaxLines="3" />
-      <Label Grid.Row="1" Text="{Binding InfoText}" IsVisible="{Binding HasInfo}" Margin="6,4,6,0"
+      <Label Grid.Row="2" Text="{Binding InfoText}" IsVisible="{Binding HasInfo}" Margin="10,0,10,6"
              Style="{StaticResource Secondary}" FontSize="12" LineBreakMode="TailTruncation" />
     </Grid>
   </Grid>

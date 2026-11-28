@@ -309,7 +309,7 @@ public sealed partial class HomeViewModel : ObservableObject, IRecipient<Languag
     {
         try
         {
-            var sessions = await _sessions.GetAllAsync();
+            var sessions = await Task.Run(() => _sessions.GetAllAsync());
             var own = sessions.FirstOrDefault(s => s.DeviceId == _device.Id);
             var now = _time.GetUtcNow();
 
@@ -379,10 +379,14 @@ public sealed partial class HomeViewModel : ObservableObject, IRecipient<Languag
     {
         try
         {
-            Replace(QuickPicks, await _library.GetRecentlyPlayedAsync(QuickPickCount));
+            // Worker thread: SQLite's "async" queries run synchronously and held up opening the tab.
+            var (recent, own) = await Task.Run(async () => (
+                await _library.GetRecentlyPlayedAsync(QuickPickCount),
+                await _playlists.GetPlaylistsAsync()));
+            Replace(QuickPicks, recent);
             HasQuickPicks = QuickPicks.Count > 0;
 
-            var playlists = new List<PlaylistInfo>(await _playlists.GetPlaylistsAsync());
+            var playlists = new List<PlaylistInfo>(own);
             var youTube = LibraryPlaylists.Where(p => p.Source == PlaylistSource.YouTube).ToList();
             if (includeYouTube && _auth.IsSignedIn)
             {

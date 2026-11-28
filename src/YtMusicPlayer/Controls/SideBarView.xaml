@@ -11,6 +11,8 @@
              xmlns:vm="clr-namespace:YtMusicPlayer.ViewModels"
              xmlns:models="clr-namespace:YtMusicPlayer.Core.Models;assembly=YtMusicPlayer.Core"
              xmlns:loc="clr-namespace:YtMusicPlayer.Localization"
+             xmlns:controls="clr-namespace:YtMusicPlayer.Controls"
+             xmlns:services="clr-namespace:YtMusicPlayer.Services"
              x:Class="YtMusicPlayer.Controls.SideBarView"
              x:DataType="vm:SidebarViewModel"
              IsVisible="{OnPlatform WinUI=True, Default=False}">
@@ -100,10 +102,15 @@
                     SelectedItem="{Binding SelectedPlaylist}">
       <CollectionView.ItemTemplate>
         <DataTemplate x:DataType="models:PlaylistInfo">
-          <VerticalStackLayout Padding="8,7" Spacing="1">
-            <Label Text="{Binding Title}" FontSize="14" LineBreakMode="TailTruncation" />
-            <Label Text="{Binding TrackCount, Converter={StaticResource LocalizedFormat}, ConverterParameter=Common_TrackCountFormat}" Style="{StaticResource Secondary}" FontSize="12" />
-          </VerticalStackLayout>
+          <!-- Hover tint in rounded corners like the rest of the app; right click opens the playlist menu. -->
+          <Border Style="{StaticResource HoverSurface}" StrokeThickness="0" StrokeShape="RoundRectangle 8" Padding="8,7" Margin="0,0,4,2"
+                  controls:ItemMenu.Command="{Binding ShowCommand, Source={StaticResource PlaylistMenu}, x:DataType=services:PlaylistMenu}"
+                  controls:ItemMenu.Parameter="{Binding .}">
+            <VerticalStackLayout Spacing="1">
+              <Label Text="{Binding Title}" FontSize="14" LineBreakMode="TailTruncation" />
+              <Label Text="{Binding TrackCount, Converter={StaticResource LocalizedFormat}, ConverterParameter=Common_TrackCountFormat}" Style="{StaticResource Secondary}" FontSize="12" />
+            </VerticalStackLayout>
+          </Border>
         </DataTemplate>
       </CollectionView.ItemTemplate>
       <CollectionView.EmptyView>

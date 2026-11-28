@@ -7,6 +7,14 @@ public sealed class ShellDialogService : IDialogService
 {
     public async Task<string?> ChooseAsync(string title, IReadOnlyList<string> options, string? destructive = null)
     {
+#if WINDOWS
+        // On a PC a context menu at the pointer (hover, keyboard, Esc), see Platforms/Windows/ContextMenu.
+        if (Platforms.Windows.ContextMenu.Show(title, options, destructive) is { } menu)
+        {
+            return await menu;
+        }
+#endif
+
         var cancel = AppResources.Common_Cancel;
         var choice = await Shell.Current.DisplayActionSheetAsync(title, cancel, destructive, options.ToArray());
         return choice is null || choice == cancel ? null : choice;

@@ -62,6 +62,7 @@ public static class MauiProgram
 
                 window.Activated -= OnActivated;
                 Platforms.Windows.KeyboardShortcuts.Attach(window, player);
+                Platforms.Windows.ContextMenu.Attach(window);
             }
 
             window.Activated += OnActivated;
