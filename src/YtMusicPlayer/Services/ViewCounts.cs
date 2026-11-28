@@ -10,9 +10,13 @@ namespace YtMusicPlayer.Services;
 /// what is popular. One app-wide instance in Application.Resources, bound by the row templates.
 /// </summary>
 /// <remarks>
-/// Counts come from two places: a search hands over the counts of all its results at once
-/// (<see cref="Remember"/>), and any other row asks for its own when it is shown
-/// (<see cref="Get"/>) - at most two requests at a time, and on a phone only over Wi-Fi.
+/// Counts come from three places:
+/// - a search hands over the counts of all its results at once (<see cref="Remember"/>);
+/// - a page asks for its whole list when it loads (<see cref="Prefetch"/>), and a row for its own
+///   when it is shown (<see cref="Get"/>). Signed in, these are collected for a moment and asked
+///   from the YouTube Data API 50 at a time, so a list gets all its counts together (asked row by
+///   row they trickled in for a minute, and the list looked half broken);
+/// - not signed in, a row asks for its own count alone (two at a time, on a phone only on Wi-Fi).
 /// Known counts are kept on disk for a week.
 /// <see cref="Version"/> changes when new counts arrived; the rows bind to it and read their count
 /// again. Never while the user scrolls: a row whose text changes is measured again, and on a phone
@@ -22,11 +26,15 @@ namespace YtMusicPlayer.Services;
 public sealed class ViewCounts : INotifyPropertyChanged
 {
     private const int MaxParallel = 2;
+    private static readonly TimeSpan s_collectFor = TimeSpan.FromMilliseconds(300);
     private static readonly TimeSpan s_quietBeforeShowing = TimeSpan.FromMilliseconds(600);
     private static readonly TimeSpan s_keepFor = TimeSpan.FromDays(7);
     private static readonly PropertyChangedEventArgs s_versionChanged = new(nameof(Version));
 
     private readonly IVideoStatsService _stats;
+    private readonly IViewCountBatch _batch;
+    private readonly ConcurrentQueue<string> _pending = new();
+    private int _flushQueued;
     private readonly string _path = Path.Combine(FileSystem.AppDataDirectory, "views.txt");
     private readonly ConcurrentDictionary<string, (long Count, DateOnly Day)> _known = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, byte> _asked = new(StringComparer.Ordinal);
@@ -34,9 +42,10 @@ public sealed class ViewCounts : INotifyPropertyChanged
     private int _notifyQueued;
     private int _saveQueued;
 
-    public ViewCounts(IVideoStatsService stats)
+    public ViewCounts(IVideoStatsService stats, IViewCountBatch batch)
     {
         _stats = stats;
+        _batch = batch;
         _ = Task.Run(Load);
     }
 
@@ -53,12 +62,44 @@ public sealed class ViewCounts : INotifyPropertyChanged
             return known.Count;
         }
 
-        if (CanFetch() && _asked.TryAdd(trackId, 0))
+        if (_asked.TryAdd(trackId, 0))
         {
-            _ = FetchAsync(trackId);
+            if (_batch.IsAvailable)
+            {
+                Enqueue(trackId);
+            }
+            else if (CanFetchOneByOne())
+            {
+                _ = FetchAsync(trackId);
+            }
+            else
+            {
+                _asked.TryRemove(trackId, out _); // maybe later, on Wi-Fi
+            }
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Asks for the counts of a whole list when it loads (signed in only), so rows scrolled to
+    /// later already have theirs.
+    /// </summary>
+    public void Prefetch(IEnumerable<string> trackIds)
+    {
+        ArgumentNullException.ThrowIfNull(trackIds);
+        if (!_batch.IsAvailable)
+        {
+            return;
+        }
+
+        foreach (var id in trackIds)
+        {
+            if (!_known.ContainsKey(id) && _asked.TryAdd(id, 0))
+            {
+                Enqueue(id);
+            }
+        }
     }
 
     /// <summary>Counts found elsewhere (a search page), so their rows need no request of their own.</summary>
@@ -79,10 +120,78 @@ public sealed class ViewCounts : INotifyPropertyChanged
         Changed();
     }
 
-    // Phones only on Wi-Fi: a long list would otherwise cost mobile data for a nice-to-have.
-    private static bool CanFetch() =>
+    // One by one each count is a whole watch page: phones only on Wi-Fi, so a long list does not
+    // cost mobile data for a nice-to-have. (A batch request is a few kilobytes and always fine.)
+    private static bool CanFetchOneByOne() =>
         DeviceInfo.Platform != DevicePlatform.Android
         || Connectivity.Current.ConnectionProfiles.Any(p => p is ConnectionProfile.WiFi or ConnectionProfile.Ethernet);
+
+    private void Enqueue(string trackId)
+    {
+        _pending.Enqueue(trackId);
+        if (Interlocked.Exchange(ref _flushQueued, 1) == 0)
+        {
+            _ = FlushAsync();
+        }
+    }
+
+    // Everything asked within a moment (a page's list, the rows on screen) goes out together,
+    // 50 per request, and is shown together.
+    private async Task FlushAsync()
+    {
+        await Task.Delay(s_collectFor).ConfigureAwait(false);
+        Interlocked.Exchange(ref _flushQueued, 0);
+
+        var ids = new List<string>();
+        while (_pending.TryDequeue(out var id))
+        {
+            if (!_known.ContainsKey(id))
+            {
+                ids.Add(id);
+            }
+        }
+
+        var chunks = ids.Distinct(StringComparer.Ordinal).Chunk(_batch.MaxIds).ToList();
+        var results = await Task.WhenAll(chunks.Select(FetchChunkAsync)).ConfigureAwait(false);
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var any = false;
+        foreach (var counts in results)
+        {
+            foreach (var (id, count) in counts)
+            {
+                _known[id] = (count, today);
+                any = true;
+            }
+        }
+
+        if (any)
+        {
+            Changed();
+        }
+    }
+
+    private async Task<IReadOnlyDictionary<string, long>> FetchChunkAsync(string[] ids)
+    {
+        await _slots.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            return await _batch.GetAsync(ids).ConfigureAwait(false);
+        }
+        catch (Exception)
+        {
+            // Any failure (no network, quota used up, a timeout): these rows may ask again later.
+            foreach (var id in ids)
+            {
+                _asked.TryRemove(id, out _);
+            }
+
+            return new Dictionary<string, long>();
+        }
+        finally
+        {
+            _slots.Release();
+        }
+    }
 
     private async Task FetchAsync(string trackId)
     {

@@ -18,6 +18,7 @@ namespace YtMusicPlayer.YouTube;
 [JsonSerializable(typeof(PlaylistListResponse))]
 [JsonSerializable(typeof(PlaylistItemListResponse))]
 [JsonSerializable(typeof(VideoListResponse))]
+[JsonSerializable(typeof(VideoStatisticsListResponse))]
 [JsonSerializable(typeof(DriveFileList))]
 [JsonSerializable(typeof(DriveFile))]
 [JsonSerializable(typeof(DriveFileMetadata))]

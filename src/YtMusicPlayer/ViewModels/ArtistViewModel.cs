@@ -22,6 +22,7 @@ public sealed partial class ArtistViewModel : ObservableObject, IQueryAttributab
     private const int MaxPlaylists = 12;
 
     private readonly IChannelService _channels;
+    private readonly ViewCounts _viewCounts;
     private readonly PlayerViewModel _player;
     private readonly PlaylistOpener _opener;
     private readonly IPlaylistRepository _playlists;
@@ -33,8 +34,10 @@ public sealed partial class ArtistViewModel : ObservableObject, IQueryAttributab
         PlayerViewModel player,
         PlaylistOpener opener,
         IPlaylistRepository playlists,
-        IDialogService dialogs)
+        IDialogService dialogs,
+        ViewCounts viewCounts)
     {
+        _viewCounts = viewCounts;
         _playlists = playlists;
         _dialogs = dialogs;
         _channels = channels;
@@ -107,6 +110,7 @@ public sealed partial class ArtistViewModel : ObservableObject, IQueryAttributab
             var uploads = await _channels.GetUploadsAsync(channel.Id, MaxUploads);
 
             Tracks.ReplaceAll(uploads);
+            _viewCounts.Prefetch(uploads.Select(t => t.Id));
 
             HasTracks = Tracks.Count > 0;
             StatusText = HasTracks ? Loc.Format(AppResources.Common_TrackCountFormat, Tracks.Count) : AppResources.Artist_NoTracks;

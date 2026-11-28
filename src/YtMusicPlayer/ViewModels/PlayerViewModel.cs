@@ -691,6 +691,7 @@ public sealed partial class PlayerViewModel : ObservableObject, ITrackListHost, 
         }
 
         QueueEntries.ReplaceAll(entries);
+        _viewCounts.Prefetch(entries.Select(e => e.Track.Id));
         QueueEntriesChanged?.Invoke(this, EventArgs.Empty);
     });
 

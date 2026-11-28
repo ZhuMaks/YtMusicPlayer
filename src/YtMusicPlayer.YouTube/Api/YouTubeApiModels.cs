@@ -26,6 +26,13 @@ internal sealed record VideoSnippet(string? Title, string? ChannelTitle, string?
 /// <param name="Duration">ISO 8601 duration, e.g. "PT3M51S".</param>
 internal sealed record VideoContentDetails(string? Duration);
 
+internal sealed record VideoStatisticsListResponse(IReadOnlyList<VideoStatisticsResource>? Items);
+
+internal sealed record VideoStatisticsResource(string? Id, VideoStatistics? Statistics);
+
+// The API sends the numbers as strings ("viewCount": "123456").
+internal sealed record VideoStatistics(string? ViewCount);
+
 internal sealed record ThumbnailSet(Thumbnail? Default, Thumbnail? Medium, Thumbnail? High, Thumbnail? Standard, Thumbnail? Maxres);
 
 internal sealed record Thumbnail(string? Url);

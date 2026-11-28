@@ -40,6 +40,7 @@ public sealed partial class HomeViewModel : ObservableObject, IRecipient<Languag
     private const int QuickPickCount = 15;
 
     private readonly RecommendationEngine _engine;
+    private readonly ViewCounts _viewCounts;
     private readonly IChartService _charts;
     private readonly ILibraryRepository _library;
     private readonly PlayerViewModel _player;
@@ -73,8 +74,10 @@ public sealed partial class HomeViewModel : ObservableObject, IRecipient<Languag
         IPlaylistProvider youTubePlaylists,
         IAuthService auth,
         CommunityPlaylistFinder community,
-        PlaylistOpener opener)
+        PlaylistOpener opener,
+        ViewCounts viewCounts)
     {
+        _viewCounts = viewCounts;
         _community = community;
         _opener = opener;
         _discovery = discovery;
@@ -450,6 +453,8 @@ public sealed partial class HomeViewModel : ObservableObject, IRecipient<Languag
         var spotlight = _sections.Where(s => s.Kind == FeedSectionKind.ArtistSpotlight).SelectMany(s => s.Playlists).FirstOrDefault();
         SpotlightTitle = spotlight?.Title ?? string.Empty;
         HasSpotlight = Replace(SpotlightTracks, spotlight?.Tracks ?? Array.Empty<Track>());
+        _viewCounts.Prefetch(SongsForYou.Concat(QuickPicks).Concat(NewForYou).Concat(SpotlightTracks)
+            .Concat(NewArtists).Concat(CoversAndRemixes).Concat(LongVideos).Select(t => t.Id));
         FeedApplied?.Invoke(this, EventArgs.Empty);
     }
 

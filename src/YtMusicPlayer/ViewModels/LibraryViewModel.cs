@@ -21,6 +21,7 @@ public sealed partial class LibraryViewModel : ObservableObject, ITrackListHost,
     public const string LikedSourceId = "liked";
 
     private readonly ILibraryRepository _library;
+    private readonly ViewCounts _viewCounts;
     private readonly IPlaylistRepository _playlists;
     private readonly PlayerViewModel _player;
     private readonly IDialogService _dialogs;
@@ -33,8 +34,10 @@ public sealed partial class LibraryViewModel : ObservableObject, ITrackListHost,
         PlayerViewModel player,
         IDialogService dialogs,
         INavigationService navigation,
-        DownloadManager downloads)
+        DownloadManager downloads,
+        ViewCounts viewCounts)
     {
+        _viewCounts = viewCounts;
         _downloads = downloads;
         _library = library;
         _playlists = playlists;
@@ -126,6 +129,7 @@ public sealed partial class LibraryViewModel : ObservableObject, ITrackListHost,
             Replace(RecentlyPlayed, recent);
             HasRecent = RecentlyPlayed.Count > 0;
             Replace(LikedTracks, liked);
+            _viewCounts.Prefetch(liked.Concat(recent).Select(t => t.Id));
             LikedSubtitle = Loc.Format(AppResources.Common_TrackCountFormat, liked.Count);
             DownloadsSubtitle = DownloadsText();
 

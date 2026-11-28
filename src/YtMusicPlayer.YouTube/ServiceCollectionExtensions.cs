@@ -117,6 +117,11 @@ public static class ServiceCollectionExtensions
             sp.GetRequiredKeyedService<HttpClient>(GoogleHttpClientKey),
             sp.GetRequiredService<IAuthService>()));
 
+        // View counts of whole lists, 50 videos per request.
+        services.AddSingleton<IViewCountBatch>(sp => new YouTubeViewCountBatch(
+            sp.GetRequiredKeyedService<HttpClient>(GoogleHttpClientKey),
+            sp.GetRequiredService<IAuthService>()));
+
         // Library sync between devices: one file in the app's hidden Google Drive folder.
         services.AddSingleton<IRemoteLibraryStore>(sp => new GoogleDriveLibraryStore(
             sp.GetRequiredKeyedService<HttpClient>(GoogleHttpClientKey),

@@ -20,6 +20,7 @@ namespace YtMusicPlayer.ViewModels;
 public sealed partial class PlaylistViewModel : ObservableObject, IQueryAttributable, ITrackListHost
 {
     private readonly PlayerViewModel _player;
+    private readonly ViewCounts _viewCounts;
     private readonly IPlaylistRepository _playlists;
     private readonly IDialogService _dialogs;
     private readonly INavigationService _navigation;
@@ -31,8 +32,10 @@ public sealed partial class PlaylistViewModel : ObservableObject, IQueryAttribut
         IPlaylistRepository playlists,
         IDialogService dialogs,
         INavigationService navigation,
-        DownloadManager downloads)
+        DownloadManager downloads,
+        ViewCounts viewCounts)
     {
+        _viewCounts = viewCounts;
         _downloads = downloads;
         _player = player;
         _playlists = playlists;
@@ -123,6 +126,7 @@ public sealed partial class PlaylistViewModel : ObservableObject, IQueryAttribut
             var tracks = await _request.LoadTracks(CancellationToken.None);
 
             Tracks.ReplaceAll(tracks);
+            _viewCounts.Prefetch(tracks.Select(t => t.Id));
 
             // Lists without their own cover (Liked videos, genre charts) use the first track's one.
             if (ThumbnailUrl is null && tracks.Count > 0)
