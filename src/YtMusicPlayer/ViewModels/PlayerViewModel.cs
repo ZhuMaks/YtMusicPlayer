@@ -38,6 +38,7 @@ public sealed partial class PlayerViewModel : ObservableObject, ITrackListHost, 
     private readonly OffTopicSkipper _skipper;
     private readonly IHistoryRepository _history;
     private readonly IVideoStatsService _videoStats;
+    private readonly ViewCounts _viewCounts;
     private readonly ILibraryRepository _library;
     private readonly INavigationService _navigation;
     private readonly IPlaylistRepository _playlists;
@@ -64,8 +65,10 @@ public sealed partial class PlayerViewModel : ObservableObject, ITrackListHost, 
         SleepTimer sleepTimer,
         OffTopicSkipper skipper,
         IHistoryRepository history,
-        IVideoStatsService videoStats)
+        IVideoStatsService videoStats,
+        ViewCounts viewCounts)
     {
+        _viewCounts = viewCounts;
         _history = history;
         _videoStats = videoStats;
         TrackStatsText = string.Empty;
@@ -163,6 +166,10 @@ public sealed partial class PlayerViewModel : ObservableObject, ITrackListHost, 
             var viewsTask = _videoStats.GetViewCountAsync(track.Id);
             plays = await _history.GetPlayCountAsync(track.Id);
             views = await viewsTask;
+            if (views is { } known)
+            {
+                _viewCounts.Remember(new Dictionary<string, long> { [track.Id] = known });
+            }
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

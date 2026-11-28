@@ -12,8 +12,8 @@ namespace YtMusicPlayer.Services;
 /// <remarks>
 /// Counts come from two places: a search hands over the counts of all its results at once
 /// (<see cref="Remember"/>), and any other row asks for its own when it is shown
-/// (<see cref="Get"/>) - at most two requests at a time, and on a phone only over Wi-Fi, so
-/// scrolling a long list does not eat mobile data. Known counts are kept on disk for a week.
+/// (<see cref="Get"/>) - at most two requests at a time, and on a PC only (see CanFetch).
+/// Known counts are kept on disk for a week.
 /// <see cref="Version"/> changes (at most a few times a second) when new counts arrived; the rows
 /// bind to it and read their count again.
 /// </remarks>
@@ -76,10 +76,10 @@ public sealed class ViewCounts : INotifyPropertyChanged
         Changed();
     }
 
-    // Phones only on Wi-Fi: a long list would otherwise cost mobile data for a nice-to-have.
-    private static bool CanFetch() =>
-        DeviceInfo.Platform != DevicePlatform.Android
-        || Connectivity.Current.ConnectionProfiles.Any(p => p is ConnectionProfile.WiFi or ConnectionProfile.Ethernet);
+    // Not on a phone: every count that arrives rewrites a row's text, and on Android that makes the
+    // page lay itself out again - while scrolling, which is just when rows appear and ask, so the
+    // list stuttered. There the counts come from searches, played tracks and the saved file only.
+    private static bool CanFetch() => DeviceInfo.Platform != DevicePlatform.Android;
 
     private async Task FetchAsync(string trackId)
     {

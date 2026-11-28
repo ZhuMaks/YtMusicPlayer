@@ -38,6 +38,9 @@ public static class MauiProgram
         // Foreground service = background playback + media notification on Android.
         builder.UseMauiCommunityToolkitMediaElement(isAndroidForegroundServiceEnabled: true);
 
+        // Shelves inside the scrolling home page cost less while it scrolls (see the class).
+        ShelfTuning.Register();
+
         // Tapping the open tab again returns to its first page (see Platforms/Android/AppShellRenderer.cs).
         builder.ConfigureMauiHandlers(handlers => handlers.AddHandler<Shell, AppShellRenderer>());
 #endif
