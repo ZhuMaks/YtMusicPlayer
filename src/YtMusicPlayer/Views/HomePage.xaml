@@ -23,7 +23,7 @@
   <controls:AppFrame>
     <Grid x:Name="RootGrid">
 
-      <ScrollView>
+      <ScrollView x:Name="PageScroll">
         <VerticalStackLayout Padding="{OnPlatform Default='28,20,28,28', Android='14,12,14,20'}" Spacing="10">
 
           <!-- Header: time-of-day greeting + refresh. -->

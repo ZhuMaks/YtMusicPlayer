@@ -433,6 +433,9 @@ public sealed partial class HomeViewModel : ObservableObject, IRecipient<Languag
         return true;
     }
 
+    /// <summary>Raised after the shelves got new content (the page then shows the parked shelves).</summary>
+    public event EventHandler? FeedApplied;
+
     private void ApplyFeed()
     {
         HasMixes = Fill(Mixes, _sections, FeedSectionKind.Mixes);
@@ -447,6 +450,7 @@ public sealed partial class HomeViewModel : ObservableObject, IRecipient<Languag
         var spotlight = _sections.Where(s => s.Kind == FeedSectionKind.ArtistSpotlight).SelectMany(s => s.Playlists).FirstOrDefault();
         SpotlightTitle = spotlight?.Title ?? string.Empty;
         HasSpotlight = Replace(SpotlightTracks, spotlight?.Tracks ?? Array.Empty<Track>());
+        FeedApplied?.Invoke(this, EventArgs.Empty);
     }
 
     private IEnumerable<Track> TracksOf(FeedSectionKind kind) =>
