@@ -29,7 +29,7 @@
             <!-- Sized by the page to the window (QueuePage.xaml.cs), so the buttons stay on screen. -->
             <Border x:Name="DesktopCover" StrokeThickness="0" StrokeShape="RoundRectangle 12" BackgroundColor="{StaticResource Surface}"
                     WidthRequest="320" HeightRequest="320" HorizontalOptions="Center">
-              <Image Source="{Binding CurrentTrack.ThumbnailUrl, Converter={StaticResource UrlToImage}}" Aspect="AspectFill" />
+              <Image controls:Thumbnail.Url="{Binding CurrentTrack.ThumbnailUrl}" controls:Thumbnail.Quality="Large" Aspect="AspectFill" />
             </Border>
 
             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" Margin="0,4,0,0">
@@ -131,7 +131,7 @@
           <VerticalStackLayout Padding="4,12,4,8" Spacing="10">
             <Border StrokeThickness="0" StrokeShape="RoundRectangle 12" BackgroundColor="{StaticResource Surface}"
                     WidthRequest="260" HeightRequest="260" HorizontalOptions="Center">
-              <Image Source="{Binding CurrentTrack.ThumbnailUrl, Converter={StaticResource UrlToImage}}" Aspect="AspectFill" />
+              <Image controls:Thumbnail.Url="{Binding CurrentTrack.ThumbnailUrl}" controls:Thumbnail.Quality="Large" Aspect="AspectFill" />
             </Border>
 
             <!-- Like and "more" (download, add to playlist, author, ...) next to the title, as in YouTube Music. -->

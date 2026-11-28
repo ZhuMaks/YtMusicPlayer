@@ -33,7 +33,7 @@
                     HorizontalOptions="{OnPlatform Default=Fill, Android=Center}"
                     StrokeThickness="0" StrokeShape="RoundRectangle 8"
                     BackgroundColor="{StaticResource Surface}">
-              <Image Source="{Binding ThumbnailUrl}" Aspect="AspectFill" />
+              <Image controls:Thumbnail.Url="{Binding ThumbnailUrl}" controls:Thumbnail.Quality="Large" Aspect="AspectFill" />
             </Border>
             <VerticalStackLayout Grid.Column="{OnPlatform Default=1, Android=0}" Grid.Row="{OnPlatform Default=0, Android=1}"
                                  VerticalOptions="End" Spacing="10">

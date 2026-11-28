@@ -163,7 +163,7 @@
             controls:ItemMenu.Parameter="{Binding .}">
       <VerticalStackLayout WidthRequest="140" Spacing="6">
         <Border WidthRequest="140" HeightRequest="140" StrokeThickness="0" StrokeShape="RoundRectangle 8">
-          <Image Source="{Binding ThumbnailUrl}" Aspect="AspectFill" />
+          <Image controls:Thumbnail.Url="{Binding ThumbnailUrl}" controls:Thumbnail.Quality="Medium" Aspect="AspectFill" />
         </Border>
         <Label Text="{Binding Title}" FontAttributes="Bold" LineBreakMode="TailTruncation" WidthRequest="140" HorizontalOptions="Start" />
         <Label Text="{Binding Artist}" Style="{StaticResource Secondary}" LineBreakMode="TailTruncation" WidthRequest="140" HorizontalOptions="Start" />
@@ -180,7 +180,7 @@
         <Border WidthRequest="170" HeightRequest="170" StrokeThickness="0" StrokeShape="RoundRectangle 10"
                 BackgroundColor="{StaticResource Surface}">
           <Grid>
-            <Image Source="{Binding CoverUrl}" Aspect="AspectFill" />
+            <Image controls:Thumbnail.Url="{Binding CoverUrl}" controls:Thumbnail.Quality="Medium" Aspect="AspectFill" />
             <!-- Dark gradient at the bottom keeps the title readable on any cover. -->
             <BoxView VerticalOptions="End" HeightRequest="70">
               <BoxView.Background>
@@ -222,7 +222,7 @@
           <Grid>
             <Label Text="♫" FontSize="40" HorizontalOptions="Center" VerticalOptions="Center"
                    TextColor="{StaticResource TextSecondary}" />
-            <Image Source="{Binding ThumbnailUrl}" Aspect="AspectFill" />
+            <Image controls:Thumbnail.Url="{Binding ThumbnailUrl}" controls:Thumbnail.Quality="Medium" Aspect="AspectFill" />
             <!-- This playlist is playing now: an accent badge with the equalizer (as on the playing row). -->
             <Border WidthRequest="30" HeightRequest="30" StrokeThickness="0" StrokeShape="RoundRectangle 15"
                     BackgroundColor="{StaticResource Primary}" HorizontalOptions="End" VerticalOptions="Start" Margin="8">

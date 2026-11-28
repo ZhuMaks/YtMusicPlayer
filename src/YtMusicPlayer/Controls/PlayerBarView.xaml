@@ -11,6 +11,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:YtMusicPlayer.ViewModels"
              xmlns:loc="clr-namespace:YtMusicPlayer.Localization"
+             xmlns:controls="clr-namespace:YtMusicPlayer.Controls"
              x:Class="YtMusicPlayer.Controls.PlayerBarView"
              x:DataType="vm:PlayerViewModel"
              IsVisible="{Binding HasCurrentTrack}">
@@ -24,20 +25,28 @@
           ColumnDefinitions="*,2*,*" ColumnSpacing="16"
           IsVisible="{OnPlatform WinUI=True, Default=False}">
 
-      <!-- Left: cover, title, artist, like. -->
-      <Grid ColumnDefinitions="56,*,Auto" ColumnSpacing="12" VerticalOptions="Center">
-        <Border WidthRequest="56" HeightRequest="56" StrokeThickness="0" StrokeShape="RoundRectangle 6"
-                BackgroundColor="{StaticResource SurfaceRaised}">
-          <Image Source="{Binding CurrentTrack.ThumbnailUrl, Converter={StaticResource UrlToImage}}" Aspect="AspectFill" />
+      <!-- Left: cover, title, artist, like. A click on the track opens Now playing (as in Spotify). -->
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" VerticalOptions="Center">
+        <Border Style="{StaticResource HoverSurface}" StrokeThickness="0" StrokeShape="RoundRectangle 8" Padding="4" Margin="-4"
+                ToolTipProperties.Text="{loc:Tr Queue_NowPlaying}">
+          <Border.GestureRecognizers>
+            <TapGestureRecognizer Command="{Binding ToggleQueuePageCommand}" />
+          </Border.GestureRecognizers>
+          <Grid ColumnDefinitions="56,*" ColumnSpacing="12">
+            <Border WidthRequest="56" HeightRequest="56" StrokeThickness="0" StrokeShape="RoundRectangle 6"
+                    BackgroundColor="{StaticResource SurfaceRaised}">
+              <Image controls:Thumbnail.Url="{Binding CurrentTrack.ThumbnailUrl}" controls:Thumbnail.Quality="Small" Aspect="AspectFill" />
+            </Border>
+            <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="1">
+              <Label Text="{Binding CurrentTrack.Title}" FontAttributes="Bold" LineBreakMode="TailTruncation" />
+              <Label Text="{Binding CurrentTrack.Artist}" Style="{StaticResource Secondary}" FontSize="12" LineBreakMode="TailTruncation" />
+              <!-- Your plays and the YouTube views, as soon as the track starts. -->
+              <Label Text="{Binding TrackStatsText}" IsVisible="{Binding HasTrackStats}" Style="{StaticResource Secondary}"
+                     FontSize="11" Opacity="0.8" LineBreakMode="TailTruncation" />
+            </VerticalStackLayout>
+          </Grid>
         </Border>
-        <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="1">
-          <Label Text="{Binding CurrentTrack.Title}" FontAttributes="Bold" LineBreakMode="TailTruncation" />
-          <Label Text="{Binding CurrentTrack.Artist}" Style="{StaticResource Secondary}" FontSize="12" LineBreakMode="TailTruncation" />
-          <!-- Your plays and the YouTube views, as soon as the track starts. -->
-          <Label Text="{Binding TrackStatsText}" IsVisible="{Binding HasTrackStats}" Style="{StaticResource Secondary}"
-                 FontSize="11" Opacity="0.8" LineBreakMode="TailTruncation" />
-        </VerticalStackLayout>
-        <ImageButton Grid.Column="2" Source="{Binding LikeIcon}" Style="{StaticResource IconButton}"
+        <ImageButton Grid.Column="1" Source="{Binding LikeIcon}" Style="{StaticResource IconButton}" VerticalOptions="Center"
                      Command="{Binding ToggleLikeCommand}" ToolTipProperties.Text="{loc:Tr Player_Like}" SemanticProperties.Description="{loc:Tr Player_Like}" />
       </Grid>
 
