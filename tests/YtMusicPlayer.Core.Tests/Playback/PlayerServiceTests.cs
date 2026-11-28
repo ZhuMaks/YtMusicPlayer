@@ -95,6 +95,21 @@ public sealed class PlayerServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task NextWhileItsPrefetchStillRuns_WaitsForThatPrefetch_InsteadOfStartingOver()
+    {
+        _resolver.GatedIds.Add("b");
+        await _service.PlayAsync(s_tracks); // "a" plays, the link of "b" is still on its way
+        Assert.Equal(2, _resolver.CallCount);
+
+        var next = _service.NextAsync();
+        _resolver.Gate.SetResult();
+        await next;
+
+        Assert.Equal("b", _player.PlayedTracks.Last().Id);
+        Assert.Equal(3, _resolver.CallCount); // "b" once (the prefetch) + the prefetch of "c"
+    }
+
+    [Fact]
     public async Task PrefetchFailure_DoesNotReportAnError()
     {
         _resolver.FailingIds.Add("b");

@@ -10,6 +10,11 @@ internal sealed class FakeStreamResolver : IAudioStreamResolver
 
     public int CallCount { get; private set; }
 
+    /// <summary>Ids whose lookup waits for <see cref="Gate"/> (a slow network, controlled by the test).</summary>
+    public HashSet<string> GatedIds { get; } = [];
+
+    public TaskCompletionSource Gate { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
     public Task<AudioStreamInfo> ResolveAsync(string trackId, CancellationToken cancellationToken = default)
     {
         CallCount++;
@@ -18,7 +23,17 @@ internal sealed class FakeStreamResolver : IAudioStreamResolver
             throw new InvalidOperationException($"Stream for '{trackId}' is unavailable.");
         }
 
-        var stream = new AudioStreamInfo(new Uri($"https://example.com/{trackId}"), "webm", "opus", 160);
-        return Task.FromResult(stream);
+        return GatedIds.Contains(trackId)
+            ? WaitForGateAsync(trackId)
+            : Task.FromResult(CreateStream(trackId));
+    }
+
+    private static AudioStreamInfo CreateStream(string trackId) =>
+        new(new Uri($"https://example.com/{trackId}"), "webm", "opus", 160);
+
+    private async Task<AudioStreamInfo> WaitForGateAsync(string trackId)
+    {
+        await Gate.Task;
+        return CreateStream(trackId);
     }
 }

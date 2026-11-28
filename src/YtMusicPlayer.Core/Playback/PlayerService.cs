@@ -31,6 +31,15 @@ public sealed class PlayerService : IDisposable
     private static readonly TimeSpan s_expirySafetyMargin = TimeSpan.FromMinutes(5);
     private readonly Dictionary<string, AudioStreamInfo> _streamCache = [];
 
+    // Links being looked up right now, one lookup per track (see ResolveSharedAsync). Shared with
+    // the prefetch, which may finish on another thread, hence the lock around both dictionaries.
+    private readonly Dictionary<string, Task<AudioStreamInfo>> _resolving = [];
+    private readonly Lock _streamLock = new();
+
+    // A queue change (autoplay added tracks, "Play next", shuffle) prefetches the new next track
+    // after this pause, so it does not compete with a track that is just starting.
+    private static readonly TimeSpan s_queueChangePrefetchDelay = TimeSpan.FromSeconds(2);
+
     // Pause before the second attempt to play a track (network hiccups usually pass by then).
     private readonly TimeSpan _retryDelay;
 
@@ -62,6 +71,7 @@ public sealed class PlayerService : IDisposable
         _player.PlaybackEnded += OnPlaybackEnded;
         _player.NextRequested += OnNextRequested;
         _player.PreviousRequested += OnPreviousRequested;
+        _queue.Changed += OnQueueChanged;
     }
 
     /// <summary>Raised when <see cref="State"/> changes.</summary>
@@ -261,6 +271,7 @@ public sealed class PlayerService : IDisposable
         _player.PlaybackEnded -= OnPlaybackEnded;
         _player.NextRequested -= OnNextRequested;
         _player.PreviousRequested -= OnPreviousRequested;
+        _queue.Changed -= OnQueueChanged;
 
         // Cancelled, not disposed: a load still running may call Cancel on it (see PlayCurrentAsync).
         _loadCts?.Cancel();
@@ -303,7 +314,7 @@ public sealed class PlayerService : IDisposable
             _consecutiveFailures = 0;
 
             // Fire-and-forget: errors are swallowed inside, the next track just loads normally.
-            _ = PrefetchAsync(_queue.PeekNext(), token);
+            _ = PrefetchAsync(_queue.PeekNext());
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
@@ -345,7 +356,7 @@ public sealed class PlayerService : IDisposable
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            _streamCache.Remove(track.Id);
+            ForgetStream(track.Id);
             await Task.Delay(_retryDelay, token);
             await ResolveAndPlayAsync(track, token);
         }
@@ -365,12 +376,58 @@ public sealed class PlayerService : IDisposable
             return cached;
         }
 
-        var stream = await _resolver.ResolveAsync(track.Id, token);
-        CacheStream(track.Id, stream);
-        return stream;
+        // Switching away stops the waiting, not the lookup itself (see ResolveSharedAsync).
+        return await ResolveSharedAsync(track.Id).WaitAsync(token);
     }
 
-    private async Task PrefetchAsync(Track? track, CancellationToken token)
+    /// <summary>Looks a track's link up once, however many callers ask for it meanwhile.</summary>
+    /// <remarks>
+    /// The lookup belongs to no caller and is never cancelled, so:
+    /// - pressing "Next" while that track's prefetch is still running waits for it (often a moment
+    ///   away) instead of starting over and taking the full 1-2 s again;
+    /// - skipping quickly through tracks does not throw almost-finished links away: they land in
+    ///   the cache, and going back to such a track starts at once.
+    /// </remarks>
+    private Task<AudioStreamInfo> ResolveSharedAsync(string trackId)
+    {
+        lock (_streamLock)
+        {
+            if (_resolving.TryGetValue(trackId, out var running))
+            {
+                return running;
+            }
+
+            var lookup = ResolveAndCacheAsync(trackId);
+
+            // A lookup that finished at once (a cached or fake resolver) has already cleaned up.
+            if (!lookup.IsCompleted)
+            {
+                _resolving[trackId] = lookup;
+            }
+
+            return lookup;
+        }
+    }
+
+    private async Task<AudioStreamInfo> ResolveAndCacheAsync(string trackId)
+    {
+        try
+        {
+            var stream = await _resolver.ResolveAsync(trackId).ConfigureAwait(false);
+            CacheStream(trackId, stream);
+            return stream;
+        }
+        finally
+        {
+            // Success or failure, the next request starts a fresh lookup (a failed one is retried).
+            lock (_streamLock)
+            {
+                _resolving.Remove(trackId);
+            }
+        }
+    }
+
+    private async Task PrefetchAsync(Track? track)
     {
         if (track is null || TryGetCachedStream(track.Id, out _))
         {
@@ -379,7 +436,7 @@ public sealed class PlayerService : IDisposable
 
         try
         {
-            CacheStream(track.Id, await _resolver.ResolveAsync(track.Id, token));
+            await ResolveSharedAsync(track.Id).ConfigureAwait(false);
         }
         catch (Exception)
         {
@@ -387,30 +444,69 @@ public sealed class PlayerService : IDisposable
         }
     }
 
-    private bool TryGetCachedStream(string trackId, [NotNullWhen(true)] out AudioStreamInfo? stream)
+    // The next track can change long after the current one started: autoplay appends a radio,
+    // the user picks "Play next" or shuffles. Without this such a track was looked up only when
+    // it was switched to - the 1-2 s pause before it started.
+    private async void OnQueueChanged(object? sender, EventArgs e)
     {
-        if (_streamCache.TryGetValue(trackId, out var cached)
-            && (cached.ExpiresAt is null || cached.ExpiresAt > DateTimeOffset.UtcNow + s_expirySafetyMargin))
+        if (_queue.Current is null)
         {
-            stream = cached;
-            return true;
+            return;
         }
 
-        _streamCache.Remove(trackId);
-        stream = null;
-        return false;
+        try
+        {
+            await Task.Delay(s_queueChangePrefetchDelay);
+        }
+        catch (ObjectDisposedException)
+        {
+            return;
+        }
+
+        if (!_isLoading && _queue.Current is { } current && _queue.PeekNext() is { } next && next.Id != current.Id)
+        {
+            await PrefetchAsync(next);
+        }
+    }
+
+    private bool TryGetCachedStream(string trackId, [NotNullWhen(true)] out AudioStreamInfo? stream)
+    {
+        lock (_streamLock)
+        {
+            if (_streamCache.TryGetValue(trackId, out var cached)
+                && (cached.ExpiresAt is null || cached.ExpiresAt > DateTimeOffset.UtcNow + s_expirySafetyMargin))
+            {
+                stream = cached;
+                return true;
+            }
+
+            _streamCache.Remove(trackId);
+            stream = null;
+            return false;
+        }
+    }
+
+    private void ForgetStream(string trackId)
+    {
+        lock (_streamLock)
+        {
+            _streamCache.Remove(trackId);
+        }
     }
 
     private void CacheStream(string trackId, AudioStreamInfo stream)
     {
-        if (_streamCache.Count >= MaxCachedStreams)
+        lock (_streamLock)
         {
-            // Dictionary keeps insertion order in practice, but that is not guaranteed:
-            // removing any entry is good enough for a small cache.
-            _streamCache.Remove(_streamCache.Keys.First());
-        }
+            if (_streamCache.Count >= MaxCachedStreams)
+            {
+                // Dictionary keeps insertion order in practice, but that is not guaranteed:
+                // removing any entry is good enough for a small cache.
+                _streamCache.Remove(_streamCache.Keys.First());
+            }
 
-        _streamCache[trackId] = stream;
+            _streamCache[trackId] = stream;
+        }
     }
 
     private void OnPlaybackEnded(object? sender, EventArgs e)
@@ -452,7 +548,7 @@ public sealed class PlayerService : IDisposable
         {
             _recoveredTrackId = track.Id;
             var position = _player.Position;
-            _streamCache.Remove(track.Id);
+            ForgetStream(track.Id);
             _ = PlayCurrentAsync(position);
             return;
         }
