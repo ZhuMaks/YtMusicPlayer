@@ -58,7 +58,7 @@
       <!-- Like the usual track row, with the time or the count on the right. Hold for the track menu. -->
       <CollectionView.ItemTemplate>
         <DataTemplate x:DataType="vm:HistoryItem">
-          <Grid ColumnDefinitions="48,*,Auto,Auto" ColumnSpacing="12" Padding="8,5,0,5"
+          <Grid Style="{StaticResource HoverSurface}" ColumnDefinitions="48,*,Auto,Auto" ColumnSpacing="12" Padding="8,5,0,5"
                 controls:ItemMenu.Command="{Binding ShowCommand, Source={StaticResource TrackMenu}, x:DataType=services:TrackMenu}"
                 controls:ItemMenu.Parameter="{Binding Track}">
             <Border WidthRequest="48" HeightRequest="48" StrokeThickness="0" StrokeShape="RoundRectangle 6"

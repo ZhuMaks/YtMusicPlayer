@@ -23,5 +23,6 @@
   <!-- Translucent white layers: work on any background, so hover looks the same everywhere. -->
   <Color x:Key="Tonal">#14FFFFFF</Color>
   <Color x:Key="HoverVeil">#1FFFFFFF</Color>
+  <Color x:Key="SelectedVeil">#33FFFFFF</Color>
   <Color x:Key="PressedVeil">#2EFFFFFF</Color>
 </ResourceDictionary>

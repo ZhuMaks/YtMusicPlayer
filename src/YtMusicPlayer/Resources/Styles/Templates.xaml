@@ -26,14 +26,15 @@
       extra container and binding makes that slower. The playing row gets a tinted background and
       an equalizer over its cover (as in SoundCloud).
     -->
-    <Grid ColumnDefinitions="56,*,Auto,Auto" ColumnSpacing="12" Padding="8,6,0,6"
+    <Grid Style="{StaticResource HoverSurface}" ColumnDefinitions="56,*,Auto,Auto" ColumnSpacing="12" Padding="8,6,0,6"
          controls:ItemMenu.Command="{Binding ShowCommand, Source={StaticResource TrackMenu}, x:DataType=services:TrackMenu}" controls:ItemMenu.Parameter="{Binding .}">
-      <Grid.BackgroundColor>
-        <MultiBinding Converter="{StaticResource IsCurrentTrack}" ConverterParameter="background">
+      <!-- The playing row: a brush on top of the hover tint (Background wins over BackgroundColor). -->
+      <Grid.Background>
+        <MultiBinding Converter="{StaticResource IsCurrentTrack}" ConverterParameter="brush">
           <Binding Path="Id" />
           <Binding Path="CurrentTrack.Id" Source="{StaticResource Player}" x:DataType="vm:PlayerViewModel" />
         </MultiBinding>
-      </Grid.BackgroundColor>
+      </Grid.Background>
       <Border WidthRequest="56" HeightRequest="56" StrokeThickness="0" StrokeShape="RoundRectangle 6"
               BackgroundColor="{StaticResource Surface}">
         <Image Source="{Binding ThumbnailUrl}" Aspect="AspectFill" />
@@ -63,14 +64,14 @@
 
   <!-- Compact row for the "Listen again" grid (4 rows, scrolls sideways), like YouTube Music's quick picks. -->
   <DataTemplate x:Key="QuickPickTemplate" x:DataType="models:Track">
-    <Border WidthRequest="{OnPlatform Default=380, Android=290}" HeightRequest="60" StrokeThickness="0" StrokeShape="RoundRectangle 6" Margin="0,0,12,0"
+    <Border Style="{StaticResource HoverSurface}" WidthRequest="{OnPlatform Default=380, Android=290}" HeightRequest="60" StrokeThickness="0" StrokeShape="RoundRectangle 6" Margin="0,0,12,0"
          controls:ItemMenu.Command="{Binding ShowCommand, Source={StaticResource TrackMenu}, x:DataType=services:TrackMenu}" controls:ItemMenu.Parameter="{Binding .}">
-      <Border.BackgroundColor>
-            <MultiBinding Converter="{StaticResource IsCurrentTrack}" ConverterParameter="background">
-              <Binding Path="Id" />
-              <Binding Path="CurrentTrack.Id" Source="{StaticResource Player}" x:DataType="vm:PlayerViewModel" />
-            </MultiBinding>
-          </Border.BackgroundColor>
+      <Border.Background>
+        <MultiBinding Converter="{StaticResource IsCurrentTrack}" ConverterParameter="brush">
+          <Binding Path="Id" />
+          <Binding Path="CurrentTrack.Id" Source="{StaticResource Player}" x:DataType="vm:PlayerViewModel" />
+        </MultiBinding>
+      </Border.Background>
       <Grid ColumnDefinitions="52,*" ColumnSpacing="12" Padding="4">
         <Border WidthRequest="52" HeightRequest="52" StrokeThickness="0" StrokeShape="RoundRectangle 4"
               BackgroundColor="{StaticResource Surface}">
@@ -99,66 +100,75 @@
 
   <!-- A square cover card for horizontal shelves (Recently played, mixes). -->
   <DataTemplate x:Key="TrackCardTemplate" x:DataType="models:Track">
-    <VerticalStackLayout WidthRequest="150" Spacing="6" Padding="0,0,12,0"
-         controls:ItemMenu.Command="{Binding ShowCommand, Source={StaticResource TrackMenu}, x:DataType=services:TrackMenu}" controls:ItemMenu.Parameter="{Binding .}">
-      <Border WidthRequest="140" HeightRequest="140" StrokeThickness="0" StrokeShape="RoundRectangle 8">
-        <Image Source="{Binding ThumbnailUrl}" Aspect="AspectFill" />
-      </Border>
-      <Label Text="{Binding Title}" FontAttributes="Bold" LineBreakMode="TailTruncation" WidthRequest="140" HorizontalOptions="Start" />
-      <Label Text="{Binding Artist}" Style="{StaticResource Secondary}" LineBreakMode="TailTruncation" WidthRequest="140" HorizontalOptions="Start" />
-    </VerticalStackLayout>
+    <Border Style="{StaticResource HoverCard}"
+            controls:ItemMenu.Command="{Binding ShowCommand, Source={StaticResource TrackMenu}, x:DataType=services:TrackMenu}"
+            controls:ItemMenu.Parameter="{Binding .}">
+      <VerticalStackLayout WidthRequest="140" Spacing="6">
+        <Border WidthRequest="140" HeightRequest="140" StrokeThickness="0" StrokeShape="RoundRectangle 8">
+          <Image Source="{Binding ThumbnailUrl}" Aspect="AspectFill" />
+        </Border>
+        <Label Text="{Binding Title}" FontAttributes="Bold" LineBreakMode="TailTruncation" WidthRequest="140" HorizontalOptions="Start" />
+        <Label Text="{Binding Artist}" Style="{StaticResource Secondary}" LineBreakMode="TailTruncation" WidthRequest="140" HorizontalOptions="Start" />
+      </VerticalStackLayout>
+    </Border>
   </DataTemplate>
 
   <!-- A mix / radio card on the home page: big cover with the mix name on it. -->
   <DataTemplate x:Key="MixCardTemplate" x:DataType="vm:MixCard">
-    <VerticalStackLayout WidthRequest="180" Spacing="6" Padding="0,0,16,0"
-         controls:ItemMenu.Command="{Binding ShowCommand, Source={StaticResource PlaylistMenu}, x:DataType=services:PlaylistMenu}" controls:ItemMenu.Parameter="{Binding .}">
-      <Border WidthRequest="170" HeightRequest="170" StrokeThickness="0" StrokeShape="RoundRectangle 10"
-              BackgroundColor="{StaticResource Surface}">
-        <Grid>
-          <Image Source="{Binding CoverUrl}" Aspect="AspectFill" />
-          <!-- Dark gradient at the bottom keeps the title readable on any cover. -->
-          <BoxView VerticalOptions="End" HeightRequest="70">
-            <BoxView.Background>
-              <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                <GradientStop Color="#00000000" Offset="0" />
-                <GradientStop Color="#CC000000" Offset="1" />
-              </LinearGradientBrush>
-            </BoxView.Background>
-          </BoxView>
-          <Label Text="{Binding Title}" FontSize="17" FontAttributes="Bold" TextColor="White"
-                 VerticalOptions="End" Margin="10,0,10,10" LineBreakMode="TailTruncation" />
-        </Grid>
-      </Border>
-      <Label Text="{Binding Subtitle}" Style="{StaticResource Secondary}" FontSize="12"
-             WidthRequest="170" HorizontalOptions="Start" MaxLines="2" LineBreakMode="WordWrap" />
-    </VerticalStackLayout>
+    <Border Style="{StaticResource HoverCard}"
+            controls:ItemMenu.Command="{Binding ShowCommand, Source={StaticResource PlaylistMenu}, x:DataType=services:PlaylistMenu}"
+            controls:ItemMenu.Parameter="{Binding .}">
+      <VerticalStackLayout WidthRequest="170" Spacing="6">
+        <Border WidthRequest="170" HeightRequest="170" StrokeThickness="0" StrokeShape="RoundRectangle 10"
+                BackgroundColor="{StaticResource Surface}">
+          <Grid>
+            <Image Source="{Binding CoverUrl}" Aspect="AspectFill" />
+            <!-- Dark gradient at the bottom keeps the title readable on any cover. -->
+            <BoxView VerticalOptions="End" HeightRequest="70">
+              <BoxView.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                  <GradientStop Color="#00000000" Offset="0" />
+                  <GradientStop Color="#CC000000" Offset="1" />
+                </LinearGradientBrush>
+              </BoxView.Background>
+            </BoxView>
+            <Label Text="{Binding Title}" FontSize="17" FontAttributes="Bold" TextColor="White"
+                   VerticalOptions="End" Margin="10,0,10,10" LineBreakMode="TailTruncation" />
+          </Grid>
+        </Border>
+        <Label Text="{Binding Subtitle}" Style="{StaticResource Secondary}" FontSize="12"
+               WidthRequest="170" HorizontalOptions="Start" MaxLines="2" LineBreakMode="WordWrap" />
+      </VerticalStackLayout>
+    </Border>
   </DataTemplate>
 
   <!-- A playlist as a cover card (library and community shelves, playlist search results). -->
   <DataTemplate x:Key="PlaylistCardTemplate" x:DataType="models:PlaylistInfo">
-    <VerticalStackLayout WidthRequest="150" Spacing="6" Padding="0,0,12,0"
-         controls:ItemMenu.Command="{Binding ShowCommand, Source={StaticResource PlaylistMenu}, x:DataType=services:PlaylistMenu}" controls:ItemMenu.Parameter="{Binding .}">
-      <Border WidthRequest="140" HeightRequest="140" StrokeThickness="0" StrokeShape="RoundRectangle 8"
-              BackgroundColor="{StaticResource SurfaceRaised}">
-        <Grid>
-          <Label Text="♫" FontSize="40" HorizontalOptions="Center" VerticalOptions="Center"
-                 TextColor="{StaticResource TextSecondary}" />
-          <Image Source="{Binding ThumbnailUrl}" Aspect="AspectFill" />
-        </Grid>
-      </Border>
-      <Label Text="{Binding Title}" FontAttributes="Bold" LineBreakMode="TailTruncation" WidthRequest="140" HorizontalOptions="Start" />
-      <!-- Own playlists know their size; other people's show who made them. -->
-      <Label Text="{Binding TrackCount, Converter={StaticResource LocalizedFormat}, ConverterParameter=Common_TrackCountFormat}"
-             IsVisible="{Binding TrackCount, Converter={StaticResource IsNotNull}}" Style="{StaticResource Secondary}" FontSize="12" />
-      <Label Text="{Binding Author}" IsVisible="{Binding Author, Converter={StaticResource IsNotNull}}"
-             Style="{StaticResource Secondary}" FontSize="12" LineBreakMode="TailTruncation" WidthRequest="140" HorizontalOptions="Start" />
-    </VerticalStackLayout>
+    <Border Style="{StaticResource HoverCard}"
+            controls:ItemMenu.Command="{Binding ShowCommand, Source={StaticResource PlaylistMenu}, x:DataType=services:PlaylistMenu}"
+            controls:ItemMenu.Parameter="{Binding .}">
+      <VerticalStackLayout WidthRequest="140" Spacing="6">
+        <Border WidthRequest="140" HeightRequest="140" StrokeThickness="0" StrokeShape="RoundRectangle 8"
+                BackgroundColor="{StaticResource SurfaceRaised}">
+          <Grid>
+            <Label Text="♫" FontSize="40" HorizontalOptions="Center" VerticalOptions="Center"
+                   TextColor="{StaticResource TextSecondary}" />
+            <Image Source="{Binding ThumbnailUrl}" Aspect="AspectFill" />
+          </Grid>
+        </Border>
+        <Label Text="{Binding Title}" FontAttributes="Bold" LineBreakMode="TailTruncation" WidthRequest="140" HorizontalOptions="Start" />
+        <!-- Own playlists know their size; other people's show who made them. -->
+        <Label Text="{Binding TrackCount, Converter={StaticResource LocalizedFormat}, ConverterParameter=Common_TrackCountFormat}"
+               IsVisible="{Binding TrackCount, Converter={StaticResource IsNotNull}}" Style="{StaticResource Secondary}" FontSize="12" />
+        <Label Text="{Binding Author}" IsVisible="{Binding Author, Converter={StaticResource IsNotNull}}"
+               Style="{StaticResource Secondary}" FontSize="12" LineBreakMode="TailTruncation" WidthRequest="140" HorizontalOptions="Start" />
+      </VerticalStackLayout>
+    </Border>
   </DataTemplate>
 
   <!-- One row of a playlist list (YouTube playlists on the account page). -->
   <DataTemplate x:Key="PlaylistRowTemplate" x:DataType="models:PlaylistInfo">
-    <Grid ColumnDefinitions="56,*" ColumnSpacing="12" Padding="8"
+    <Grid Style="{StaticResource HoverSurface}" ColumnDefinitions="56,*" ColumnSpacing="12" Padding="8"
          controls:ItemMenu.Command="{Binding ShowCommand, Source={StaticResource PlaylistMenu}, x:DataType=services:PlaylistMenu}" controls:ItemMenu.Parameter="{Binding .}">
       <Border WidthRequest="56" HeightRequest="56" StrokeThickness="0" StrokeShape="RoundRectangle 6"
               BackgroundColor="{StaticResource Surface}">

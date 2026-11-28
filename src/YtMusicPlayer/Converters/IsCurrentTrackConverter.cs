@@ -13,14 +13,15 @@ public sealed class IsCurrentTrackConverter : IMultiValueConverter
     {
         var isCurrent = values is [string rowId, string currentId, ..] && rowId == currentId;
 
-        if (parameter as string != "background")
+        var color = isCurrent && Application.Current!.Resources.TryGetValue("SurfaceRaised", out var raised) ? (Color)raised : null;
+        return parameter switch
         {
-            return isCurrent;
-        }
+            "background" => color ?? Colors.Transparent,
 
-        return isCurrent && Application.Current!.Resources.TryGetValue("SurfaceRaised", out var color)
-            ? color
-            : Colors.Transparent;
+            // As a brush: none for other rows, so the row's own background (the hover tint) shows.
+            "brush" => color is null ? null! : new SolidColorBrush(color),
+            _ => isCurrent,
+        };
     }
 
     public object[] ConvertBack(object? value, Type[] targetTypes, object? parameter, CultureInfo culture) =>

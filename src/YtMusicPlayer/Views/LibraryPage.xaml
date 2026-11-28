@@ -39,7 +39,7 @@
           </Grid>
           <Label Text="{loc:Tr Library_NoPlaylistsHint}"
                  Style="{StaticResource Secondary}" IsVisible="{Binding HasNoPlaylists}" />
-          <CollectionView HorizontalScrollBarVisibility="Never" HeightRequest="200"
+          <CollectionView HorizontalScrollBarVisibility="Never" HeightRequest="212"
                           IsVisible="{Binding HasPlaylists}"
                           ItemsSource="{Binding MyPlaylists}"
                           ItemTemplate="{StaticResource PlaylistCardTemplate}"
@@ -49,7 +49,7 @@
 
           <VerticalStackLayout Spacing="10" IsVisible="{Binding HasRecent}" Margin="0,12,0,0">
             <Label Text="{loc:Tr Library_RecentlyPlayed}" Style="{StaticResource SectionTitle}" />
-            <CollectionView HorizontalScrollBarVisibility="Never" HeightRequest="215"
+            <CollectionView HorizontalScrollBarVisibility="Never" HeightRequest="227"
                             ItemsSource="{Binding RecentlyPlayed}"
                             ItemTemplate="{StaticResource TrackCardTemplate}"
                             ItemsLayout="HorizontalList"

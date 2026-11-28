@@ -238,6 +238,40 @@
   </Style>
 
   <!-- Clickable row (recent searches): highlights on hover like list items. -->
+  <!--
+    Hover and selection tint for list rows and cards, drawn by the item itself, so it matches the
+    row or card exactly (the platform's own highlight is switched off on Windows, see
+    Platforms/Windows/App.xaml). PointerOver happens with a mouse; Selected flashes on a tap.
+  -->
+  <Style x:Key="HoverSurface" TargetType="View">
+    <Setter Property="BackgroundColor" Value="Transparent" />
+    <Setter Property="VisualStateManager.VisualStateGroups">
+      <VisualStateGroupList>
+        <VisualStateGroup x:Name="CommonStates">
+          <VisualState x:Name="Normal" />
+          <VisualState x:Name="PointerOver">
+            <VisualState.Setters>
+              <Setter Property="BackgroundColor" Value="{StaticResource HoverVeil}" />
+            </VisualState.Setters>
+          </VisualState>
+          <VisualState x:Name="Selected">
+            <VisualState.Setters>
+              <Setter Property="BackgroundColor" Value="{StaticResource SelectedVeil}" />
+            </VisualState.Setters>
+          </VisualState>
+        </VisualStateGroup>
+      </VisualStateGroupList>
+    </Setter>
+  </Style>
+
+  <!-- A card with the hover tint in rounded corners, a little padding around the cover and text. -->
+  <Style x:Key="HoverCard" TargetType="Border" BasedOn="{StaticResource HoverSurface}">
+    <Setter Property="StrokeThickness" Value="0" />
+    <Setter Property="StrokeShape" Value="RoundRectangle 10" />
+    <Setter Property="Padding" Value="6" />
+    <Setter Property="Margin" Value="0,0,6,0" />
+  </Style>
+
   <Style x:Key="HoverRow" TargetType="Border">
     <Setter Property="BackgroundColor" Value="Transparent" />
     <Setter Property="VisualStateManager.VisualStateGroups">

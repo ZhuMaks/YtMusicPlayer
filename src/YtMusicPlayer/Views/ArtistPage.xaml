@@ -57,7 +57,7 @@
           <!-- Playlists the channel made. -->
           <VerticalStackLayout IsVisible="{Binding HasPlaylists}" Spacing="10">
             <Label Text="{loc:Tr Search_Playlists}" Style="{StaticResource SectionTitle}" />
-            <CollectionView HorizontalScrollBarVisibility="Never" HeightRequest="210" ItemsSource="{Binding Playlists}"
+            <CollectionView HorizontalScrollBarVisibility="Never" HeightRequest="222" ItemsSource="{Binding Playlists}"
                             ItemTemplate="{StaticResource PlaylistCardTemplate}" ItemsLayout="HorizontalList"
                             SelectionMode="Single" SelectedItem="{Binding SelectedPlaylist}" />
           </VerticalStackLayout>

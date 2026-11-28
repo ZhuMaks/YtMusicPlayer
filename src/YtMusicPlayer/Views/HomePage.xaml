@@ -12,7 +12,7 @@
   <ContentPage.Resources>
     <!-- One definition for all card shelves on this page. -->
     <Style x:Key="Shelf" TargetType="CollectionView">
-      <Setter Property="HeightRequest" Value="236" />
+      <Setter Property="HeightRequest" Value="250" />
       <Setter Property="ItemsLayout" Value="HorizontalList" />
       <Setter Property="SelectionMode" Value="Single" />
       <Setter Property="ItemTemplate" Value="{StaticResource MixCardTemplate}" />
@@ -103,7 +103,7 @@
           <!-- From your library: own playlists, then YouTube ones. -->
           <VerticalStackLayout Spacing="10" IsVisible="{Binding HasLibraryPlaylists}" Margin="0,14,0,0">
             <Label Text="{loc:Tr Home_FromLibrary}" Style="{StaticResource SectionTitle}" />
-            <CollectionView HorizontalScrollBarVisibility="Never" HeightRequest="200" ItemsSource="{Binding LibraryPlaylists}"
+            <CollectionView HorizontalScrollBarVisibility="Never" HeightRequest="212" ItemsSource="{Binding LibraryPlaylists}"
                             ItemTemplate="{StaticResource PlaylistCardTemplate}" ItemsLayout="HorizontalList"
                             SelectionMode="Single" SelectedItem="{Binding SelectedLibraryPlaylist}" />
           </VerticalStackLayout>
@@ -111,7 +111,7 @@
           <!-- Public playlists other people made with the user's favourite artists. -->
           <VerticalStackLayout Spacing="10" IsVisible="{Binding HasCommunityPlaylists}" Margin="0,14,0,0">
             <Label Text="{loc:Tr Home_CommunityPlaylists}" Style="{StaticResource SectionTitle}" />
-            <CollectionView HorizontalScrollBarVisibility="Never" HeightRequest="210" ItemsSource="{Binding CommunityPlaylists}"
+            <CollectionView HorizontalScrollBarVisibility="Never" HeightRequest="222" ItemsSource="{Binding CommunityPlaylists}"
                             ItemTemplate="{StaticResource PlaylistCardTemplate}" ItemsLayout="HorizontalList"
                             SelectionMode="Single" SelectedItem="{Binding SelectedCommunityPlaylist}" />
           </VerticalStackLayout>
@@ -128,7 +128,7 @@
               </VerticalStackLayout>
               <Label Grid.Column="1" Text="›" FontSize="30" TextColor="{StaticResource TextSecondary}" VerticalOptions="Center" />
             </Grid>
-            <CollectionView HorizontalScrollBarVisibility="Never" HeightRequest="215" ItemsSource="{Binding SpotlightTracks}"
+            <CollectionView HorizontalScrollBarVisibility="Never" HeightRequest="227" ItemsSource="{Binding SpotlightTracks}"
                             ItemTemplate="{StaticResource TrackCardTemplate}" ItemsLayout="HorizontalList"
                             SelectionMode="Single" SelectedItem="{Binding SelectedShelfTrack}" />
           </VerticalStackLayout>
@@ -142,7 +142,7 @@
           <VerticalStackLayout Spacing="10" IsVisible="{Binding HasNewForYou}" Margin="0,14,0,0">
             <Label Text="{loc:Tr Home_NewForYou}" Style="{StaticResource SectionTitle}" />
             <Label Text="{loc:Tr Home_NewForYouHint}" Style="{StaticResource Secondary}" FontSize="13" Margin="0,-6,0,0" />
-            <CollectionView HorizontalScrollBarVisibility="Never" HeightRequest="215" ItemsSource="{Binding NewForYou}"
+            <CollectionView HorizontalScrollBarVisibility="Never" HeightRequest="227" ItemsSource="{Binding NewForYou}"
                             ItemTemplate="{StaticResource TrackCardTemplate}" ItemsLayout="HorizontalList"
                             SelectionMode="Single" SelectedItem="{Binding SelectedNewTrack}" />
           </VerticalStackLayout>
