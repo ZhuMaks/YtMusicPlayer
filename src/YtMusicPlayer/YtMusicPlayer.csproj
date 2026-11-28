@@ -51,6 +51,18 @@
     <RuntimeIdentifiers>android-arm64</RuntimeIdentifiers>
   </PropertyGroup>
 
+  <!--
+    Android garbage collector: the stop-the-world one instead of the default concurrent one.
+    The concurrent collector marks objects on its own "SGen worker" thread while the app keeps
+    running; on the test phone (Xiaomi, Android 16, full AOT) that thread crashed the app with
+    SIGSEGV (SEGV_ACCERR) while lists were scrolled - it touched heap memory that was already
+    given back. Without it, a full collection pauses the app a little longer, but collections of
+    new objects (almost all of them) are the same.
+  -->
+  <PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
+    <AndroidEnableSGenConcurrent>false</AndroidEnableSGenConcurrent>
+  </PropertyGroup>
+
   <ItemGroup>
     <MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#121212" />
     <MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#121212" BaseSize="128,128" />
