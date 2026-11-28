@@ -326,4 +326,11 @@
   <data name="Stats_ViewsShortManyFormat" xml:space="preserve"><value>{0} переглядів</value></data>
   <data name="Stats_ViewsShortCompactFormat" xml:space="preserve"><value>{0} переглядів</value></data>
   <data name="Playlist_Pause" xml:space="preserve"><value>Пауза</value></data>
+  <data name="Update_Title" xml:space="preserve"><value>Доступне оновлення</value></data>
+  <data name="Update_MessageFormat" xml:space="preserve"><value>Вийшла версія {0} (у вас {1}). Нові версії також лагодять відтворення, коли YouTube щось змінює.</value></data>
+  <data name="Update_Download" xml:space="preserve"><value>Завантажити</value></data>
+  <data name="Settings_CheckUpdates" xml:space="preserve"><value>Перевірити оновлення</value></data>
+  <data name="Settings_CheckingUpdates" xml:space="preserve"><value>Перевіряю…</value></data>
+  <data name="Settings_UpToDate" xml:space="preserve"><value>У вас остання версія.</value></data>
+  <data name="Settings_UpdateCheckFailed" xml:space="preserve"><value>Не вдалося перевірити оновлення. Перевірте з’єднання.</value></data>
 </root>

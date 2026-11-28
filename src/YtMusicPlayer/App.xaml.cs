@@ -56,6 +56,9 @@ public partial class App : Application
         // Which tracks are on the device: read once, so they play offline from the first track.
         _ = downloads.InitializeAsync();
         DownloadLocations.AnnounceToMediaLibrary(downloads);
+
+        // A newer version published on GitHub is offered once a day (fixes for YouTube changes).
+        _ = services.GetRequiredService<UpdateNotifier>().CheckOnStartAsync();
     }
 
     protected override Window CreateWindow(IActivationState? activationState)

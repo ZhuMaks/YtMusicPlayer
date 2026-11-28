@@ -1,3 +1,5 @@
+using YtMusicPlayer.YouTube.Updates;
+using YtMusicPlayer.Core.Updates;
 using CommunityToolkit.Maui;
 using CommunityToolkit.Maui.Media;
 using Microsoft.Extensions.Logging;
@@ -181,6 +183,11 @@ public static class MauiProgram
     private static void RegisterViewModels(IServiceCollection services)
     {
         services.AddSingleton<ViewCounts>();
+
+        // New versions from the GitHub releases of the repository (see UpdateNotifier).
+        services.AddSingleton<IReleaseSource>(_ => new GitHubReleaseSource(new HttpClient { Timeout = TimeSpan.FromSeconds(15) }, "ZhuMaks/YtMusicPlayer"));
+        services.AddSingleton(sp => new UpdateChecker(sp.GetRequiredService<IReleaseSource>(), AppInfo.Current.Version));
+        services.AddSingleton<UpdateNotifier>();
         services.AddSingleton<PlayerViewModel>();
         services.AddSingleton<SidebarViewModel>();
         services.AddSingleton<HomeViewModel>();

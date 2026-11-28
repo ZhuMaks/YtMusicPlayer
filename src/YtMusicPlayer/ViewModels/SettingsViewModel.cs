@@ -21,6 +21,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     private readonly SearchViewModel _search;
     private readonly PlayerViewModel _player;
     private readonly IDialogService _dialogs;
+    private readonly UpdateNotifier _updates;
     private readonly IExternalBrowser _browser;
     private readonly IAuthService _auth;
     private readonly LibrarySyncService _sync;
@@ -43,8 +44,11 @@ public sealed partial class SettingsViewModel : ObservableObject
         AppDownloadConditions downloadConditions,
         PlaybackEnhancements enhancements,
         SmartCacheScheduler smartCache,
-        IDialogService dialogs)
+        IDialogService dialogs,
+        UpdateNotifier updates)
     {
+        _updates = updates;
+        UpdateStatusText = string.Empty;
         _dialogs = dialogs;
         _smartCache = smartCache;
         _enhancements = enhancements;
@@ -297,6 +301,25 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     [RelayCommand]
     private Task SyncNowAsync() => _sync.SyncAsync();
+
+    /// <summary>Under the "Check for updates" button: up to date, or the check failed (an offer is a dialog).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasUpdateStatus))]
+    public partial string UpdateStatusText { get; set; }
+
+    public bool HasUpdateStatus => UpdateStatusText.Length > 0;
+
+    [RelayCommand]
+    private async Task CheckForUpdatesAsync()
+    {
+        UpdateStatusText = AppResources.Settings_CheckingUpdates;
+        UpdateStatusText = await _updates.CheckNowAsync() switch
+        {
+            UpdateCheckResult.UpToDate => AppResources.Settings_UpToDate,
+            UpdateCheckResult.Failed => AppResources.Settings_UpdateCheckFailed,
+            _ => string.Empty,
+        };
+    }
 
     // Google shows the consent page again (the app always asks with prompt=consent), now with Drive access.
     [RelayCommand]

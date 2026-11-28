@@ -161,8 +161,14 @@
             </Label>
             <Label Text="{Binding VersionText}" Style="{StaticResource Secondary}" />
             <Label Text="{loc:Tr Settings_AboutText}" Style="{StaticResource Secondary}" />
-            <Button Text="{loc:Tr Settings_SourceCode}" Style="{StaticResource SecondaryButton}"
-                    HorizontalOptions="Start" Command="{Binding OpenSourceCodeCommand}" />
+            <HorizontalStackLayout Spacing="8">
+              <Button Text="{loc:Tr Settings_CheckUpdates}" Style="{StaticResource SecondaryButton}"
+                      Command="{Binding CheckForUpdatesCommand}" />
+              <Button Text="{loc:Tr Settings_SourceCode}" Style="{StaticResource SecondaryButton}"
+                      Command="{Binding OpenSourceCodeCommand}" />
+            </HorizontalStackLayout>
+            <Label Text="{Binding UpdateStatusText}" Style="{StaticResource Secondary}" FontSize="12"
+                   IsVisible="{Binding HasUpdateStatus}" />
           </VerticalStackLayout>
         </Border>
       </VerticalStackLayout>

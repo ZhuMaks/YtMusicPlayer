@@ -326,4 +326,11 @@
   <data name="Stats_ViewsShortManyFormat" xml:space="preserve"><value>{0} views</value></data>
   <data name="Stats_ViewsShortCompactFormat" xml:space="preserve"><value>{0} views</value></data>
   <data name="Playlist_Pause" xml:space="preserve"><value>Pause</value></data>
+  <data name="Update_Title" xml:space="preserve"><value>Update available</value></data>
+  <data name="Update_MessageFormat" xml:space="preserve"><value>Version {0} is out (you have {1}). New versions also fix playback when YouTube changes something.</value></data>
+  <data name="Update_Download" xml:space="preserve"><value>Download</value></data>
+  <data name="Settings_CheckUpdates" xml:space="preserve"><value>Check for updates</value></data>
+  <data name="Settings_CheckingUpdates" xml:space="preserve"><value>Checking…</value></data>
+  <data name="Settings_UpToDate" xml:space="preserve"><value>You have the latest version.</value></data>
+  <data name="Settings_UpdateCheckFailed" xml:space="preserve"><value>Couldn't check for updates. Check the connection.</value></data>
 </root>

@@ -2913,5 +2913,68 @@ namespace YtMusicPlayer.Resources.Strings {
                 return ResourceManager.GetString("Tip_RightClickItem", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Update available.
+        /// </summary>
+        internal static string Update_Title {
+            get {
+                return ResourceManager.GetString("Update_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Version {0} is out (you have {1}). New versions also fix playback when YouTube changes something..
+        /// </summary>
+        internal static string Update_MessageFormat {
+            get {
+                return ResourceManager.GetString("Update_MessageFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Download.
+        /// </summary>
+        internal static string Update_Download {
+            get {
+                return ResourceManager.GetString("Update_Download", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Check for updates.
+        /// </summary>
+        internal static string Settings_CheckUpdates {
+            get {
+                return ResourceManager.GetString("Settings_CheckUpdates", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Checking….
+        /// </summary>
+        internal static string Settings_CheckingUpdates {
+            get {
+                return ResourceManager.GetString("Settings_CheckingUpdates", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to You have the latest version..
+        /// </summary>
+        internal static string Settings_UpToDate {
+            get {
+                return ResourceManager.GetString("Settings_UpToDate", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Couldn't check for updates. Check the connection..
+        /// </summary>
+        internal static string Settings_UpdateCheckFailed {
+            get {
+                return ResourceManager.GetString("Settings_UpdateCheckFailed", resourceCulture);
+            }
+        }
     }
 }
