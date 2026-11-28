@@ -83,6 +83,14 @@ public sealed class ViewCounts : INotifyPropertyChanged
 
     private async Task FetchAsync(string trackId)
     {
+        // A moment's patience: a search hands over the counts of all its results right after its
+        // rows appear, and a row only scrolled past is not worth a request.
+        await Task.Delay(1200).ConfigureAwait(false);
+        if (_known.ContainsKey(trackId))
+        {
+            return;
+        }
+
         await _slots.WaitAsync().ConfigureAwait(false);
         try
         {

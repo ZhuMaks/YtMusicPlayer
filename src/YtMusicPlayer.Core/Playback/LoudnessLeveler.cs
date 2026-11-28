@@ -15,6 +15,8 @@ namespace YtMusicPlayer.Core.Playback;
 /// </remarks>
 public sealed class LoudnessLeveler : IDisposable
 {
+    private static readonly TimeSpan s_prefetchDelay = TimeSpan.FromSeconds(8);
+
     private readonly PlayerService _player;
     private readonly ILoudnessService _loudness;
     private bool _isEnabled;
@@ -73,6 +75,27 @@ public sealed class LoudnessLeveler : IDisposable
         if (_isEnabled && _player.Queue.Current?.Id == track.Id)
         {
             _player.Gain = GainFor(loudness);
+            _ = PrefetchNextAsync(track);
+        }
+    }
+
+    // The next track's loudness is looked up while this one plays (like its audio link), so the
+    // switch needs no request: a few seconds later, when this track's own start is done.
+    private async Task PrefetchNextAsync(Track current)
+    {
+        await Task.Delay(s_prefetchDelay).ConfigureAwait(false);
+        if (!_isEnabled || _player.Queue.Current?.Id != current.Id || _player.Queue.PeekNext() is not { } next || next.Id == current.Id)
+        {
+            return;
+        }
+
+        try
+        {
+            await _loudness.GetLoudnessDbAsync(next.Id).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // Only a head start: the track asks again when it plays.
         }
     }
 }

@@ -11,23 +11,46 @@ public class PlaybackDataTests
     [InlineData("""..."audioConfig":{"loudnessDb":5.3600006,"perceptualLoudnessDb":-8.6},...""", 5.3600006)]
     [InlineData("""{"loudnessDb":-2}""", -2.0)]
     public void Loudness_IsReadFromThePlayerData(string page, double expected) =>
-        Assert.Equal(expected, YouTubeLoudnessService.Parse(page));
+        Assert.Equal(expected, YouTubeWatchPageService.Parse(page));
 
     [Fact]
     public void Loudness_MissingFromThePage_IsNull() =>
-        Assert.Null(YouTubeLoudnessService.Parse("<html>no player data</html>"));
+        Assert.Null(YouTubeWatchPageService.Parse("<html>no player data</html>"));
 
     [Fact]
     public async Task Loudness_IsFetchedOnce_ThenRemembered()
     {
         var handler = new FakeHttpHandler((_, _) => (HttpStatusCode.OK, """<script>var x = {"loudnessDb":3.5};</script>"""));
-        var service = new YouTubeLoudnessService(new HttpClient(handler), cacheFile: null);
+        var service = new YouTubeWatchPageService(new HttpClient(handler), cacheFile: null);
 
         Assert.Equal(3.5, await service.GetLoudnessDbAsync("abc"));
         Assert.Equal(3.5, await service.GetLoudnessDbAsync("abc"));
 
         var request = Assert.Single(handler.Requests);
         Assert.Equal("https://www.youtube.com/watch?v=abc", request.Request.RequestUri!.ToString());
+    }
+
+    [Fact]
+    public async Task LoudnessAndViews_ComeFromOneDownload()
+    {
+        var handler = new FakeHttpHandler((_, _) => (HttpStatusCode.OK,
+            """<script>var p = {"videoDetails":{"viewCount":"123456789"},"audioConfig":{"loudnessDb":1.5}};</script>"""));
+        var service = new YouTubeWatchPageService(new HttpClient(handler), cacheFile: null);
+
+        var loudness = service.GetLoudnessDbAsync("v1");
+        var views = service.GetViewCountAsync("v1");
+
+        Assert.Equal(1.5, await loudness);
+        Assert.Equal(123_456_789, await views);
+        Assert.Equal(123_456_789, await service.GetViewCountAsync("v1"));
+        Assert.Single(handler.Requests);
+    }
+
+    [Fact]
+    public void Views_AreReadFromThePlayerData()
+    {
+        Assert.Equal(42, YouTubeWatchPageService.ParseViews("""{"viewCount":"42","lengthSeconds":"200"}"""));
+        Assert.Null(YouTubeWatchPageService.ParseViews("<html>no player data</html>"));
     }
 
     [Fact]

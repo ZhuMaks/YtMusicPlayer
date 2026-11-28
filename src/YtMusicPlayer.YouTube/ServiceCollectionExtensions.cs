@@ -24,12 +24,15 @@ public static class ServiceCollectionExtensions
     /// <param name="cacheFolder">Folder for small caches kept between runs (track loudness).</param>
     public static IServiceCollection AddYouTubeServices(this IServiceCollection services, string? cacheFolder = null)
     {
-        services.AddSingleton<ILoudnessService>(_ => new YouTubeLoudnessService(
+        // One watch page download gives the loudness (levelling) and the view count (player).
+        services.AddSingleton(_ => new YouTubeWatchPageService(
             new HttpClient(new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(15) })
             {
                 Timeout = TimeSpan.FromSeconds(15),
             },
             cacheFolder is null ? null : Path.Combine(cacheFolder, "loudness.json")));
+        services.AddSingleton<ILoudnessService>(sp => sp.GetRequiredService<YouTubeWatchPageService>());
+        services.AddSingleton<IVideoStatsService>(sp => sp.GetRequiredService<YouTubeWatchPageService>());
 
         services.TryAddSingleton(TimeProvider.System);
 
@@ -41,7 +44,6 @@ public static class ServiceCollectionExtensions
             new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(15) })));
         services.AddSingleton<ITrackSearchService, YoutubeExplodeSearchService>();
         services.AddSingleton<IPlaylistSearchService, YoutubeExplodePlaylistSearchService>();
-        services.AddSingleton<IVideoStatsService, YoutubeExplodeVideoStatsService>();
         services.AddSingleton<ISearchViewCounts>(_ => new InnertubeSearchViewCounts(new HttpClient(
             new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(15) })
         {

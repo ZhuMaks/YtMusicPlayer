@@ -147,18 +147,10 @@ public sealed partial class SearchViewModel : ObservableObject, IRecipient<Langu
             var views = _searchViews.GetAsync(query, token);
             var tracks = await _search.SearchAsync(query, token);
 
-            // The view counts of all results come with one more search request. They are handed
-            // over before the rows appear (waiting a moment at most), so the rows don't each ask
-            // for their own count; a late answer still fills them in when it comes.
-            if (await Task.WhenAny(views, Task.Delay(1500, token)) == views)
-            {
-                _viewCounts.Remember(await views);
-            }
-            else
-            {
-                _ = views.ContinueWith(t => _viewCounts.Remember(t.Result), CancellationToken.None,
-                    TaskContinuationOptions.OnlyOnRanToCompletion, TaskScheduler.Default);
-            }
+            // The view counts of all results come with one more search request; the rows show at
+            // once and the counts fill in when it answers (rows wait a moment before asking alone).
+            _ = views.ContinueWith(t => _viewCounts.Remember(t.Result), CancellationToken.None,
+                TaskContinuationOptions.OnlyOnRanToCompletion, TaskScheduler.Default);
 
             Results.ReplaceAll(tracks);
             PlaylistResults.ReplaceAll(await playlists);
