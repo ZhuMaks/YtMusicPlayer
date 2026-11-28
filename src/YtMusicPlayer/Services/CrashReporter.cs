@@ -122,6 +122,7 @@ public static class CrashReporter
                 .AppendLine(CultureInfo.InvariantCulture, $"Description: {exit.Description}")
                 .AppendLine(CultureInfo.InvariantCulture, $"Status: {exit.Status}, importance: {exit.Importance}")
                 .AppendLine()
+                .Append(TakeStallReport())
                 .Append(ReadTrace(exit))
                 .ToString();
 
@@ -131,6 +132,22 @@ public static class CrashReporter
         {
             // Diagnostics only.
         }
+    }
+
+    // What the app's own watchdog saw while the main thread was stuck (see MainThreadWatchdog):
+    // first in the report, it is the more telling part.
+    private static string TakeStallReport()
+    {
+        var path = MainThreadWatchdog.StallFile;
+        if (!File.Exists(path))
+        {
+            return string.Empty;
+        }
+
+        var text = File.ReadAllText(path);
+        File.Delete(path);
+        return "=== The app's watchdog ===" + Environment.NewLine + text + Environment.NewLine
+            + "=== Android's report ===" + Environment.NewLine;
     }
 
     private static string ReadTrace(Android.App.ApplicationExitInfo exit)

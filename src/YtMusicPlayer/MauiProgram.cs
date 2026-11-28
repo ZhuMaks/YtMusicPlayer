@@ -41,6 +41,9 @@ public static class MauiProgram
         // Foreground service = background playback + media notification on Android.
         builder.UseMauiCommunityToolkitMediaElement(isAndroidForegroundServiceEnabled: true);
 
+        // Writes down what floods the main thread before Android closes the app as not responding.
+        MainThreadWatchdog.Start();
+
         // Shelves inside the scrolling home page cost less while it scrolls (see the class).
         ShelfTuning.Register();
 
