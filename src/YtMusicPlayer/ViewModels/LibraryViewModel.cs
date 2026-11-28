@@ -17,6 +17,9 @@ public sealed partial class LibraryViewModel : ObservableObject, ITrackListHost,
 {
     private const int RecentCount = 20;
 
+    /// <summary>The id the liked tracks play under (see <see cref="PlayerViewModel.CurrentSourceId"/>).</summary>
+    public const string LikedSourceId = "liked";
+
     private readonly ILibraryRepository _library;
     private readonly IPlaylistRepository _playlists;
     private readonly PlayerViewModel _player;
@@ -146,7 +149,7 @@ public sealed partial class LibraryViewModel : ObservableObject, ITrackListHost,
         }
 
         _player.EnableShuffle();
-        return _player.PlayAsync(LikedTracks.ToList(), Random.Shared.Next(LikedTracks.Count));
+        return _player.PlayAsync(LikedTracks.ToList(), Random.Shared.Next(LikedTracks.Count), LikedSourceId);
     }
 
     [RelayCommand]
@@ -198,7 +201,7 @@ public sealed partial class LibraryViewModel : ObservableObject, ITrackListHost,
             return;
         }
 
-        _ = _player.PlayAsync(LikedTracks.ToList(), LikedTracks.IndexOf(value));
+        _ = _player.PlayAsync(LikedTracks.ToList(), LikedTracks.IndexOf(value), LikedSourceId);
         SelectedLikedTrack = null;
     }
 

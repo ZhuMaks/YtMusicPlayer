@@ -57,13 +57,37 @@
                              Command="{Binding DownloadAllCommand}" SemanticProperties.Description="{loc:Tr Download_All}" ToolTipProperties.Text="{loc:Tr Download_All}" />
                 <ImageButton Grid.Column="4" Source="icon_shuffle.png" Style="{StaticResource RoundTonalButton}"
                              VerticalOptions="Center" Command="{Binding ShufflePlayCommand}" SemanticProperties.Description="{loc:Tr Player_Shuffle}" ToolTipProperties.Text="{loc:Tr Player_Shuffle}" />
-                <ImageButton Grid.Column="5" Source="icon_play.png" Style="{StaticResource RoundPrimaryButton}"
-                             Command="{Binding PlayAllCommand}" SemanticProperties.Description="{loc:Tr Playlist_Play}" ToolTipProperties.Text="{loc:Tr Playlist_Play}" />
+                <!-- While this list plays: pause / play for it, instead of starting it again. -->
+                <ImageButton Grid.Column="5" Style="{StaticResource RoundPrimaryButton}"
+                             Command="{Binding PlayAllCommand}" SemanticProperties.Description="{loc:Tr Playlist_Play}" ToolTipProperties.Text="{loc:Tr Playlist_Play}">
+                  <ImageButton.Source>
+                    <MultiBinding Converter="{StaticResource PlayingSource}" ConverterParameter="icon">
+                      <Binding Path="SourceId" />
+                      <Binding Path="CurrentSourceId" Source="{StaticResource Player}" x:DataType="vm:PlayerViewModel" />
+                      <Binding Path="IsPlaying" Source="{StaticResource Player}" x:DataType="vm:PlayerViewModel" />
+                    </MultiBinding>
+                  </ImageButton.Source>
+                </ImageButton>
               </Grid>
 
               <!-- Desktop: text buttons; FlexLayout wraps them onto a second line when the window is narrow. -->
               <FlexLayout Wrap="Wrap" IsVisible="{OnPlatform WinUI=True, Default=False}">
-                <Button Margin="0,0,8,8" Text="{loc:Tr Playlist_Play}" ImageSource="icon_play.png" Style="{StaticResource PrimaryButton}" Command="{Binding PlayAllCommand}" />
+                <Button Margin="0,0,8,8" Style="{StaticResource PrimaryButton}" Command="{Binding PlayAllCommand}">
+                  <Button.Text>
+                    <MultiBinding Converter="{StaticResource PlayingSource}" ConverterParameter="text">
+                      <Binding Path="SourceId" />
+                      <Binding Path="CurrentSourceId" Source="{StaticResource Player}" x:DataType="vm:PlayerViewModel" />
+                      <Binding Path="IsPlaying" Source="{StaticResource Player}" x:DataType="vm:PlayerViewModel" />
+                    </MultiBinding>
+                  </Button.Text>
+                  <Button.ImageSource>
+                    <MultiBinding Converter="{StaticResource PlayingSource}" ConverterParameter="icon">
+                      <Binding Path="SourceId" />
+                      <Binding Path="CurrentSourceId" Source="{StaticResource Player}" x:DataType="vm:PlayerViewModel" />
+                      <Binding Path="IsPlaying" Source="{StaticResource Player}" x:DataType="vm:PlayerViewModel" />
+                    </MultiBinding>
+                  </Button.ImageSource>
+                </Button>
                 <Button Margin="0,0,8,8" Text="{loc:Tr Player_Shuffle}" ImageSource="icon_shuffle.png" Style="{StaticResource SecondaryButton}" Command="{Binding ShufflePlayCommand}" />
                 <Button Margin="0,0,8,8" Text="{loc:Tr Download_All}" ImageSource="icon_download.png" Style="{StaticResource SecondaryButton}" Command="{Binding DownloadAllCommand}" />
 

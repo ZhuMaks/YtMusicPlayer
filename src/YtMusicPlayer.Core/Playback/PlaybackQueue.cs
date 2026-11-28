@@ -63,6 +63,24 @@ public sealed class PlaybackQueue
         ? []
         : _order.Skip(_position + 1).Select(i => _tracks[i]).ToList();
 
+    /// <summary>Tracks already played before the current one, in play order (oldest first).</summary>
+    public IReadOnlyList<Track> History => _position <= 0
+        ? []
+        : _order.Take(_position).Select(i => _tracks[i]).ToList();
+
+    /// <summary>
+    /// Goes back to a track that already played (index into <see cref="History"/>, 0 = the first
+    /// one). The tracks after it stay where they are, so the queue can be played on from there.
+    /// </summary>
+    public Track? JumpToHistory(int historyIndex)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(historyIndex);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(historyIndex, Math.Max(_position, 0));
+
+        SetPosition(historyIndex);
+        return Current;
+    }
+
     /// <summary>
     /// Jumps <paramref name="upcomingIndex"/> + 1 tracks forward
     /// (index into <see cref="Upcoming"/>, so 0 = the next track).

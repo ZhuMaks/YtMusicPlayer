@@ -46,8 +46,9 @@ public sealed class PlaylistOpener
             PlaylistSource.Community => new PlaylistRequest(
                 playlist.Title,
                 playlist.ThumbnailUrl,
-                ct => _publicPlaylists.GetTracksAsync(playlist.Id, ct)),
-            _ => new PlaylistRequest(playlist.Title, playlist.ThumbnailUrl, ct => _youTubePlaylists.GetTracksAsync(playlist.Id, ct)),
+                ct => _publicPlaylists.GetTracksAsync(playlist.Id, ct),
+                SourceId: playlist.Id),
+            _ => new PlaylistRequest(playlist.Title, playlist.ThumbnailUrl, ct => _youTubePlaylists.GetTracksAsync(playlist.Id, ct), SourceId: playlist.Id),
         };
     }
 }

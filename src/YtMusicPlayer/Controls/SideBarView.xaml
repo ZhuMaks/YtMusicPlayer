@@ -106,10 +106,21 @@
           <Border Style="{StaticResource HoverSurface}" StrokeThickness="0" StrokeShape="RoundRectangle 8" Padding="8,7" Margin="0,0,4,2"
                   controls:ItemMenu.Command="{Binding ShowCommand, Source={StaticResource PlaylistMenu}, x:DataType=services:PlaylistMenu}"
                   controls:ItemMenu.Parameter="{Binding .}">
-            <VerticalStackLayout Spacing="1">
-              <Label Text="{Binding Title}" FontSize="14" LineBreakMode="TailTruncation" />
-              <Label Text="{Binding TrackCount, Converter={StaticResource LocalizedFormat}, ConverterParameter=Common_TrackCountFormat}" Style="{StaticResource Secondary}" FontSize="12" />
-            </VerticalStackLayout>
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+              <VerticalStackLayout Spacing="1">
+                <Label Text="{Binding Title}" FontSize="14" LineBreakMode="TailTruncation" />
+                <Label Text="{Binding TrackCount, Converter={StaticResource LocalizedFormat}, ConverterParameter=Common_TrackCountFormat}" Style="{StaticResource Secondary}" FontSize="12" />
+              </VerticalStackLayout>
+              <!-- Playing now: the equalizer at the end of the row. -->
+              <Image Grid.Column="1" Source="icon_equalizer_white.png" WidthRequest="16" HeightRequest="16" VerticalOptions="Center">
+                <Image.IsVisible>
+                  <MultiBinding Converter="{StaticResource PlayingSource}">
+                    <Binding Path="Id" />
+                    <Binding Path="CurrentSourceId" Source="{StaticResource Player}" x:DataType="vm:PlayerViewModel" />
+                  </MultiBinding>
+                </Image.IsVisible>
+              </Image>
+            </Grid>
           </Border>
         </DataTemplate>
       </CollectionView.ItemTemplate>

@@ -82,6 +82,7 @@ public sealed partial class PlaylistViewModel : ObservableObject, IQueryAttribut
             Title = request.Title;
             ThumbnailUrl = request.ThumbnailUrl;
             IsOwnPlaylist = request.OwnPlaylistId is not null;
+            OnPropertyChanged(nameof(SourceId));
             LoadCommand.Execute(null);
         }
     }
@@ -142,7 +143,24 @@ public sealed partial class PlaylistViewModel : ObservableObject, IQueryAttribut
     }
 
     [RelayCommand]
-    private Task PlayAllAsync() => Tracks.Count == 0 ? Task.CompletedTask : _player.PlayAsync(Tracks.ToList(), 0);
+    private Task PlayAllAsync()
+    {
+        if (Tracks.Count == 0)
+        {
+            return Task.CompletedTask;
+        }
+
+        // This list is already playing: the button is play / pause for it, not "start over".
+        if (SourceId is { } id && _player.CurrentSourceId == id && _player.CurrentTrack is not null)
+        {
+            return _player.TogglePlayPauseCommand.ExecuteAsync(null);
+        }
+
+        return _player.PlayAsync(Tracks.ToList(), 0, SourceId);
+    }
+
+    /// <summary>The id this list plays under (see <see cref="PlayerViewModel.CurrentSourceId"/>).</summary>
+    public string? SourceId => _request?.PlayingId;
 
     [RelayCommand]
     private Task ShufflePlayAsync()
@@ -153,7 +171,7 @@ public sealed partial class PlaylistViewModel : ObservableObject, IQueryAttribut
         }
 
         _player.EnableShuffle();
-        return _player.PlayAsync(Tracks.ToList(), Random.Shared.Next(Tracks.Count));
+        return _player.PlayAsync(Tracks.ToList(), Random.Shared.Next(Tracks.Count), SourceId);
     }
 
     /// <summary>Downloads every track of the list that is not on the device yet.</summary>
@@ -263,7 +281,7 @@ public sealed partial class PlaylistViewModel : ObservableObject, IQueryAttribut
             return;
         }
 
-        _ = _player.PlayAsync(Tracks.ToList(), Tracks.IndexOf(value));
+        _ = _player.PlayAsync(Tracks.ToList(), Tracks.IndexOf(value), SourceId);
         SelectedTrack = null;
     }
 

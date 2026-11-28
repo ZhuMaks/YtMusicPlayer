@@ -240,6 +240,13 @@ public sealed class PlayerService : IDisposable
         return PlayCurrentAsync();
     }
 
+    /// <summary>Plays a track of the queue that already played again (index into <see cref="PlaybackQueue.History"/>).</summary>
+    public Task JumpToHistoryAsync(int historyIndex)
+    {
+        _queue.JumpToHistory(historyIndex);
+        return PlayCurrentAsync();
+    }
+
     /// <summary>Stops playback.</summary>
     public void Stop()
     {

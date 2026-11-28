@@ -10,6 +10,15 @@ public partial class QueuePage : ContentPage
 
     private readonly PlayerViewModel _player;
     private bool _narrow;
+    private double _listOffset;
+
+    // The list that shows the queue on this platform.
+    private CollectionView QueueList =>
+#if WINDOWS
+        UpNextList;
+#else
+        PhoneLayout;
+#endif
 
     public QueuePage(PlayerViewModel player)
     {
@@ -27,8 +36,18 @@ public partial class QueuePage : ContentPage
 
         // The page is short-lived, PlayerViewModel lives for the whole app: attach the bindings
         // only while the page is on screen, so the long-lived object never keeps a dead page alive.
-        Loaded += (_, _) => BindingContext = player;
-        Unloaded += (_, _) => BindingContext = null;
+        Loaded += (_, _) =>
+        {
+            BindingContext = player;
+            player.QueueEntriesChanged += OnQueueEntriesChanged;
+            Dispatcher.Dispatch(() => ScrollToCurrent(animate: false, force: true));
+        };
+        Unloaded += (_, _) =>
+        {
+            player.QueueEntriesChanged -= OnQueueEntriesChanged;
+            BindingContext = null;
+        };
+        QueueList.Scrolled += (_, e) => _listOffset = e.VerticalOffset;
     }
 
     // Wide window: now playing on the left, up next on the right. Narrow: the now playing column
@@ -70,9 +89,33 @@ public partial class QueuePage : ContentPage
         // Narrow: the list scrolls, so a fixed share of the height is enough.
         var columnWidth = narrow ? width - 48 : (width - 48 - 36) * 2 / 5;
         var byHeight = narrow ? height * 0.45 : height - 16 - 250;
-        var cover = Math.Clamp(Math.Min(Math.Min(columnWidth, 440), byHeight), 140, 400);
+        // Up to 560 px on a big screen, so a maximized window is filled instead of leaving a gap.
+        var cover = Math.Clamp(Math.Min(Math.Min(columnWidth, 560), byHeight), 140, 560);
         DesktopCover.WidthRequest = cover;
         DesktopCover.HeightRequest = cover;
+    }
+
+    // The track changed: keep the playing row in view with the one before it above, so what just
+    // played stays visible. When the list head holds the player itself (phone, narrow window), the
+    // list is only moved if the user has scrolled down into the queue - otherwise the cover and
+    // controls they are looking at would jump away.
+    private void OnQueueEntriesChanged(object? sender, EventArgs e) => Dispatcher.Dispatch(() => ScrollToCurrent(animate: true, force: false));
+
+    private void ScrollToCurrent(bool animate, bool force)
+    {
+        var index = _player.CurrentEntryIndex;
+        if (index < 0 || index >= _player.QueueEntries.Count)
+        {
+            return;
+        }
+
+        var headHoldsPlayer = DeviceInfo.Platform == DevicePlatform.Android || _narrow;
+        if (headHoldsPlayer && (force || _listOffset < 400))
+        {
+            return;
+        }
+
+        QueueList.ScrollTo(Math.Max(0, index - 1), position: ScrollToPosition.Start, animate: animate);
     }
 
     // The CollectionView already moved the item in UpNext; the view model makes the queue follow.

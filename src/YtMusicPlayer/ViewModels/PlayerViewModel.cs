@@ -26,6 +26,9 @@ public sealed partial class PlayerViewModel : ObservableObject, ITrackListHost, 
     private const string AutoplayKey = "player.autoplay";
 
     // The "Up next" list shows this many tracks (a radio queue can grow long).
+    // The queue list shows this many earlier and later tracks around the playing one.
+    // Fewer on a phone: there the earlier tracks sit between the player and what comes next.
+    private static readonly int s_maxBeforeShown = DeviceInfo.Platform == DevicePlatform.Android ? 20 : 50;
     private const int MaxUpNextShown = 100;
 
     private readonly PlayerService _player;
@@ -120,7 +123,14 @@ public sealed partial class PlayerViewModel : ObservableObject, ITrackListHost, 
     public event EventHandler? LibraryChanged;
 
     /// <summary>Tracks after the current one, for the "Up next" page.</summary>
-    public BulkObservableCollection<Track> UpNext { get; } = [];
+    /// <summary>The queue around the playing track: earlier tracks, the current one, the next ones.</summary>
+    public BulkObservableCollection<QueueEntry> QueueEntries { get; } = [];
+
+    /// <summary>Position of the playing track in <see cref="QueueEntries"/> (-1 when nothing plays).</summary>
+    public int CurrentEntryIndex { get; private set; } = -1;
+
+    /// <summary>Raised after <see cref="QueueEntries"/> was rebuilt, so the page can scroll to the playing track.</summary>
+    public event EventHandler? QueueEntriesChanged;
 
     /// <summary>Track shown in the player bar.</summary>
     [ObservableProperty]
@@ -232,7 +242,7 @@ public sealed partial class PlayerViewModel : ObservableObject, ITrackListHost, 
 
     /// <summary>"Up next" track the user tapped; plays it.</summary>
     [ObservableProperty]
-    public partial Track? SelectedUpNext { get; set; }
+    public partial QueueEntry? SelectedQueueEntry { get; set; }
 
     public bool HasCurrentTrack => CurrentTrack is not null;
 
@@ -264,10 +274,22 @@ public sealed partial class PlayerViewModel : ObservableObject, ITrackListHost, 
 
     public double RepeatOpacity => RepeatMode == RepeatMode.Off ? 0.45 : 1;
 
+    /// <summary>
+    /// The playlist or mix the queue was started from (its id), or null for a radio, a search
+    /// result or a single track. Cards and playlist pages compare it with their own id to show
+    /// "playing now".
+    /// </summary>
+    [ObservableProperty]
+    public partial string? CurrentSourceId { get; set; }
+
     /// <summary>Plays <paramref name="tracks"/> starting at <paramref name="startIndex"/>.</summary>
-    public Task PlayAsync(IReadOnlyList<Track> tracks, int startIndex)
+    /// <param name="tracks">The new queue.</param>
+    /// <param name="startIndex">Where to start in it.</param>
+    /// <param name="sourceId">The playlist or mix the tracks come from (see <see cref="CurrentSourceId"/>).</param>
+    public Task PlayAsync(IReadOnlyList<Track> tracks, int startIndex, string? sourceId = null)
     {
         ErrorText = string.Empty;
+        CurrentSourceId = sourceId;
         return _player.PlayAsync(tracks, startIndex);
     }
 
@@ -275,6 +297,7 @@ public sealed partial class PlayerViewModel : ObservableObject, ITrackListHost, 
     public Task StartRadioAsync(Track seed)
     {
         ErrorText = string.Empty;
+        CurrentSourceId = null;
         return _autoplay.StartRadioAsync(seed);
     }
 
@@ -347,6 +370,7 @@ public sealed partial class PlayerViewModel : ObservableObject, ITrackListHost, 
     {
         ArgumentNullException.ThrowIfNull(session);
         ErrorText = string.Empty;
+        CurrentSourceId = null;
         return _player.ResumeAsync(session.Tracks, session.Position);
     }
 
@@ -502,7 +526,14 @@ public sealed partial class PlayerViewModel : ObservableObject, ITrackListHost, 
     /// the list has already moved the item, the queue follows it).
     /// </summary>
     [RelayCommand]
-    private void SaveUpNextOrder() => _player.Queue.ReorderUpcoming(UpNext.Select(t => t.Id).ToList());
+    private void SaveUpNextOrder()
+    {
+        // The rows below the playing one, in their new order, are the new "up next". A row dragged
+        // above the playing track is not moved into the past: it simply keeps its place.
+        var current = QueueEntries.ToList().FindIndex(e => e.IsCurrent);
+        var upcoming = QueueEntries.Skip(current + 1).Where(e => e.Kind == QueueEntryKind.Next).Select(e => e.Track.Id).ToList();
+        _player.Queue.ReorderUpcoming(upcoming);
+    }
 
     [RelayCommand]
     private async Task ToggleLikeAsync()
@@ -604,19 +635,21 @@ public sealed partial class PlayerViewModel : ObservableObject, ITrackListHost, 
 
     private static string BoolText(bool value) => value ? "true" : "false";
 
-    partial void OnSelectedUpNextChanged(Track? value)
+    // A tap on an earlier track goes back to it, on a later one jumps ahead to it.
+    partial void OnSelectedQueueEntryChanged(QueueEntry? value)
     {
         if (value is null)
         {
             return;
         }
 
-        var index = UpNext.IndexOf(value);
-        SelectedUpNext = null;
-        if (index >= 0)
+        SelectedQueueEntry = null;
+        _ = value.Kind switch
         {
-            _ = _player.JumpToUpcomingAsync(index);
-        }
+            QueueEntryKind.Before => _player.JumpToHistoryAsync(value.Index),
+            QueueEntryKind.Next => _player.JumpToUpcomingAsync(value.Index),
+            _ => Task.CompletedTask,
+        };
     }
 
     private void OnQueueCurrentChanged(object? sender, Track? track) => OnUi(() =>
@@ -628,7 +661,30 @@ public sealed partial class PlayerViewModel : ObservableObject, ITrackListHost, 
 
     private void OnQueueChanged(object? sender, EventArgs e) => OnUi(() =>
     {
-        UpNext.ReplaceAll(_player.Queue.Upcoming.Take(MaxUpNextShown));
+        var queue = _player.Queue;
+        var history = queue.History;
+        var skip = Math.Max(0, history.Count - s_maxBeforeShown);
+        var entries = new List<QueueEntry>(s_maxBeforeShown + 1 + MaxUpNextShown);
+        for (var i = skip; i < history.Count; i++)
+        {
+            entries.Add(new QueueEntry(history[i], QueueEntryKind.Before, i));
+        }
+
+        CurrentEntryIndex = -1;
+        if (queue.Current is { } current)
+        {
+            CurrentEntryIndex = entries.Count;
+            entries.Add(new QueueEntry(current, QueueEntryKind.Current, 0));
+        }
+
+        var upcoming = queue.Upcoming;
+        for (var i = 0; i < upcoming.Count && i < MaxUpNextShown; i++)
+        {
+            entries.Add(new QueueEntry(upcoming[i], QueueEntryKind.Next, i));
+        }
+
+        QueueEntries.ReplaceAll(entries);
+        QueueEntriesChanged?.Invoke(this, EventArgs.Empty);
     });
 
     // Records the play in the history and shows whether the new track is liked.

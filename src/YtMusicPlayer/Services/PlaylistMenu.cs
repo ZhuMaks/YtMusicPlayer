@@ -98,12 +98,12 @@ public sealed partial class PlaylistMenu
 
         if (choice == AppResources.Playlist_Play)
         {
-            await _player.PlayAsync(tracks, 0);
+            await _player.PlayAsync(tracks, 0, request.PlayingId);
         }
         else if (choice == AppResources.Player_Shuffle)
         {
             _player.EnableShuffle();
-            await _player.PlayAsync(tracks, Random.Shared.Next(tracks.Count));
+            await _player.PlayAsync(tracks, Random.Shared.Next(tracks.Count), request.PlayingId);
         }
         else if (choice == AppResources.Download_All)
         {

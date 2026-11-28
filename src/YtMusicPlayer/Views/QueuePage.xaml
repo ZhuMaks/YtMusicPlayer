@@ -24,7 +24,7 @@
 
         <ScrollView x:Name="NowPlayingPane" VerticalScrollBarVisibility="Never">
           <!-- Like the phone: cover, title with like and "more", the numbers, a row of round buttons. -->
-          <VerticalStackLayout x:Name="NowPlayingSummary" Spacing="12" MaximumWidthRequest="440" Padding="0,0,0,16">
+          <VerticalStackLayout x:Name="NowPlayingSummary" Spacing="12" MaximumWidthRequest="600" Padding="0,0,0,16" VerticalOptions="Center">
             <Label Text="{loc:Tr Queue_NowPlaying}" Style="{StaticResource Caption}" />
             <!-- Sized by the page to the window (QueuePage.xaml.cs), so the buttons stay on screen. -->
             <Border x:Name="DesktopCover" StrokeThickness="0" StrokeShape="RoundRectangle 12" BackgroundColor="{StaticResource Surface}"
@@ -89,13 +89,13 @@
         </ScrollView>
 
         <!-- Right: what plays next. Its heading is the head of the list, so it scrolls with it. -->
-        <CollectionView x:Name="UpNextList" Grid.Column="1"
+        <CollectionView x:Name="UpNextList" Grid.Column="1" ItemsUpdatingScrollMode="KeepScrollOffset"
                         CanReorderItems="True"
                         ReorderCompleted="OnReorderCompleted"
-                        ItemsSource="{Binding UpNext}"
-                        ItemTemplate="{StaticResource TrackRowTemplate}"
+                        ItemsSource="{Binding QueueEntries}"
+                        ItemTemplate="{StaticResource QueueRowTemplate}"
                         SelectionMode="Single"
-                        SelectedItem="{Binding SelectedUpNext}">
+                        SelectedItem="{Binding SelectedQueueEntry}">
           <CollectionView.Header>
             <VerticalStackLayout Spacing="6" Padding="0,0,0,8">
               <!-- Narrow window: the now playing column is moved in here (above "Up next"). -->
@@ -123,10 +123,10 @@
                       Margin="12,0"
                       CanReorderItems="True"
                       ReorderCompleted="OnReorderCompleted"
-                      ItemsSource="{Binding UpNext}"
-                      ItemTemplate="{StaticResource TrackRowTemplate}"
+                      ItemsSource="{Binding QueueEntries}"
+                      ItemTemplate="{StaticResource QueueRowTemplate}"
                       SelectionMode="Single"
-                      SelectedItem="{Binding SelectedUpNext}">
+                      SelectedItem="{Binding SelectedQueueEntry}">
         <CollectionView.Header>
           <VerticalStackLayout Padding="4,12,4,8" Spacing="10">
             <Border StrokeThickness="0" StrokeShape="RoundRectangle 12" BackgroundColor="{StaticResource Surface}"

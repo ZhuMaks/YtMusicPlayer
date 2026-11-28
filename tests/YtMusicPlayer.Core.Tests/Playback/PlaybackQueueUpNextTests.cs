@@ -23,6 +23,39 @@ public class PlaybackQueueUpNextTests
     }
 
     [Fact]
+    public void History_ListsTracksBeforeCurrent_AndStaysAfterMovingOn()
+    {
+        var queue = new PlaybackQueue();
+        queue.Load(s_tracks, startIndex: 1);
+        queue.MoveNext();
+
+        Assert.Equal(["a", "b"], queue.History.Select(t => t.Id));
+        Assert.Equal("c", queue.Current?.Id);
+    }
+
+    [Fact]
+    public void JumpToHistory_GoesBack_AndKeepsTheRestOfTheQueue()
+    {
+        var queue = new PlaybackQueue();
+        queue.Load(s_tracks, startIndex: 2);
+
+        var current = queue.JumpToHistory(0);
+
+        Assert.Equal("a", current?.Id);
+        Assert.Empty(queue.History);
+        Assert.Equal(["b", "c", "d"], queue.Upcoming.Select(t => t.Id));
+    }
+
+    [Fact]
+    public void JumpToHistory_OutOfRange_Throws()
+    {
+        var queue = new PlaybackQueue();
+        queue.Load(s_tracks, startIndex: 1);
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => queue.JumpToHistory(1));
+    }
+
+    [Fact]
     public void JumpToUpcoming_SelectsThatTrack()
     {
         var queue = new PlaybackQueue();

@@ -327,4 +327,5 @@
   <data name="Stats_ViewsShortFewFormat" xml:space="preserve"><value>{0} перегляди</value></data>
   <data name="Stats_ViewsShortManyFormat" xml:space="preserve"><value>{0} переглядів</value></data>
   <data name="Stats_ViewsShortCompactFormat" xml:space="preserve"><value>{0} переглядів</value></data>
+  <data name="Playlist_Pause" xml:space="preserve"><value>Пауза</value></data>
 </root>

@@ -327,4 +327,5 @@
   <data name="Stats_ViewsShortFewFormat" xml:space="preserve"><value>{0} views</value></data>
   <data name="Stats_ViewsShortManyFormat" xml:space="preserve"><value>{0} views</value></data>
   <data name="Stats_ViewsShortCompactFormat" xml:space="preserve"><value>{0} views</value></data>
+  <data name="Playlist_Pause" xml:space="preserve"><value>Pause</value></data>
 </root>

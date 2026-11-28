@@ -14,6 +14,7 @@
   <converters:UrlToImageSourceConverter x:Key="UrlToImage" />
   <loc:LocalizedFormatConverter x:Key="LocalizedFormat" />
   <converters:ArtistWithViewsConverter x:Key="ArtistWithViews" />
+  <converters:PlayingSourceConverter x:Key="PlayingSource" />
 
   <!--
     One row of a track list (search, playlists, liked, up next).
@@ -69,6 +70,45 @@
       <ImageButton Grid.Column="3" Source="icon_more.png" Style="{StaticResource IconButton}"
                    Command="{Binding ShowCommand, Source={StaticResource TrackMenu}, x:DataType=services:TrackMenu}"
                    CommandParameter="{Binding .}" ToolTipProperties.Text="{loc:Tr Common_More}" SemanticProperties.Description="{loc:Tr Common_More}" />
+    </Grid>
+  </DataTemplate>
+
+  <!--
+    A row of the queue on Now playing (vm:QueueEntry): the same look as a track row, plus where it
+    stands - earlier tracks are dimmed, the playing one is tinted with the equalizer on its cover.
+  -->
+  <DataTemplate x:Key="QueueRowTemplate" x:DataType="vm:QueueEntry">
+    <Grid Style="{StaticResource HoverSurface}" ColumnDefinitions="56,*,Auto,Auto" ColumnSpacing="12" Padding="8,6,0,6"
+          controls:ItemMenu.Command="{Binding ShowCommand, Source={StaticResource TrackMenu}, x:DataType=services:TrackMenu}"
+          controls:ItemMenu.Parameter="{Binding Track}" Background="{Binding RowBackground}">
+      <Border WidthRequest="56" HeightRequest="56" StrokeThickness="0" StrokeShape="RoundRectangle 6"
+              BackgroundColor="{StaticResource Surface}" Opacity="{Binding Opacity}">
+        <Grid>
+          <Image Source="{Binding Track.ThumbnailUrl}" Aspect="AspectFill" />
+          <Grid BackgroundColor="#99000000" IsVisible="{Binding IsCurrent}">
+            <Image Source="icon_equalizer_white.png" WidthRequest="22" HeightRequest="22"
+                   HorizontalOptions="Center" VerticalOptions="Center" />
+          </Grid>
+        </Grid>
+      </Border>
+      <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2" Opacity="{Binding Opacity}">
+        <Label Text="{Binding Track.Title}" FontAttributes="Bold" LineBreakMode="TailTruncation" />
+        <Label Style="{StaticResource Secondary}" LineBreakMode="TailTruncation">
+          <Label.Text>
+            <MultiBinding Converter="{StaticResource ArtistWithViews}">
+              <Binding Path="Track.Artist" />
+              <Binding Path="Track.Id" />
+              <Binding Path="Version" Source="{StaticResource ViewCounts}" x:DataType="services:ViewCounts" />
+            </MultiBinding>
+          </Label.Text>
+        </Label>
+      </VerticalStackLayout>
+      <Label Grid.Column="2" Text="{Binding Track.Duration, Converter={StaticResource TimeText}}" Style="{StaticResource Secondary}"
+             VerticalOptions="Center" Opacity="{Binding Opacity}" />
+      <ImageButton Grid.Column="3" Source="icon_more.png" Style="{StaticResource IconButton}"
+                   Command="{Binding ShowCommand, Source={StaticResource TrackMenu}, x:DataType=services:TrackMenu}"
+                   CommandParameter="{Binding Track}" ToolTipProperties.Text="{loc:Tr Common_More}"
+                   SemanticProperties.Description="{loc:Tr Common_More}" />
     </Grid>
   </DataTemplate>
 
@@ -152,6 +192,17 @@
             </BoxView>
             <Label Text="{Binding Title}" FontSize="17" FontAttributes="Bold" TextColor="White"
                    VerticalOptions="End" Margin="10,0,10,10" LineBreakMode="TailTruncation" />
+            <!-- This mix is playing now: an accent badge with the equalizer (as on the playing row). -->
+            <Border WidthRequest="30" HeightRequest="30" StrokeThickness="0" StrokeShape="RoundRectangle 15"
+                    BackgroundColor="{StaticResource Primary}" HorizontalOptions="End" VerticalOptions="Start" Margin="8">
+              <Border.IsVisible>
+                <MultiBinding Converter="{StaticResource PlayingSource}">
+                  <Binding Path="Playlist.Id" />
+                  <Binding Path="CurrentSourceId" Source="{StaticResource Player}" x:DataType="vm:PlayerViewModel" />
+                </MultiBinding>
+              </Border.IsVisible>
+              <Image Source="icon_equalizer_white.png" WidthRequest="16" HeightRequest="16" HorizontalOptions="Center" VerticalOptions="Center" />
+            </Border>
           </Grid>
         </Border>
         <Label Text="{Binding Subtitle}" Style="{StaticResource Secondary}" FontSize="12"
@@ -172,6 +223,17 @@
             <Label Text="♫" FontSize="40" HorizontalOptions="Center" VerticalOptions="Center"
                    TextColor="{StaticResource TextSecondary}" />
             <Image Source="{Binding ThumbnailUrl}" Aspect="AspectFill" />
+            <!-- This playlist is playing now: an accent badge with the equalizer (as on the playing row). -->
+            <Border WidthRequest="30" HeightRequest="30" StrokeThickness="0" StrokeShape="RoundRectangle 15"
+                    BackgroundColor="{StaticResource Primary}" HorizontalOptions="End" VerticalOptions="Start" Margin="8">
+              <Border.IsVisible>
+                <MultiBinding Converter="{StaticResource PlayingSource}">
+                  <Binding Path="Id" />
+                  <Binding Path="CurrentSourceId" Source="{StaticResource Player}" x:DataType="vm:PlayerViewModel" />
+                </MultiBinding>
+              </Border.IsVisible>
+              <Image Source="icon_equalizer_white.png" WidthRequest="16" HeightRequest="16" HorizontalOptions="Center" VerticalOptions="Center" />
+            </Border>
           </Grid>
         </Border>
         <Label Text="{Binding Title}" FontAttributes="Bold" LineBreakMode="TailTruncation" WidthRequest="140" HorizontalOptions="Start" />
