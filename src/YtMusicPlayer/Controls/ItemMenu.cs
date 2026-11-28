@@ -14,6 +14,8 @@ namespace YtMusicPlayer.Controls;
 ///   the same view whose click selects the item, so tap and hold both keep working.
 /// - Windows: the RightTapped event (mouse right button, a pen barrel button or a touch hold).
 /// The parameter is read at the moment of the press, because lists reuse their views for other items.
+/// In a list whose items can be dragged (own playlist, up next) holding also starts the drag on
+/// Android, so there the menu opens only if the finger is lifted without moving.
 /// </remarks>
 public static class ItemMenu
 {
@@ -84,8 +86,23 @@ public static class ItemMenu
         {
             // The usual "held" vibration of Android; needs no permission.
             target.PerformHapticFeedback(Android.Views.FeedbackConstants.LongPress);
-            Invoke(view);
             e.Handled = true; // no tap after the hold
+
+            // In a list whose items can be dragged, holding also starts a drag. The menu then
+            // waits for the finger: lifted where it was - the menu; moved - it was a drag.
+            if (IsInReorderableList(view))
+            {
+                TouchRelease.WhenReleased(target.Context!, moved =>
+                {
+                    if (!moved)
+                    {
+                        Invoke(view);
+                    }
+                });
+                return;
+            }
+
+            Invoke(view);
         };
 #elif WINDOWS
         if (view.Handler?.PlatformView is not Microsoft.UI.Xaml.UIElement native
@@ -104,6 +121,19 @@ public static class ItemMenu
     }
 
 #if ANDROID
+    private static bool IsInReorderableList(Element view)
+    {
+        for (var parent = view.Parent; parent is not null; parent = parent.Parent)
+        {
+            if (parent is ReorderableItemsView list)
+            {
+                return list.CanReorderItems;
+            }
+        }
+
+        return false;
+    }
+
     private static Android.Graphics.Drawables.RippleDrawable CreateRipple(Android.Content.Context context)
     {
         var radius = 10 * context.Resources!.DisplayMetrics!.Density;
