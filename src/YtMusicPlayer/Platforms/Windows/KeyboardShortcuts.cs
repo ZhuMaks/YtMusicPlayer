@@ -2,12 +2,14 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Windows.System;
 using YtMusicPlayer.Core.Playback;
+using YtMusicPlayer.ViewModels;
 
 namespace YtMusicPlayer.Platforms.Windows;
 
 /// <summary>
 /// Player keyboard shortcuts on Windows, as in YouTube Music / Spotify:
-/// ← / → seek 5 seconds, Space play/pause, Ctrl+← / Ctrl+→ previous/next track.
+/// ← / → seek 5 seconds, Space play/pause, Ctrl+← / Ctrl+→ previous/next track,
+/// ↑ / ↓ volume up / down by 5 %, M mute / unmute.
 /// </summary>
 /// <remarks>
 /// .NET MAUI has no cross-platform keyboard events, so this hooks the native WinUI window.
@@ -17,18 +19,19 @@ namespace YtMusicPlayer.Platforms.Windows;
 internal static class KeyboardShortcuts
 {
     private static readonly TimeSpan s_seekStep = TimeSpan.FromSeconds(5);
+    private const double VolumeStep = 0.05;
 
-    public static void Attach(Microsoft.UI.Xaml.Window window, PlayerService player)
+    public static void Attach(Microsoft.UI.Xaml.Window window, PlayerService player, PlayerViewModel viewModel)
     {
         if (window.Content is not Microsoft.UI.Xaml.UIElement root)
         {
             return;
         }
 
-        root.PreviewKeyDown += (_, e) => OnPreviewKeyDown(e, player);
+        root.PreviewKeyDown += (_, e) => OnPreviewKeyDown(e, player, viewModel);
     }
 
-    private static void OnPreviewKeyDown(KeyRoutedEventArgs e, PlayerService player)
+    private static void OnPreviewKeyDown(KeyRoutedEventArgs e, PlayerService player, PlayerViewModel viewModel)
     {
         if (e.OriginalSource is TextBox or AutoSuggestBox or PasswordBox)
         {
@@ -37,6 +40,23 @@ internal static class KeyboardShortcuts
 
         var ctrl = Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Control)
             .HasFlag(global::Windows.UI.Core.CoreVirtualKeyStates.Down);
+
+        // Volume goes through the view model: it moves the slider and is remembered for next time.
+        // Rounded to whole steps, so 5 x up and 5 x down lands exactly where it started.
+        if (!ctrl && e.Key is VirtualKey.Up or VirtualKey.Down)
+        {
+            var step = e.Key == VirtualKey.Up ? VolumeStep : -VolumeStep;
+            viewModel.Volume = Math.Clamp(Math.Round((viewModel.Volume + step) / VolumeStep) * VolumeStep, 0, 1);
+            e.Handled = true;
+            return;
+        }
+
+        if (!ctrl && e.Key == VirtualKey.M)
+        {
+            viewModel.ToggleMuteCommand.Execute(null);
+            e.Handled = true;
+            return;
+        }
 
         Task? action = (e.Key, ctrl) switch
         {
