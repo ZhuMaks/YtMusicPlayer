@@ -9,6 +9,7 @@ public partial class QueuePage : ContentPage
     public const string Route = "queue";
 
     private readonly PlayerViewModel _player;
+    private bool _narrow;
 
     public QueuePage(PlayerViewModel player)
     {
@@ -30,7 +31,8 @@ public partial class QueuePage : ContentPage
         Unloaded += (_, _) => BindingContext = null;
     }
 
-    // Wide window: now playing on the left, up next on the right. Narrow: one above the other.
+    // Wide window: now playing on the left, up next on the right. Narrow: the now playing column
+    // goes into the head of the up next list, so the whole page scrolls as one (like on a phone).
     // The cover takes what is left after the texts and buttons, so nothing falls off the bottom.
     private void ArrangeDesktop()
     {
@@ -41,24 +43,34 @@ public partial class QueuePage : ContentPage
             return;
         }
 
-        var narrow = width < 760;
-        if (narrow != (DesktopLayout.ColumnDefinitions.Count == 1))
+        var narrow = width < 820;
+        if (narrow != _narrow)
         {
-            DesktopLayout.ColumnDefinitions = narrow
-                ? new ColumnDefinitionCollection(new ColumnDefinition(GridLength.Star))
-                : new ColumnDefinitionCollection(new ColumnDefinition(new GridLength(2, GridUnitType.Star)), new ColumnDefinition(new GridLength(3, GridUnitType.Star)));
-            DesktopLayout.RowDefinitions = narrow
-                ? new RowDefinitionCollection(new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star))
-                : new RowDefinitionCollection(new RowDefinition(GridLength.Star));
-            DesktopLayout.RowSpacing = narrow ? 20 : 0;
-            Grid.SetColumn(UpNextPane, narrow ? 0 : 1);
-            Grid.SetRow(UpNextPane, narrow ? 1 : 0);
+            _narrow = narrow;
+            if (narrow)
+            {
+                NowPlayingPane.Content = null;
+                NarrowSummaryHost.Content = NowPlayingSummary;
+                NowPlayingPane.IsVisible = false;
+                DesktopLayout.ColumnDefinitions = new ColumnDefinitionCollection(new ColumnDefinition(GridLength.Star));
+                Grid.SetColumn(UpNextList, 0);
+            }
+            else
+            {
+                NarrowSummaryHost.Content = null;
+                NowPlayingPane.Content = NowPlayingSummary;
+                NowPlayingPane.IsVisible = true;
+                DesktopLayout.ColumnDefinitions = new ColumnDefinitionCollection(
+                    new ColumnDefinition(new GridLength(2, GridUnitType.Star)), new ColumnDefinition(new GridLength(3, GridUnitType.Star)));
+                Grid.SetColumn(UpNextList, 1);
+            }
         }
 
-        // Room for caption, title, stats and two rows of buttons under the cover (about 300 px).
-        var columnWidth = narrow ? width - 56 : (width - 56 - 40) * 2 / 5;
-        var byHeight = narrow ? height * 0.35 : height - 40 - 300;
-        var cover = Math.Clamp(Math.Min(columnWidth, byHeight), 120, 400);
+        // Wide: room for the caption, title, numbers and the button row under the cover (~250 px).
+        // Narrow: the list scrolls, so a fixed share of the height is enough.
+        var columnWidth = narrow ? width - 48 : (width - 48 - 36) * 2 / 5;
+        var byHeight = narrow ? height * 0.45 : height - 16 - 250;
+        var cover = Math.Clamp(Math.Min(Math.Min(columnWidth, 440), byHeight), 140, 400);
         DesktopCover.WidthRequest = cover;
         DesktopCover.HeightRequest = cover;
     }

@@ -14,33 +14,35 @@
   <!-- Phone: no mini player here, this page is the full player. -->
   <controls:AppFrame ShowPlayerBar="{OnPlatform Android=False, Default=True}">
     <Grid>
-      <!-- Desktop: now playing on the left, up next on the right. -->
-      <Grid x:Name="DesktopLayout" Padding="28,20" ColumnDefinitions="2*,3*" ColumnSpacing="40"
+      <!--
+        Desktop: now playing on the left, up next on the right - the same pieces as the phone page.
+        In a narrow window (QueuePage.xaml.cs) the left column moves into the head of the list, so
+        the page is one scrolling list: the track on top, what plays next below it.
+      -->
+      <Grid x:Name="DesktopLayout" Padding="28,16,20,0" ColumnDefinitions="2*,3*" ColumnSpacing="36"
             IsVisible="{OnPlatform WinUI=True, Default=False}">
 
-        <!--
-          Left: the current track, big. Like and "more" sit next to the title (as on the phone and in
-          YouTube Music), the actions below are one wrapping row of buttons of the same height.
-        -->
         <ScrollView x:Name="NowPlayingPane" VerticalScrollBarVisibility="Never">
-          <VerticalStackLayout Spacing="14" VerticalOptions="Start" MaximumWidthRequest="460" HorizontalOptions="Start">
+          <!-- Like the phone: cover, title with like and "more", the numbers, a row of round buttons. -->
+          <VerticalStackLayout x:Name="NowPlayingSummary" Spacing="12" MaximumWidthRequest="440" Padding="0,0,0,16">
             <Label Text="{loc:Tr Queue_NowPlaying}" Style="{StaticResource Caption}" />
             <!-- Sized by the page to the window (QueuePage.xaml.cs), so the buttons stay on screen. -->
             <Border x:Name="DesktopCover" StrokeThickness="0" StrokeShape="RoundRectangle 12" BackgroundColor="{StaticResource Surface}"
-                    WidthRequest="320" HeightRequest="320" HorizontalOptions="Start">
+                    WidthRequest="320" HeightRequest="320" HorizontalOptions="Center">
               <Image Source="{Binding CurrentTrack.ThumbnailUrl, Converter={StaticResource UrlToImage}}" Aspect="AspectFill" />
             </Border>
 
-            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-              <VerticalStackLayout Spacing="4" VerticalOptions="Center">
-                <Label Text="{Binding CurrentTrack.Title}" FontSize="22" FontAttributes="Bold" MaxLines="2" LineBreakMode="WordWrap" />
-                <Label Text="{Binding CurrentTrack.Artist}" Style="{StaticResource LinkLabel}" FontSize="15" LineBreakMode="TailTruncation"
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" Margin="0,4,0,0">
+              <VerticalStackLayout Spacing="3" VerticalOptions="Center">
+                <Label Text="{Binding CurrentTrack.Title}" FontSize="20" FontAttributes="Bold" MaxLines="2" LineBreakMode="TailTruncation" />
+                <Label Text="{Binding CurrentTrack.Artist}" Style="{StaticResource LinkLabel}" FontSize="14" LineBreakMode="TailTruncation"
                        ToolTipProperties.Text="{loc:Tr Menu_GoToAuthor}">
-                  <!-- A tap opens the author page (the channel that uploaded the track). -->
+                  <!-- A click opens the author page (the channel that uploaded the track). -->
                   <Label.GestureRecognizers>
                     <TapGestureRecognizer Command="{Binding OpenArtistCommand}" />
                   </Label.GestureRecognizers>
                 </Label>
+                <Label Text="{Binding TrackStatsText}" IsVisible="{Binding HasTrackStats}" Style="{StaticResource Secondary}" FontSize="12" />
               </VerticalStackLayout>
               <ImageButton Grid.Column="1" Source="{Binding LikeIcon}" Style="{StaticResource RoundTonalButton}" VerticalOptions="Center"
                            Command="{Binding ToggleLikeCommand}" ToolTipProperties.Text="{loc:Tr Player_Like}"
@@ -50,46 +52,66 @@
                            CommandParameter="{Binding CurrentTrack}" ToolTipProperties.Text="{loc:Tr Common_More}"
                            SemanticProperties.Description="{loc:Tr Common_More}" />
             </Grid>
-            <Label Text="{Binding TrackStatsText}" IsVisible="{Binding HasTrackStats}" Style="{StaticResource Secondary}" FontSize="13" />
 
-            <FlexLayout Wrap="Wrap" JustifyContent="Start" AlignItems="Center" Margin="0,4,0,0">
-              <Button Text="{loc:Tr Player_RadioFromTrack}" ImageSource="icon_radio.png" Style="{StaticResource PrimaryButton}"
-                      Margin="0,0,8,8" Command="{Binding StartRadioFromCurrentCommand}" />
-              <!-- Keep this radio / queue (in the order arranged on the right) as an own playlist. -->
-              <Button Text="{loc:Tr Common_Save}" ImageSource="icon_add.png" Style="{StaticResource SecondaryButton}"
-                      Margin="0,0,8,8" Command="{Binding SaveQueueAsPlaylistCommand}"
-                      ToolTipProperties.Text="{loc:Tr Queue_SaveTooltip}" />
-              <Button Text="{loc:Tr Lyrics_Button}" ImageSource="icon_lyrics.png" Style="{StaticResource SecondaryButton}"
-                      Margin="0,0,8,8" Command="{Binding OpenLyricsCommand}" />
-              <Button Text="{Binding SleepTimerText}" ImageSource="icon_timer.png" Style="{StaticResource SecondaryButton}"
-                      Margin="0,0,8,8" Command="{Binding SetSleepTimerCommand}" />
-            </FlexLayout>
+            <!-- Four equal columns: every button has its place, nothing is cut at any width. -->
+            <Grid ColumnDefinitions="*,*,*,*" Margin="0,6,0,0">
+              <VerticalStackLayout Spacing="6" HorizontalOptions="Center">
+                <ImageButton Source="icon_radio.png" Style="{StaticResource RoundPrimaryButton}" HorizontalOptions="Center"
+                             WidthRequest="48" HeightRequest="48" CornerRadius="24" Padding="12"
+                             Command="{Binding StartRadioFromCurrentCommand}" ToolTipProperties.Text="{loc:Tr Player_RadioFromTrack}"
+                             SemanticProperties.Description="{loc:Tr Player_RadioFromTrack}" />
+                <Label Text="{loc:Tr Player_RadioShort}" Style="{StaticResource Secondary}" FontSize="12" HorizontalTextAlignment="Center" />
+              </VerticalStackLayout>
+              <VerticalStackLayout Grid.Column="1" Spacing="6" HorizontalOptions="Center">
+                <ImageButton Source="icon_lyrics.png" Style="{StaticResource RoundTonalButton}" HorizontalOptions="Center"
+                             WidthRequest="48" HeightRequest="48" CornerRadius="24" Padding="12"
+                             Command="{Binding OpenLyricsCommand}" ToolTipProperties.Text="{loc:Tr Lyrics_Button}"
+                             SemanticProperties.Description="{loc:Tr Lyrics_Button}" />
+                <Label Text="{loc:Tr Lyrics_Button}" Style="{StaticResource Secondary}" FontSize="12" HorizontalTextAlignment="Center" />
+              </VerticalStackLayout>
+              <VerticalStackLayout Grid.Column="2" Spacing="6" HorizontalOptions="Center">
+                <ImageButton Source="icon_timer.png" Style="{StaticResource RoundTonalButton}" HorizontalOptions="Center"
+                             WidthRequest="48" HeightRequest="48" CornerRadius="24" Padding="12"
+                             Command="{Binding SetSleepTimerCommand}" ToolTipProperties.Text="{loc:Tr Sleep_Button}"
+                             SemanticProperties.Description="{loc:Tr Sleep_Button}" />
+                <!-- While the timer runs: the time left. -->
+                <Label Text="{Binding SleepTimerCaption}" Style="{StaticResource Secondary}" FontSize="12" HorizontalTextAlignment="Center" />
+              </VerticalStackLayout>
+              <VerticalStackLayout Grid.Column="3" Spacing="6" HorizontalOptions="Center">
+                <ImageButton Source="icon_add.png" Style="{StaticResource RoundTonalButton}" HorizontalOptions="Center"
+                             WidthRequest="48" HeightRequest="48" CornerRadius="24" Padding="12"
+                             Command="{Binding SaveQueueAsPlaylistCommand}" ToolTipProperties.Text="{loc:Tr Queue_SaveTooltip}"
+                             SemanticProperties.Description="{loc:Tr Queue_SaveTooltip}" />
+                <Label Text="{loc:Tr Player_SaveQueueShort}" Style="{StaticResource Secondary}" FontSize="12" HorizontalTextAlignment="Center" />
+              </VerticalStackLayout>
+            </Grid>
           </VerticalStackLayout>
         </ScrollView>
 
-        <!-- Right: what plays next. -->
-        <Grid x:Name="UpNextPane" Grid.Column="1" RowDefinitions="Auto,Auto,*" RowSpacing="10">
-          <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
-            <Label Text="{loc:Tr Player_UpNext}" Style="{StaticResource SectionTitle}" VerticalOptions="Center" />
-            <Label Grid.Column="1" Text="{loc:Tr Queue_Autoplay}" Style="{StaticResource Secondary}" VerticalOptions="Center" />
-            <Switch Grid.Column="2" IsToggled="{Binding IsAutoplayEnabled}" VerticalOptions="Center" />
-          </Grid>
-          <Label Grid.Row="1" Style="{StaticResource Secondary}" FontSize="12"
-                 Text="{loc:Tr Queue_Hint}" />
-          <!-- Drag and drop changes the play order; the page passes it on to the queue. -->
-          <CollectionView Grid.Row="2"
-                          CanReorderItems="True"
-                          ReorderCompleted="OnReorderCompleted"
-                          ItemsSource="{Binding UpNext}"
-                          ItemTemplate="{StaticResource TrackRowTemplate}"
-                          SelectionMode="Single"
-                          SelectedItem="{Binding SelectedUpNext}">
-            <CollectionView.EmptyView>
-              <Label Text="{loc:Tr Queue_Empty}"
-                     Style="{StaticResource Secondary}" Margin="8,16" />
-            </CollectionView.EmptyView>
-          </CollectionView>
-        </Grid>
+        <!-- Right: what plays next. Its heading is the head of the list, so it scrolls with it. -->
+        <CollectionView x:Name="UpNextList" Grid.Column="1"
+                        CanReorderItems="True"
+                        ReorderCompleted="OnReorderCompleted"
+                        ItemsSource="{Binding UpNext}"
+                        ItemTemplate="{StaticResource TrackRowTemplate}"
+                        SelectionMode="Single"
+                        SelectedItem="{Binding SelectedUpNext}">
+          <CollectionView.Header>
+            <VerticalStackLayout Spacing="6" Padding="0,0,0,8">
+              <!-- Narrow window: the now playing column is moved in here (above "Up next"). -->
+              <ContentView x:Name="NarrowSummaryHost" />
+              <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+                <Label Text="{loc:Tr Player_UpNext}" Style="{StaticResource SectionTitle}" VerticalOptions="Center" />
+                <Label Grid.Column="1" Text="{loc:Tr Queue_Autoplay}" Style="{StaticResource Secondary}" VerticalOptions="Center" />
+                <Switch Grid.Column="2" IsToggled="{Binding IsAutoplayEnabled}" VerticalOptions="Center" />
+              </Grid>
+              <Label Style="{StaticResource Secondary}" FontSize="12" Text="{loc:Tr Queue_Hint}" />
+            </VerticalStackLayout>
+          </CollectionView.Header>
+          <CollectionView.EmptyView>
+            <Label Text="{loc:Tr Queue_Empty}" Style="{StaticResource Secondary}" Margin="8,16" />
+          </CollectionView.EmptyView>
+        </CollectionView>
       </Grid>
 
 
