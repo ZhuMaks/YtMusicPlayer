@@ -127,6 +127,7 @@ public sealed partial class LibraryViewModel : ObservableObject, ITrackListHost,
             HasRecent = RecentlyPlayed.Count > 0;
             Replace(LikedTracks, liked);
             LikedSubtitle = Loc.Format(AppResources.Common_TrackCountFormat, liked.Count);
+            DownloadsSubtitle = DownloadsText();
 
             StatusText = liked.Count == 0
                 ? AppResources.Library_LikedEmpty

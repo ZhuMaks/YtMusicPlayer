@@ -167,7 +167,9 @@ public sealed class DownloadManager : IDisposable
     {
         lock (_lock)
         {
-            return _loading ??= LoadAsync();
+            // On a worker thread: SQLite's "async" calls run synchronously, and checking every file
+            // on disk too would hold up the app's start on the UI thread.
+            return _loading ??= Task.Run(LoadAsync);
         }
     }
 

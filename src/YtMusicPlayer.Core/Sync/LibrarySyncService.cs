@@ -354,7 +354,9 @@ public sealed class LibrarySyncService : IDisposable
 
     private void OnLibraryChanged(object? sender, EventArgs e) => RequestSync();
 
-    private void RunInBackground() => _ = RunSafelyAsync();
+    // On a worker thread from the first line: a sync starts by reading the whole library from the
+    // database (synchronously), which must not happen on the UI thread while the app starts.
+    private void RunInBackground() => _ = Task.Run(RunSafelyAsync);
 
     private async Task RunSafelyAsync()
     {
