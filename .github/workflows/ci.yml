@@ -1,0 +1,63 @@
+# On every push and pull request: run the tests and check that the app builds for Android and Windows.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  tests:
+    name: Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Core
+        run: dotnet test tests/YtMusicPlayer.Core.Tests -c Release --logger "console;verbosity=minimal"
+      - name: Data
+        run: dotnet test tests/YtMusicPlayer.Data.Tests -c Release --logger "console;verbosity=minimal"
+      - name: YouTube
+        run: dotnet test tests/YtMusicPlayer.YouTube.Tests -c Release --logger "console;verbosity=minimal"
+
+  android:
+    name: Android build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Install the MAUI Android workload
+        run: dotnet workload install maui-android
+      # Debug: checks that it compiles, without the long ahead-of-time compilation of a release.
+      - name: Build
+        run: dotnet build src/YtMusicPlayer/YtMusicPlayer.csproj -f net10.0-android -c Debug
+
+  windows:
+    name: Windows build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Install the MAUI workload
+        run: dotnet workload install maui-windows
+      - name: Build
+        run: dotnet build src/YtMusicPlayer/YtMusicPlayer.csproj -f net10.0-windows10.0.19041.0 -c Debug

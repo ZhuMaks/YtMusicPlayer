@@ -1,0 +1,162 @@
+# Publishing a version: push a tag like v1.2.3 (or run this workflow by hand with a version).
+# Builds the signed Android APK and the Windows installer + portable zip, and creates the GitHub
+# release with them. The app checks this release for updates (it looks for the .apk / Setup.exe).
+#
+# Repository secrets used (Settings > Secrets and variables > Actions):
+#   ANDROID_KEYSTORE_BASE64    the signing key file, base64-encoded (required)
+#   ANDROID_KEYSTORE_PASSWORD  its password (required)
+#   GOOGLE_CLIENT_DESKTOP      contents of src/YtMusicPlayer/google-client.local.json (optional)
+#   GOOGLE_CLIENT_ANDROID      contents of src/YtMusicPlayer/google-client.android.local.json (optional)
+# Without the Google clients the apps build, but signing in to Google is not available in them.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to publish, e.g. 1.2.3 (creates the tag v1.2.3)"
+        required: true
+
+permissions:
+  contents: write
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  version:
+    name: Version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - id: v
+        shell: bash
+        run: |
+          if [ -n "${{ github.event.inputs.version }}" ]; then v="${{ github.event.inputs.version }}"; else v="${GITHUB_REF_NAME#v}"; fi
+          if ! [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then echo "::error::Version must look like 1.2.3, got '$v'"; exit 1; fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+
+  tests:
+    name: Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet test tests/YtMusicPlayer.Core.Tests -c Release
+      - run: dotnet test tests/YtMusicPlayer.Data.Tests -c Release
+      - run: dotnet test tests/YtMusicPlayer.YouTube.Tests -c Release
+
+  android:
+    name: Android APK
+    needs: [version, tests]
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Install the MAUI Android workload
+        run: dotnet workload install maui-android
+      - name: Signing key and Google client
+        shell: bash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          GOOGLE_CLIENT_ANDROID: ${{ secrets.GOOGLE_CLIENT_ANDROID }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ]; then
+            echo "::error::The ANDROID_KEYSTORE_BASE64 / ANDROID_KEYSTORE_PASSWORD secrets are missing: a release must be signed with the app's own key."
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/ytmusicplayer.keystore"
+          if [ -n "$GOOGLE_CLIENT_ANDROID" ]; then
+            printf '%s' "$GOOGLE_CLIENT_ANDROID" > src/YtMusicPlayer/google-client.android.local.json
+          fi
+      - name: Publish
+        run: >
+          dotnet publish src/YtMusicPlayer/YtMusicPlayer.csproj -f net10.0-android -c Release
+          -p:ApplicationDisplayVersion=$VERSION
+          -p:AndroidSigningKeyStore=$RUNNER_TEMP/ytmusicplayer.keystore
+          -p:AndroidSigningKeyAlias=ytmusicplayer
+          -p:AndroidSigningStorePass=env:ANDROID_KEYSTORE_PASSWORD
+          -p:AndroidSigningKeyPass=env:ANDROID_KEYSTORE_PASSWORD
+          -o publish/android
+      - name: Name the APK
+        shell: bash
+        run: |
+          mkdir -p artifacts
+          cp "$(ls publish/android/*-Signed.apk | head -n 1)" "artifacts/YtMusicPlayer-$VERSION.apk"
+          ls -l artifacts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: artifacts/*.apk
+          if-no-files-found: error
+
+  windows:
+    name: Windows installer
+    needs: [version, tests]
+    runs-on: windows-latest
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Install the MAUI workload
+        run: dotnet workload install maui-windows
+      - name: Install Inno Setup
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup --no-progress -y }
+      - name: Google client
+        shell: pwsh
+        env:
+          GOOGLE_CLIENT_DESKTOP: ${{ secrets.GOOGLE_CLIENT_DESKTOP }}
+        run: |
+          if ($env:GOOGLE_CLIENT_DESKTOP) { Set-Content -Path src/YtMusicPlayer/google-client.local.json -Value $env:GOOGLE_CLIENT_DESKTOP -NoNewline }
+      - name: Publish and build the installer
+        shell: pwsh
+        run: ./build/publish-windows.ps1 -Version $env:VERSION
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: |
+            artifacts/*.exe
+            artifacts/*.zip
+          if-no-files-found: error
+
+  release:
+    name: GitHub release
+    needs: [version, android, windows]
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Create the release
+        shell: bash
+        run: |
+          ls -l dist
+          gh release create "v$VERSION" dist/* \
+            --title "YtMusicPlayer $VERSION" \
+            --generate-notes \
+            --target "$GITHUB_SHA"
