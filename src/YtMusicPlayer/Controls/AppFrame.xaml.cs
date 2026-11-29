@@ -143,10 +143,25 @@ public partial class AppFrame : Grid
         ColumnDefinitions[0].Width = new GridLength(width);
     }
 
-    private void RefreshBackButton() =>
+    // Height of the back button's row: its top margin plus the button.
+    private const double BackRowHeight = 12 + 36;
+
+    private void RefreshBackButton()
+    {
         // On Android the system back button and Shell's navigation bar do this job.
-        BackButton.IsVisible = DeviceInfo.Platform == DevicePlatform.WinUI
+        var visible = DeviceInfo.Platform == DevicePlatform.WinUI
             && Shell.Current?.Navigation.NavigationStack.Count > 1;
+
+        // The row gets an explicit height instead of "Auto": with Auto, a page that was first laid
+        // out with the button hidden kept a zero-height row after the button was shown, so the
+        // button hung over the page (circle cut off at the top, lying on the first rows).
+        BackButton.IsVisible = visible;
+        var height = new GridLength(visible ? BackRowHeight : 0);
+        if (ContentArea.RowDefinitions[0].Height != height)
+        {
+            ContentArea.RowDefinitions[0].Height = height;
+        }
+    }
 
     private async void OnBackClicked(object? sender, EventArgs e)
     {
