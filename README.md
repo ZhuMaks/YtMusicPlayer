@@ -51,9 +51,10 @@ Download the latest version from [Releases](https://github.com/ZhuMaks/YtMusicPl
 
 The app checks for a new release once a day and offers to download it. Updating keeps all your data.
 
-Google sign-in (YouTube playlists, sync) needs your own Google Cloud OAuth client, see
-[Google sign-in setup](#google-sign-in-setup-optional). Search, playback and everything else work
-without an account.
+Search, playback, downloads and the library work without an account. Google sign-in (your YouTube
+playlists, sync between devices) needs a Google Cloud project: if the owner gave you an **invite
+code**, enter it on the Account page; otherwise set up your own project (free, about 10–15 minutes),
+see [Google sign-in setup](#google-sign-in-setup-optional).
 
 ## Architecture
 
@@ -65,8 +66,8 @@ src/
                           OAuth, Google Drive store for sync, GitHub releases - behind Core interfaces
   YtMusicPlayer.Data      Local library: SQLite with EF Core, migrations, repositories
   YtMusicPlayer           .NET MAUI app: XAML views + view models (MVVM), audio player, platform code
-tests/                    xUnit tests for Core, Data and YouTube (295 tests)
-installer/, build/        Windows installer (Inno Setup) and the release build script
+tests/                    xUnit tests for Core, Data and YouTube (300+ tests)
+installer/, build/        Windows installer (Inno Setup), release build and invite-code scripts
 .github/workflows/        CI on every push, signed release builds on every version tag
 ```
 
@@ -110,8 +111,9 @@ Tests: **Test → Run All Tests**, or `dotnet test tests/YtMusicPlayer.Core.Test
 
 ## Google sign-in setup (optional)
 
-To sign in, see your YouTube playlists and sync your library between devices, create your own OAuth
-client (free); the app never ships anyone's credentials:
+The published app contains no Google project. To sign in, see your YouTube playlists and sync your
+library between devices, create your own OAuth client (free) and give it to the app in
+**Account → My own project** (or *Settings → Google sign-in*):
 
 1. In [Google Cloud Console](https://console.cloud.google.com) create a project and enable
    **YouTube Data API v3** and **Google Drive API** (*APIs & Services → Library*).
@@ -119,21 +121,29 @@ client (free); the app never ships anyone's credentials:
 3. *Audience → Test users*: add the Google account(s) you will sign in with.
 4. *Data Access*: add the scopes `https://www.googleapis.com/auth/youtube.readonly` and
    `https://www.googleapis.com/auth/drive.appdata`.
-5. *Clients → Create client* → type **Desktop app** → **Download JSON**.
-6. Save the file as `src/YtMusicPlayer/google-client.local.json` and rebuild.
+5. **Windows:** *Clients → Create client* → type **Desktop app** → **Download JSON**. In the app
+   choose *My own project* and pick that file.
+6. **Android:** *Clients → Create client* → type **Android**, package name `com.ytmusicplayer.app`,
+   and the SHA-1 of the app's signing certificate. For the APK from the releases, print it with
+   `keytool -printcert -jarfile YtMusicPlayer-<version>.apk` (keytool comes with any JDK); for your
+   own debug builds it is the .NET Android debug keystore
+   (`%LOCALAPPDATA%\Xamarin\Mono for Android\debug.keystore`, password `android`). Then open the
+   client → *Advanced settings* → enable **Custom URI scheme** → *Save*. In the app choose
+   *My own project* and paste the client ID.
 
-For **Android** create a second client in the same project:
+Building it yourself, you can also build your clients into the app: save the Desktop JSON as
+`src/YtMusicPlayer/google-client.local.json` and the Android client as
+`src/YtMusicPlayer/google-client.android.local.json` (`{ "android": { "client_id": "..." } }`).
+The files are git-ignored (`*.local.json`); Windows builds take the Desktop client, Android builds
+the Android one.
 
-7. *Clients → Create client* → type **Android**, package name `com.ytmusicplayer.app`, and the
-   SHA-1 of your signing certificate: `keytool -list -v -keystore "<keystore>"`. For debug builds
-   that is the .NET Android debug keystore (`%LOCALAPPDATA%\Xamarin\Mono for Android\debug.keystore`,
-   password `android`).
-8. Open the client → *Advanced settings* → enable **Custom URI scheme** → *Save*.
-9. Save the client id as `src/YtMusicPlayer/google-client.android.local.json`:
-   `{ "android": { "client_id": "....apps.googleusercontent.com" } }` (Android clients have no secret).
-
-The files are git-ignored (`*.local.json`) and embedded into the app at build time: Windows builds
-take the Desktop client, Android builds the Android one.
+**Invite codes.** The owner's project is published only encrypted
+([invite/google-client.enc](invite/google-client.enc), AES-256 with a key derived from the code by
+PBKDF2), and an invite code opens it, so the people the owner gives a code to sign in without a
+project of their own, and nobody else can use it. `build/new-invite-code.ps1` makes a new code
+from the local client files; after pushing the new file the old code no longer works. A device keeps
+the client once a code was entered; to cut off those too, replace the OAuth client in Google Cloud and
+make a new code.
 
 While the Google Cloud app is in *Testing* status, Google ends the session after 7 days. For personal
 use (under 100 users) you can press *Publish app* on the *Audience* page without verification: users
@@ -173,8 +183,6 @@ update check finds). It needs these repository secrets (*Settings → Secrets an
 | --- | --- |
 | `ANDROID_KEYSTORE_BASE64` | the signing key file, base64: `[Convert]::ToBase64String([IO.File]::ReadAllBytes("ytmusicplayer.keystore"))` |
 | `ANDROID_KEYSTORE_PASSWORD` | its password |
-| `GOOGLE_CLIENT_DESKTOP` | contents of `google-client.local.json` (optional) |
-| `GOOGLE_CLIENT_ANDROID` | contents of `google-client.android.local.json` (optional) |
 
 Android updates install over the installed app only when signed with the **same key**, so the key is
 created once and kept safe (with a backup copy):
