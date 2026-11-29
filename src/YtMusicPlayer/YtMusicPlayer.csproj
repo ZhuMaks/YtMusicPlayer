@@ -13,8 +13,12 @@
 
     <ApplicationTitle>YtMusicPlayer</ApplicationTitle>
     <ApplicationId>com.ytmusicplayer.app</ApplicationId>
-    <ApplicationDisplayVersion>0.1.0</ApplicationDisplayVersion>
-    <ApplicationVersion>1</ApplicationVersion>
+    <!-- The version. A release build on GitHub sets it from the tag (v1.2.3 -> 1.2.3).
+         ApplicationVersion (Android's versionCode) must grow with every release, or a phone
+         refuses to install the update over the old version: it is worked out from the version,
+         1.2.3 -> 10203, so it grows by itself. -->
+    <ApplicationDisplayVersion>1.0.0</ApplicationDisplayVersion>
+    <ApplicationVersion>$([MSBuild]::Add($([MSBuild]::Add($([MSBuild]::Multiply($([System.Version]::Parse('$(ApplicationDisplayVersion)').Major), 10000)), $([MSBuild]::Multiply($([System.Version]::Parse('$(ApplicationDisplayVersion)').Minor), 100)))), $([System.Version]::Parse('$(ApplicationDisplayVersion)').Build)))</ApplicationVersion>
     <!-- Same assembly/package version for every target framework (avoids NuGet error NU1105). -->
     <Version>$(ApplicationDisplayVersion)</Version>
     <!-- Texts in AppResources.resx are English: .NET then knows English needs no satellite lookup. -->
@@ -61,6 +65,23 @@
   -->
   <PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
     <AndroidEnableSGenConcurrent>false</AndroidEnableSGenConcurrent>
+  </PropertyGroup>
+
+  <!--
+    Signing of the Android release build with the app's own key (not the debug key that lives only
+    on one PC). Updates install over the installed app only when they are signed with the same key,
+    so the key file must be kept safe: without it the app can't be updated, only reinstalled.
+    - On the developer PC: signing.local.props next to this file (git-ignored), made from
+      signing.local.props.example.
+    - On GitHub: the release workflow passes the same properties from the repository secrets.
+    Without either, the release build is signed with the debug key as before.
+  -->
+  <Import Project="signing.local.props" Condition="Exists('signing.local.props')" />
+  <PropertyGroup Condition="'$(Configuration)' == 'Release' And $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android' And '$(AndroidSigningKeyStore)' != ''">
+    <AndroidKeyStore>true</AndroidKeyStore>
+    <AndroidSigningKeyAlias Condition="'$(AndroidSigningKeyAlias)' == ''">ytmusicplayer</AndroidSigningKeyAlias>
+    <!-- APK, not AAB: installed directly, not through Google Play. -->
+    <AndroidPackageFormat>apk</AndroidPackageFormat>
   </PropertyGroup>
 
   <ItemGroup>

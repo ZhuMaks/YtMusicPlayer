@@ -1,0 +1,15 @@
+<!--
+  Copy this file to "signing.local.props" (same folder; it is git-ignored) and fill it in.
+  The release build for Android is then signed with your own key, so updates install over the
+  installed app. Create the key once with keytool (see README, "Release builds").
+  The passwords can also be read from a file ("file:C:\path\password.txt") or an environment
+  variable ("env:YTMP_KEYSTORE_PASSWORD") instead of being written here.
+-->
+<Project>
+  <PropertyGroup>
+    <AndroidSigningKeyStore>C:\Users\you\Documents\Keys\ytmusicplayer.keystore</AndroidSigningKeyStore>
+    <AndroidSigningKeyAlias>ytmusicplayer</AndroidSigningKeyAlias>
+    <AndroidSigningStorePass>file:C:\Users\you\Documents\Keys\ytmusicplayer-password.txt</AndroidSigningStorePass>
+    <AndroidSigningKeyPass>file:C:\Users\you\Documents\Keys\ytmusicplayer-password.txt</AndroidSigningKeyPass>
+  </PropertyGroup>
+</Project>
