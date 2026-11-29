@@ -45,6 +45,11 @@ jobs:
           java-version: 21
       - name: Install the MAUI Android workload
         run: dotnet workload install maui-android
+      # The runner's Android SDK may lack the platform the app targets: install what is missing.
+      - name: Android SDK packages
+        run: >
+          dotnet build src/YtMusicPlayer/YtMusicPlayer.csproj -t:InstallAndroidDependencies -f net10.0-android
+          -p:AndroidSdkDirectory=$ANDROID_HOME -p:AcceptAndroidSDKLicenses=True
       # Debug: checks that it compiles, without the long ahead-of-time compilation of a release.
       - name: Build
         run: dotnet build src/YtMusicPlayer/YtMusicPlayer.csproj -f net10.0-android -c Debug
