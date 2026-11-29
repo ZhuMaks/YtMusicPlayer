@@ -5,7 +5,8 @@ using Microsoft.UI.Xaml.Controls;
 namespace YtMusicPlayer.WinUI;
 
 /// <summary>
-/// Makes every list build only what is on screen and a little around it.
+/// Makes every list build only what is on screen and a little around it, and lets group headers
+/// scroll with their rows.
 /// </summary>
 /// <remarks>
 /// A WinUI list keeps items ready for four screens before and after the visible part
@@ -39,8 +40,20 @@ internal static class ListRealization
     {
         switch (list.ItemsPanelRoot)
         {
-            case ItemsStackPanel stack when stack.CacheLength != CacheScreens:
-                stack.CacheLength = CacheScreens;
+            case ItemsStackPanel stack:
+                if (stack.CacheLength != CacheScreens)
+                {
+                    stack.CacheLength = CacheScreens;
+                }
+
+                // Group headers ("Today", "Yesterday" in History) scroll with the list. WinUI keeps
+                // them stuck at the top by default, and a header with no background then lay over
+                // the rows scrolling under it.
+                if (stack.AreStickyGroupHeadersEnabled)
+                {
+                    stack.AreStickyGroupHeadersEnabled = false;
+                }
+
                 break;
             case ItemsWrapGrid grid when grid.CacheLength != CacheScreens:
                 grid.CacheLength = CacheScreens;

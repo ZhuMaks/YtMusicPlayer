@@ -143,8 +143,9 @@ public partial class AppFrame : Grid
         ColumnDefinitions[0].Width = new GridLength(width);
     }
 
-    // Height of the back button's row: its top margin plus the button.
-    private const double BackRowHeight = 12 + 36;
+    // Height of the back button's row: its top margin, the button, and a gap below it, so the
+    // rows of a scrolled list end clearly below the button instead of right at its edge.
+    private const double BackRowHeight = 12 + 36 + 12;
 
     private void RefreshBackButton()
     {
