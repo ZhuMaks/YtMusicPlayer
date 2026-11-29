@@ -51,7 +51,11 @@
 
       <CollectionView.GroupHeaderTemplate>
         <DataTemplate x:DataType="vm:HistoryGroup">
-          <Label Text="{Binding Title}" Style="{StaticResource SectionTitle}" FontSize="17" Margin="8,20,8,10" />
+          <!-- Padding of a container, not the label's margin: Windows ignored the bottom margin of a
+               group header, and the day's title sat on its first row. -->
+          <Grid Padding="8,22,8,14">
+            <Label Text="{Binding Title}" Style="{StaticResource SectionTitle}" FontSize="17" />
+          </Grid>
         </DataTemplate>
       </CollectionView.GroupHeaderTemplate>
 
