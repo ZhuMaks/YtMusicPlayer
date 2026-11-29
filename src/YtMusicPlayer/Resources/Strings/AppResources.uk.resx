@@ -62,7 +62,7 @@
   <data name="Account_SignIn" xml:space="preserve"><value>Увійти через Google</value></data>
   <data name="Account_SignOut" xml:space="preserve"><value>Вийти</value></data>
   <data name="Account_YouTubePlaylists" xml:space="preserve"><value>Плейлисти YouTube</value></data>
-  <data name="Account_NotConfigured" xml:space="preserve"><value>Вхід через Google не налаштовано: додайте файл google-client.local.json (інструкція в README).</value></data>
+  <data name="Account_NotConfigured" xml:space="preserve"><value>Щоб увійти, застосунку потрібен Google-проєкт: введи код запрошення або налаштуй свій проєкт.</value></data>
   <data name="Account_FinishInBrowser" xml:space="preserve"><value>Завершіть вхід у браузері, що відкрився…</value></data>
   <data name="Account_LoadingPlaylists" xml:space="preserve"><value>Завантажую плейлисти з YouTube…</value></data>
   <data name="Account_LikedOnYouTube" xml:space="preserve"><value>Вподобані на YouTube</value></data>
@@ -155,7 +155,7 @@
   <data name="Settings_SourceCode" xml:space="preserve"><value>Код на GitHub</value></data>
   <data name="Sync_Title" xml:space="preserve"><value>Синхронізація</value></data>
   <data name="Sync_Hint" xml:space="preserve"><value>Вподобання, ваші плейлисти та історія прослуховування зберігаються в прихованій папці застосунку на вашому Google Диску, тож на всіх пристроях з тим самим акаунтом однакова бібліотека.</value></data>
-  <data name="Sync_NotConfigured" xml:space="preserve"><value>У цій збірці не налаштовано вхід через Google, тому синхронізація вимкнена.</value></data>
+  <data name="Sync_NotConfigured" xml:space="preserve"><value>Вхід через Google не налаштовано (Налаштування → Вхід через Google), тому синхронізація вимкнена.</value></data>
   <data name="Sync_SignedOut" xml:space="preserve"><value>Увійдіть через Google, щоб синхронізувати бібліотеку між пристроями.</value></data>
   <data name="Sync_Pending" xml:space="preserve"><value>Ще не синхронізовано.</value></data>
   <data name="Sync_InProgress" xml:space="preserve"><value>Синхронізація…</value></data>
@@ -363,4 +363,27 @@
   <data name="Backup_NothingNew" xml:space="preserve"><value>Усе з цієї копії вже є</value></data>
   <data name="Backup_Invalid" xml:space="preserve"><value>Цей файл не є копією YtMusicPlayer або пошкоджений</value></data>
   <data name="Backup_TooNew" xml:space="preserve"><value>Цю копію зроблено новішою версією застосунку. Спершу онови застосунок.</value></data>
+  <data name="GoogleSetup_Title" xml:space="preserve"><value>Вхід через Google</value></data>
+  <data name="GoogleSetup_Hint" xml:space="preserve"><value>Щоб входити через Google (твої плейлисти YouTube, синхронізація між пристроями), застосунку потрібен Google Cloud проєкт: введи код запрошення від власника застосунку або налаштуй свій проєкт (безкоштовно, близько 10–15 хвилин).</value></data>
+  <data name="GoogleSetup_StatusNone" xml:space="preserve"><value>Не налаштовано: вхід недоступний</value></data>
+  <data name="GoogleSetup_StatusBuiltIn" xml:space="preserve"><value>Через проєкт, вбудований у цю збірку</value></data>
+  <data name="GoogleSetup_StatusInvite" xml:space="preserve"><value>За кодом запрошення</value></data>
+  <data name="GoogleSetup_StatusOwn" xml:space="preserve"><value>Через твій власний Google-проєкт</value></data>
+  <data name="GoogleSetup_EnterCode" xml:space="preserve"><value>Ввести код запрошення</value></data>
+  <data name="GoogleSetup_CodeTitle" xml:space="preserve"><value>Код запрошення</value></data>
+  <data name="GoogleSetup_CodeMessage" xml:space="preserve"><value>Встав код, який тобі надіслали (YTMP-…).</value></data>
+  <data name="GoogleSetup_OwnProject" xml:space="preserve"><value>Свій проєкт</value></data>
+  <data name="GoogleSetup_ClientIdTitle" xml:space="preserve"><value>Client ID Android-клієнта</value></data>
+  <data name="GoogleSetup_ClientIdMessage" xml:space="preserve"><value>Встав client ID Android-клієнта зі свого Google Cloud проєкту (…apps.googleusercontent.com).</value></data>
+  <data name="GoogleSetup_Guide" xml:space="preserve"><value>Як створити проєкт</value></data>
+  <data name="GoogleSetup_Remove" xml:space="preserve"><value>Прибрати</value></data>
+  <data name="GoogleSetup_RemoveTitle" xml:space="preserve"><value>Прибрати Google-проєкт?</value></data>
+  <data name="GoogleSetup_RemoveMessage" xml:space="preserve"><value>На цьому пристрої буде виконано вихід з акаунта. Бібліотека лишиться тут і на твоєму Google Диску.</value></data>
+  <data name="GoogleSetup_Removed" xml:space="preserve"><value>Google-проєкт прибрано</value></data>
+  <data name="GoogleSetup_Done" xml:space="preserve"><value>Готово, тепер можна увійти</value></data>
+  <data name="GoogleSetup_WrongCode" xml:space="preserve"><value>Код не підходить. Перевір його або попроси новий</value></data>
+  <data name="GoogleSetup_Offline" xml:space="preserve"><value>Немає з'єднання. Спробуй ще раз з інтернетом</value></data>
+  <data name="GoogleSetup_BadFile" xml:space="preserve"><value>Цей файл не підходить: для Windows потрібен JSON клієнта типу «Desktop app» з Google Cloud</value></data>
+  <data name="GoogleSetup_BadClientId" xml:space="preserve"><value>Це не схоже на client ID (…apps.googleusercontent.com)</value></data>
+  <data name="GoogleSetup_FailedFormat" xml:space="preserve"><value>Не вдалося налаштувати вхід: {0}</value></data>
 </root>

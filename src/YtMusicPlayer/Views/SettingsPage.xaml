@@ -36,6 +36,25 @@
         </Border>
 
         <!-- Sync: likes, playlists and history through the app's hidden Google Drive folder. -->
+        <!-- Which Google project sign-in goes through: invite code from the owner, or the user's own. -->
+        <Label Text="{loc:Tr GoogleSetup_Title}" Style="{StaticResource Caption}" Margin="0,10,0,0" />
+        <Border Style="{StaticResource SettingsCard}">
+          <VerticalStackLayout Spacing="8">
+            <Label Text="{Binding GoogleSetup.StatusText}" FontSize="15" />
+            <Label Text="{loc:Tr GoogleSetup_Hint}" Style="{StaticResource Secondary}" FontSize="12" />
+            <FlexLayout Wrap="Wrap" JustifyContent="Start">
+              <Button Text="{loc:Tr GoogleSetup_EnterCode}" Style="{StaticResource SecondaryButton}" Margin="0,0,8,8"
+                      Command="{Binding GoogleSetup.EnterCodeCommand}" />
+              <Button Text="{loc:Tr GoogleSetup_OwnProject}" Style="{StaticResource SecondaryButton}" Margin="0,0,8,8"
+                      Command="{Binding GoogleSetup.UseOwnProjectCommand}" />
+              <Button Text="{loc:Tr GoogleSetup_Guide}" Style="{StaticResource SecondaryButton}" Margin="0,0,8,8"
+                      Command="{Binding GoogleSetup.OpenGuideCommand}" />
+              <Button Text="{loc:Tr GoogleSetup_Remove}" Style="{StaticResource SecondaryButton}" Margin="0,0,8,8"
+                      IsVisible="{Binding GoogleSetup.CanRemove}" Command="{Binding GoogleSetup.RemoveCommand}" />
+            </FlexLayout>
+          </VerticalStackLayout>
+        </Border>
+
         <Label Text="{loc:Tr Sync_Title}" Style="{StaticResource Caption}" Margin="0,10,0,0" />
         <Border Style="{StaticResource SettingsCard}">
           <VerticalStackLayout Spacing="10">

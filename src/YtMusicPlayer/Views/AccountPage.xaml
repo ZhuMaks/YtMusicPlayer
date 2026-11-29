@@ -27,8 +27,17 @@
                Style="{StaticResource Secondary}" />
         <Button Text="{loc:Tr Account_SignIn}" Style="{StaticResource PrimaryButton}"
                 HorizontalOptions="Start"
-                IsEnabled="{Binding IsConfigured}"
+                IsVisible="{Binding IsConfigured}"
                 Command="{Binding SignInCommand}" />
+        <!-- No Google project yet (public builds): invite code from the owner, or one's own project. -->
+        <FlexLayout Wrap="Wrap" JustifyContent="Start" IsVisible="{Binding Setup.IsNotConfigured}">
+          <Button Text="{loc:Tr GoogleSetup_EnterCode}" Style="{StaticResource PrimaryButton}" Margin="0,0,8,8"
+                  Command="{Binding Setup.EnterCodeCommand}" />
+          <Button Text="{loc:Tr GoogleSetup_OwnProject}" Style="{StaticResource SecondaryButton}" Margin="0,0,8,8"
+                  Command="{Binding Setup.UseOwnProjectCommand}" />
+          <Button Text="{loc:Tr GoogleSetup_Guide}" Style="{StaticResource SecondaryButton}" Margin="0,0,8,8"
+                  Command="{Binding Setup.OpenGuideCommand}" />
+        </FlexLayout>
       </VerticalStackLayout>
 
       <!-- Signed in: profile. -->

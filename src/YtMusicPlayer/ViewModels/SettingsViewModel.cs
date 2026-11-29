@@ -48,9 +48,11 @@ public sealed partial class SettingsViewModel : ObservableObject
         IDialogService dialogs,
         UpdateNotifier updates,
         StallMonitor stalls,
-        BackupViewModel backup)
+        BackupViewModel backup,
+        GoogleSetupViewModel googleSetup)
     {
         Backup = backup;
+        GoogleSetup = googleSetup;
         _stalls = stalls;
         DiagnosticsEnabled = stalls.IsEnabled;
         DiagnosticsSummaryText = string.Empty;
@@ -95,6 +97,9 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     /// <summary>The "Backup" card.</summary>
     public BackupViewModel Backup { get; }
+
+    /// <summary>The "Google sign-in" card: invite code or own project.</summary>
+    public GoogleSetupViewModel GoogleSetup { get; }
 
     [ObservableProperty]
     public partial LanguageOption? SelectedLanguage { get; set; }
@@ -274,6 +279,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         _stalls.Changed += OnStallsChanged;
         UpdateDiagnostics();
         Backup.Activate();
+        GoogleSetup.Activate();
     }
 
     /// <summary>Called when the page disappears, so the singleton services don't keep this view model alive.</summary>
@@ -283,6 +289,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         _auth.SignInStateChanged -= OnSyncStateChanged;
         _stalls.Changed -= OnStallsChanged;
         Backup.Deactivate();
+        GoogleSetup.Deactivate();
     }
 
     /// <summary>Diagnostics: note the moments the interface did not respond (see StallMonitor).</summary>

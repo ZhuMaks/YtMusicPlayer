@@ -103,15 +103,18 @@ public static class ServiceCollectionExtensions
             Timeout = TimeSpan.FromSeconds(30),
         });
 
-        services.AddSingleton<IAuthService>(sp =>
-        {
-            var time = sp.GetRequiredService<TimeProvider>();
-            var client = secrets is null
-                ? null
-                : new GoogleOAuthClient(sp.GetRequiredKeyedService<HttpClient>(GoogleHttpClientKey), secrets, time);
+        // Makes the OAuth client of a Google Cloud project; the app can switch projects at run time
+        // (an invite code, or the user's own project), see GoogleAuthService.UseClientAsync.
+        services.AddSingleton(sp => new GoogleOAuthClientFactory(
+            sp.GetRequiredKeyedService<HttpClient>(GoogleHttpClientKey),
+            sp.GetRequiredService<TimeProvider>()));
 
-            return new GoogleAuthService(client, sp.GetRequiredService<ITokenStore>(), sp.GetRequiredService<IAuthorizationBroker>(), time);
+        services.AddSingleton(sp =>
+        {
+            var client = secrets is null ? null : sp.GetRequiredService<GoogleOAuthClientFactory>().Create(secrets);
+            return new GoogleAuthService(client, sp.GetRequiredService<ITokenStore>(), sp.GetRequiredService<IAuthorizationBroker>(), sp.GetRequiredService<TimeProvider>());
         });
+        services.AddSingleton<IAuthService>(sp => sp.GetRequiredService<GoogleAuthService>());
 
         services.AddSingleton<IPlaylistProvider>(sp => new YouTubePlaylistProvider(
             sp.GetRequiredKeyedService<HttpClient>(GoogleHttpClientKey),

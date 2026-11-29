@@ -3228,5 +3228,212 @@ namespace YtMusicPlayer.Resources.Strings {
                 return ResourceManager.GetString("Backup_TooNew", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Google sign-in.
+        /// </summary>
+        internal static string GoogleSetup_Title {
+            get {
+                return ResourceManager.GetString("GoogleSetup_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to To sign in with Google (your YouTube playlists, sync between devices) the app needs a Google Cloud project: enter an invite code from the owner of the app, or set up your own project (free, about 10–15 minutes)..
+        /// </summary>
+        internal static string GoogleSetup_Hint {
+            get {
+                return ResourceManager.GetString("GoogleSetup_Hint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Not set up: signing in is unavailable.
+        /// </summary>
+        internal static string GoogleSetup_StatusNone {
+            get {
+                return ResourceManager.GetString("GoogleSetup_StatusNone", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Through the project built into this build.
+        /// </summary>
+        internal static string GoogleSetup_StatusBuiltIn {
+            get {
+                return ResourceManager.GetString("GoogleSetup_StatusBuiltIn", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Through an invite code.
+        /// </summary>
+        internal static string GoogleSetup_StatusInvite {
+            get {
+                return ResourceManager.GetString("GoogleSetup_StatusInvite", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Through your own Google project.
+        /// </summary>
+        internal static string GoogleSetup_StatusOwn {
+            get {
+                return ResourceManager.GetString("GoogleSetup_StatusOwn", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enter invite code.
+        /// </summary>
+        internal static string GoogleSetup_EnterCode {
+            get {
+                return ResourceManager.GetString("GoogleSetup_EnterCode", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Invite code.
+        /// </summary>
+        internal static string GoogleSetup_CodeTitle {
+            get {
+                return ResourceManager.GetString("GoogleSetup_CodeTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Paste the code you were sent (YTMP-…)..
+        /// </summary>
+        internal static string GoogleSetup_CodeMessage {
+            get {
+                return ResourceManager.GetString("GoogleSetup_CodeMessage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to My own project.
+        /// </summary>
+        internal static string GoogleSetup_OwnProject {
+            get {
+                return ResourceManager.GetString("GoogleSetup_OwnProject", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Android client ID.
+        /// </summary>
+        internal static string GoogleSetup_ClientIdTitle {
+            get {
+                return ResourceManager.GetString("GoogleSetup_ClientIdTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Paste the client ID of the Android client from your Google Cloud project (…apps.googleusercontent.com)..
+        /// </summary>
+        internal static string GoogleSetup_ClientIdMessage {
+            get {
+                return ResourceManager.GetString("GoogleSetup_ClientIdMessage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to How to create a project.
+        /// </summary>
+        internal static string GoogleSetup_Guide {
+            get {
+                return ResourceManager.GetString("GoogleSetup_Guide", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Remove.
+        /// </summary>
+        internal static string GoogleSetup_Remove {
+            get {
+                return ResourceManager.GetString("GoogleSetup_Remove", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Remove the Google project?.
+        /// </summary>
+        internal static string GoogleSetup_RemoveTitle {
+            get {
+                return ResourceManager.GetString("GoogleSetup_RemoveTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to You will be signed out on this device. Your library stays here and in your Google Drive..
+        /// </summary>
+        internal static string GoogleSetup_RemoveMessage {
+            get {
+                return ResourceManager.GetString("GoogleSetup_RemoveMessage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Google project removed.
+        /// </summary>
+        internal static string GoogleSetup_Removed {
+            get {
+                return ResourceManager.GetString("GoogleSetup_Removed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Done, you can sign in now.
+        /// </summary>
+        internal static string GoogleSetup_Done {
+            get {
+                return ResourceManager.GetString("GoogleSetup_Done", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This code doesn't work. Check it, or ask for a new one.
+        /// </summary>
+        internal static string GoogleSetup_WrongCode {
+            get {
+                return ResourceManager.GetString("GoogleSetup_WrongCode", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No connection. Try again when you are online.
+        /// </summary>
+        internal static string GoogleSetup_Offline {
+            get {
+                return ResourceManager.GetString("GoogleSetup_Offline", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This file doesn't fit: Windows needs the JSON of a "Desktop app" client from Google Cloud.
+        /// </summary>
+        internal static string GoogleSetup_BadFile {
+            get {
+                return ResourceManager.GetString("GoogleSetup_BadFile", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to That doesn't look like a client ID (…apps.googleusercontent.com).
+        /// </summary>
+        internal static string GoogleSetup_BadClientId {
+            get {
+                return ResourceManager.GetString("GoogleSetup_BadClientId", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Couldn't set up sign-in: {0}.
+        /// </summary>
+        internal static string GoogleSetup_FailedFormat {
+            get {
+                return ResourceManager.GetString("GoogleSetup_FailedFormat", resourceCulture);
+            }
+        }
     }
 }

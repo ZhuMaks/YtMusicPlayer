@@ -17,7 +17,7 @@ public sealed class GoogleAuthService : IAuthService, IDisposable
     // How long the user may take to finish signing in in the browser.
     private static readonly TimeSpan s_signInTimeout = TimeSpan.FromMinutes(5);
 
-    private readonly GoogleOAuthClient? _client;
+    private GoogleOAuthClient? _client;
     private readonly ITokenStore _store;
     private readonly IAuthorizationBroker _broker;
     private readonly TimeProvider _time;
@@ -42,6 +42,27 @@ public sealed class GoogleAuthService : IAuthService, IDisposable
     public event EventHandler? SignInStateChanged;
 
     public bool IsConfigured => _client is not null;
+
+    /// <summary>
+    /// Switches to another OAuth client (another Google Cloud project), or to none. Tokens belong to
+    /// the client that issued them, so the current session ends on this device (without revoking
+    /// it: the other client could not). Listeners hear it through <see cref="SignInStateChanged"/>.
+    /// </summary>
+    public async Task UseClientAsync(GoogleOAuthClient? client, CancellationToken cancellationToken = default)
+    {
+        await _tokenLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            _client = client;
+        }
+        finally
+        {
+            _tokenLock.Release();
+        }
+
+        await ForgetAsync(cancellationToken).ConfigureAwait(false);
+        SignInStateChanged?.Invoke(this, EventArgs.Empty);
+    }
 
     public UserProfile? CurrentUser { get; private set; }
 

@@ -122,7 +122,10 @@ public static class MauiProgram
 #else
         services.AddSingleton<IAuthorizationBroker>(sp => new LoopbackAuthorizationBroker(sp.GetRequiredService<IExternalBrowser>()));
 #endif
-        services.AddGoogleAccountServices(GoogleClientSecretsLoader.Load());
+        // The Google project to sign in through: one set up on this device (invite code / own
+        // project), else the one built into a developer build, else none (see GoogleClientSetup).
+        services.AddGoogleAccountServices(GoogleClientSetup.Initial.Secrets);
+        services.AddSingleton<GoogleClientSetup>();
         services.AddSingleton<INavigationService, ShellNavigationService>();
         services.AddSingleton<IDialogService, ShellDialogService>();
         services.AddSingleton<ILanguageService, LanguageService>();
@@ -205,6 +208,7 @@ public static class MauiProgram
         // Transient: built with the page, so its texts (e.g. the language list) follow the language.
         services.AddTransient<SettingsViewModel>();
         services.AddTransient<BackupViewModel>();
+        services.AddTransient<GoogleSetupViewModel>();
         services.AddTransient<LyricsViewModel>();
         services.AddTransient<ArtistViewModel>();
         services.AddTransient<DownloadsViewModel>();

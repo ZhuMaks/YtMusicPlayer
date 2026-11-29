@@ -20,8 +20,11 @@ public sealed partial class AccountViewModel : ObservableObject, IDisposable
     private readonly IDispatcher _dispatcher;
     private bool _initialized;
 
-    public AccountViewModel(IAuthService auth, IPlaylistProvider playlists, INavigationService navigation)
+    public AccountViewModel(IAuthService auth, IPlaylistProvider playlists, INavigationService navigation, GoogleSetupViewModel setup)
     {
+        // The account page lives as long as the app: it follows the project setup all the time.
+        Setup = setup;
+        Setup.Activate();
         _auth = auth;
         _playlists = playlists;
         _navigation = navigation;
@@ -40,6 +43,9 @@ public sealed partial class AccountViewModel : ObservableObject, IDisposable
     public ObservableCollection<PlaylistInfo> Playlists { get; } = [];
 
     public bool IsConfigured => _auth.IsConfigured;
+
+    /// <summary>Invite code / own project, offered while sign-in is not possible.</summary>
+    public GoogleSetupViewModel Setup { get; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsSignedOut))]
@@ -192,5 +198,19 @@ public sealed partial class AccountViewModel : ObservableObject, IDisposable
     }
 
     // Raised by the auth service, possibly on a background thread.
-    private void OnSignInStateChanged(object? sender, EventArgs e) => _dispatcher.Dispatch(UpdateUser);
+    // Also raised when the Google project was set up or removed (IsConfigured changes).
+    private void OnSignInStateChanged(object? sender, EventArgs e) => _dispatcher.Dispatch(() =>
+    {
+        UpdateUser();
+        OnPropertyChanged(nameof(IsConfigured));
+        if (_auth.IsConfigured && StatusText == AppResources.Account_NotConfigured)
+        {
+            StatusText = string.Empty;
+        }
+        else if (!_auth.IsConfigured && !IsSignedIn)
+        {
+            Playlists.Clear();
+            StatusText = AppResources.Account_NotConfigured;
+        }
+    });
 }
