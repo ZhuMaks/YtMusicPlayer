@@ -51,7 +51,7 @@
 
       <CollectionView.GroupHeaderTemplate>
         <DataTemplate x:DataType="vm:HistoryGroup">
-          <Label Text="{Binding Title}" Style="{StaticResource SectionTitle}" FontSize="17" Margin="8,16,8,4" />
+          <Label Text="{Binding Title}" Style="{StaticResource SectionTitle}" FontSize="17" Margin="8,20,8,10" />
         </DataTemplate>
       </CollectionView.GroupHeaderTemplate>
 
