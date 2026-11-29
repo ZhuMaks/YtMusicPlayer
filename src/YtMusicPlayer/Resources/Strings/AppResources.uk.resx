@@ -343,4 +343,24 @@
   <data name="Diag_None" xml:space="preserve"><value>Підвисань не записано.</value></data>
   <data name="Diag_Share" xml:space="preserve"><value>Поділитися</value></data>
   <data name="Diag_Clear" xml:space="preserve"><value>Очистити</value></data>
+  <data name="Backup_Title" xml:space="preserve"><value>Резервна копія</value></data>
+  <data name="Backup_Hint" xml:space="preserve"><value>Лайки, плейлисти, уся історія прослуховувань і налаштування в одному файлі, який можна зберігати де завгодно. Відновлення додає те, чого бракує, і нічого не видаляє й не перезаписує.</value></data>
+  <data name="Backup_Export" xml:space="preserve"><value>Зберегти у файл</value></data>
+  <data name="Backup_Restore" xml:space="preserve"><value>Відновити</value></data>
+  <data name="Backup_AutoFormat" xml:space="preserve"><value>Автоматична копія щотижня: остання {0}, на пристрої зберігається {1}</value></data>
+  <data name="Backup_AutoNone" xml:space="preserve"><value>Автоматична копія щотижня: ще не було</value></data>
+  <data name="Backup_Saved" xml:space="preserve"><value>Копію збережено</value></data>
+  <data name="Backup_SaveFailed" xml:space="preserve"><value>Не вдалося зберегти копію</value></data>
+  <data name="Backup_ChooseTitle" xml:space="preserve"><value>Відновити з</value></data>
+  <data name="Backup_FromFile" xml:space="preserve"><value>Файлу…</value></data>
+  <data name="Backup_AutoItemFormat" xml:space="preserve"><value>Автоматичної копії від {0}</value></data>
+  <data name="Backup_ConfirmTitle" xml:space="preserve"><value>Відновити цю копію?</value></data>
+  <data name="Backup_ConfirmFormat" xml:space="preserve"><value>Копія від {0}: лайків — {1}, плейлистів — {2}, прослуховувань — {3}.
+
+Те, чого тут бракує, буде додано. Нічого не видаляється й не перезаписується, а поточна бібліотека спершу теж копіюється.</value></data>
+  <data name="Backup_ConfirmAccept" xml:space="preserve"><value>Відновити</value></data>
+  <data name="Backup_RestoredFormat" xml:space="preserve"><value>Копію відновлено (додано прослуховувань: {0})</value></data>
+  <data name="Backup_NothingNew" xml:space="preserve"><value>Усе з цієї копії вже є</value></data>
+  <data name="Backup_Invalid" xml:space="preserve"><value>Цей файл не є копією YtMusicPlayer або пошкоджений</value></data>
+  <data name="Backup_TooNew" xml:space="preserve"><value>Цю копію зроблено новішою версією застосунку. Спершу онови застосунок.</value></data>
 </root>

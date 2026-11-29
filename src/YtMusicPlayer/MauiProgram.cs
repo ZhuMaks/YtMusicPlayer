@@ -174,6 +174,9 @@ public static class MauiProgram
         // Library sync between devices (Core logic; local side from Data, cloud side from the Google project).
         services.AddSingleton<LibrarySyncService>();
 
+        // Backups of the library: weekly automatic copies, and files the user saves or restores.
+        services.AddSingleton<BackupService>();
+
         // "Continue on another device": this device's id and what it is playing.
         services.AddSingleton<IDeviceIdentity, DeviceIdentity>();
         services.AddSingleton<PlaybackSessionRecorder>();
@@ -201,6 +204,7 @@ public static class MauiProgram
 
         // Transient: built with the page, so its texts (e.g. the language list) follow the language.
         services.AddTransient<SettingsViewModel>();
+        services.AddTransient<BackupViewModel>();
         services.AddTransient<LyricsViewModel>();
         services.AddTransient<ArtistViewModel>();
         services.AddTransient<DownloadsViewModel>();

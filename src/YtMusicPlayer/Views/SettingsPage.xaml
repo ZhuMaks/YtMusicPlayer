@@ -141,6 +141,19 @@
                   Command="{Binding ClearSearchHistoryCommand}" />
         </Border>
 
+        <!-- Backup: everything the user built up, in a file kept anywhere; plus the weekly automatic copy. -->
+        <Label Text="{loc:Tr Backup_Title}" Style="{StaticResource Caption}" Margin="0,10,0,0" />
+        <Border Style="{StaticResource SettingsCard}">
+          <VerticalStackLayout Spacing="8">
+            <Label Text="{loc:Tr Backup_Hint}" Style="{StaticResource Secondary}" FontSize="12" />
+            <HorizontalStackLayout Spacing="8">
+              <Button Text="{loc:Tr Backup_Export}" Style="{StaticResource SecondaryButton}" Command="{Binding Backup.ExportCommand}" />
+              <Button Text="{loc:Tr Backup_Restore}" Style="{StaticResource SecondaryButton}" Command="{Binding Backup.RestoreCommand}" />
+            </HorizontalStackLayout>
+            <Label Text="{Binding Backup.AutomaticText}" Style="{StaticResource Secondary}" FontSize="12" />
+          </VerticalStackLayout>
+        </Border>
+
         <!-- Diagnostics: measured freezes of the interface, to share when the app feels slow. -->
         <Label Text="{loc:Tr Diag_Title}" Style="{StaticResource Caption}" Margin="0,10,0,0" />
         <Border Style="{StaticResource SettingsCard}">

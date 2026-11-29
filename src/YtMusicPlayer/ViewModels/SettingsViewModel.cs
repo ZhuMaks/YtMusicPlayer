@@ -47,8 +47,10 @@ public sealed partial class SettingsViewModel : ObservableObject
         SmartCacheScheduler smartCache,
         IDialogService dialogs,
         UpdateNotifier updates,
-        StallMonitor stalls)
+        StallMonitor stalls,
+        BackupViewModel backup)
     {
+        Backup = backup;
         _stalls = stalls;
         DiagnosticsEnabled = stalls.IsEnabled;
         DiagnosticsSummaryText = string.Empty;
@@ -90,6 +92,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     }
 
     public IReadOnlyList<LanguageOption> Languages { get; }
+
+    /// <summary>The "Backup" card.</summary>
+    public BackupViewModel Backup { get; }
 
     [ObservableProperty]
     public partial LanguageOption? SelectedLanguage { get; set; }
@@ -268,6 +273,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         UpdateSyncStatus();
         _stalls.Changed += OnStallsChanged;
         UpdateDiagnostics();
+        Backup.Activate();
     }
 
     /// <summary>Called when the page disappears, so the singleton services don't keep this view model alive.</summary>
@@ -276,6 +282,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         _sync.StateChanged -= OnSyncStateChanged;
         _auth.SignInStateChanged -= OnSyncStateChanged;
         _stalls.Changed -= OnStallsChanged;
+        Backup.Deactivate();
     }
 
     /// <summary>Diagnostics: note the moments the interface did not respond (see StallMonitor).</summary>

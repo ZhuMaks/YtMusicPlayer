@@ -3066,5 +3066,167 @@ namespace YtMusicPlayer.Resources.Strings {
                 return ResourceManager.GetString("Diag_Clear", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Backup.
+        /// </summary>
+        internal static string Backup_Title {
+            get {
+                return ResourceManager.GetString("Backup_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Likes, playlists, the whole listening history and settings in one file you can keep anywhere. Restoring adds what is missing and never deletes or overwrites anything..
+        /// </summary>
+        internal static string Backup_Hint {
+            get {
+                return ResourceManager.GetString("Backup_Hint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save to file.
+        /// </summary>
+        internal static string Backup_Export {
+            get {
+                return ResourceManager.GetString("Backup_Export", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Restore.
+        /// </summary>
+        internal static string Backup_Restore {
+            get {
+                return ResourceManager.GetString("Backup_Restore", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Automatic copy every week: last on {0}, {1} kept on this device.
+        /// </summary>
+        internal static string Backup_AutoFormat {
+            get {
+                return ResourceManager.GetString("Backup_AutoFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Automatic copy every week: none yet.
+        /// </summary>
+        internal static string Backup_AutoNone {
+            get {
+                return ResourceManager.GetString("Backup_AutoNone", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Backup saved.
+        /// </summary>
+        internal static string Backup_Saved {
+            get {
+                return ResourceManager.GetString("Backup_Saved", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Couldn't save the backup.
+        /// </summary>
+        internal static string Backup_SaveFailed {
+            get {
+                return ResourceManager.GetString("Backup_SaveFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Restore from.
+        /// </summary>
+        internal static string Backup_ChooseTitle {
+            get {
+                return ResourceManager.GetString("Backup_ChooseTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A file….
+        /// </summary>
+        internal static string Backup_FromFile {
+            get {
+                return ResourceManager.GetString("Backup_FromFile", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Automatic copy of {0}.
+        /// </summary>
+        internal static string Backup_AutoItemFormat {
+            get {
+                return ResourceManager.GetString("Backup_AutoItemFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Restore this backup?.
+        /// </summary>
+        internal static string Backup_ConfirmTitle {
+            get {
+                return ResourceManager.GetString("Backup_ConfirmTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Backup of {0}: {1} likes, {2} playlists, {3} plays..
+        /// </summary>
+        internal static string Backup_ConfirmFormat {
+            get {
+                return ResourceManager.GetString("Backup_ConfirmFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Restore.
+        /// </summary>
+        internal static string Backup_ConfirmAccept {
+            get {
+                return ResourceManager.GetString("Backup_ConfirmAccept", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Backup restored ({0} plays added).
+        /// </summary>
+        internal static string Backup_RestoredFormat {
+            get {
+                return ResourceManager.GetString("Backup_RestoredFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Everything from this backup is already here.
+        /// </summary>
+        internal static string Backup_NothingNew {
+            get {
+                return ResourceManager.GetString("Backup_NothingNew", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This file is not a YtMusicPlayer backup, or it is damaged.
+        /// </summary>
+        internal static string Backup_Invalid {
+            get {
+                return ResourceManager.GetString("Backup_Invalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This backup was made by a newer version of the app. Update the app first..
+        /// </summary>
+        internal static string Backup_TooNew {
+            get {
+                return ResourceManager.GetString("Backup_TooNew", resourceCulture);
+            }
+        }
     }
 }

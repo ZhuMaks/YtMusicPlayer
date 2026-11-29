@@ -60,6 +60,9 @@ public partial class App : Application
         // A newer version published on GitHub is offered once a day (fixes for YouTube changes).
         _ = services.GetRequiredService<UpdateNotifier>().CheckOnStartAsync();
 
+        // The weekly automatic backup of the library, a minute after start (if one is due).
+        _ = services.GetRequiredService<BackupService>().StartAsync();
+
         // Diagnostics (if turned on in Settings) measure from the start, not from opening Settings.
         services.GetRequiredService<StallMonitor>();
     }
