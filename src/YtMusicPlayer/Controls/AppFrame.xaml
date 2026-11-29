@@ -30,11 +30,13 @@
 
     <!-- Back button above the page content; Body is added to row 1 of this grid. -->
     <Grid x:Name="ContentArea" Grid.Column="1" RowDefinitions="Auto,*">
-      <!-- Top left of the content (as in Spotify), shown only when there is a page to go back to. -->
+      <!-- Top left of the content (as in Spotify), shown only when there is a page to go back to.
+           CornerRadius is half the size: the style's 20 is for 40 px buttons, and a radius larger
+           than half the button made Windows cut the circle off at the top. -->
       <Button x:Name="BackButton"
               ImageSource="icon_back.png"
               Style="{StaticResource SecondaryButton}"
-              WidthRequest="36" HeightRequest="36" Padding="0"
+              WidthRequest="36" HeightRequest="36" Padding="0" CornerRadius="18"
               HorizontalOptions="Start" Margin="24,12,0,0"
               IsVisible="False"
               Clicked="OnBackClicked"
