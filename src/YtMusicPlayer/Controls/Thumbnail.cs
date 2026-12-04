@@ -68,7 +68,8 @@ public static partial class Thumbnail
 
     private static void Apply(Image image)
     {
-        var url = GetUrl(image);
+        var raw = GetUrl(image);
+        var url = CoverImage.Usable(raw);
         var id = VideoIdOf(url);
         if (id is null)
         {
@@ -92,7 +93,7 @@ public static partial class Thumbnail
                 ShowMedium(image, id);
                 if (!large.IsCompleted)
                 {
-                    _ = ShowLargeWhenFoundAsync(image, url!, large);
+                    _ = ShowLargeWhenFoundAsync(image, raw!, large);
                 }
 
                 break;
@@ -108,7 +109,7 @@ public static partial class Thumbnail
     {
         image.Scale = zoom;
         image.Source = url is not null && Uri.TryCreate(url, UriKind.Absolute, out var uri)
-            ? uri.IsFile ? ImageSource.FromFile(uri.LocalPath) : new UriImageSource { Uri = uri, CachingEnabled = true, CacheValidity = TimeSpan.FromDays(7) }
+            ? uri.IsFile ? ImageSource.FromFile(uri.LocalPath) : CoverImage.FromUri(uri)
             : url is not null ? ImageSource.FromFile(url) : null;
     }
 

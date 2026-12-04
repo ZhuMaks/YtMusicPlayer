@@ -15,10 +15,15 @@ internal static class TrackStore
         // One query for all known tracks instead of one per track.
         var existing = await db.Tracks.Where(t => ids.Contains(t.Id)).ToDictionaryAsync(t => t.Id, cancellationToken);
 
-        foreach (var track in tracks.DistinctBy(t => t.Id))
+        foreach (var original in tracks.DistinctBy(t => t.Id))
         {
-            if (existing.TryGetValue(track.Id, out var entity))
+            if (existing.TryGetValue(original.Id, out var entity))
             {
+                // A downloaded track carries the path of its saved cover. That path means nothing on
+                // another device (the library is synced) or after the download is removed: only web
+                // covers are kept in the library.
+                var track = ForUpdate(original);
+
                 // Missing details (unknown duration, no cover, no album) never erase known ones.
                 entity.UpdateFrom(track with
                 {
@@ -29,8 +34,25 @@ internal static class TrackStore
             }
             else
             {
-                db.Tracks.Add(TrackEntity.FromModel(track));
+                db.Tracks.Add(TrackEntity.FromModel(ForNewRow(original)));
             }
         }
     }
+
+    /// <summary>
+    /// For updating a known track: a picture file on some device counts as "no cover", so the
+    /// stored web cover stays (missing details never erase known ones).
+    /// </summary>
+    public static Track ForUpdate(Track track) => HasLocalCover(track) ? track with { ThumbnailUrl = null } : track;
+
+    /// <summary>For a new track: YouTube's preview of the video instead of a picture file.</summary>
+    public static Track ForNewRow(Track track) => HasLocalCover(track) ? track with { ThumbnailUrl = WebCover(track.Id) } : track;
+
+    private static bool HasLocalCover(Track track) => track.ThumbnailUrl is { } url && !IsWebAddress(url);
+
+    private static bool IsWebAddress(string url) =>
+        url.StartsWith("https://", StringComparison.OrdinalIgnoreCase) || url.StartsWith("http://", StringComparison.OrdinalIgnoreCase);
+
+    // YouTube's preview of a video; a track id is a video id.
+    private static string WebCover(string id) => "https://i.ytimg.com/vi/" + id + "/mqdefault.jpg";
 }

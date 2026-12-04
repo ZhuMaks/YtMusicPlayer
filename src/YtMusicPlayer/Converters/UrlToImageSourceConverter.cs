@@ -1,4 +1,5 @@
 using System.Globalization;
+using YtMusicPlayer.Controls;
 
 namespace YtMusicPlayer.Converters;
 
@@ -11,8 +12,8 @@ namespace YtMusicPlayer.Converters;
 public sealed class UrlToImageSourceConverter : IValueConverter
 {
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
-        value is string url && Uri.TryCreate(url, UriKind.Absolute, out var uri)
-            ? new UriImageSource { Uri = uri, CachingEnabled = true, CacheValidity = TimeSpan.FromDays(7) }
+        CoverImage.Usable(value as string) is { } url && Uri.TryCreate(url, UriKind.Absolute, out var uri)
+            ? uri.IsFile ? ImageSource.FromFile(uri.LocalPath) : CoverImage.FromUri(uri)
             : null;
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>

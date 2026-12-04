@@ -222,10 +222,13 @@ public sealed class SqliteLibrarySyncRepository(IDbContextFactory<LibraryDbConte
     private static bool UpsertTracks(LibraryDbContext db, Dictionary<string, TrackEntity> known, IEnumerable<Track> remote)
     {
         var changed = false;
-        foreach (var track in remote)
+
+        // Another device may still send the path of a downloaded cover (older versions saved it).
+        foreach (var original in remote)
         {
-            if (known.TryGetValue(track.Id, out var entity))
+            if (known.TryGetValue(original.Id, out var entity))
             {
+                var track = TrackStore.ForUpdate(original);
                 var current = entity.ToModel();
                 var updated = track with
                 {
@@ -243,9 +246,9 @@ public sealed class SqliteLibrarySyncRepository(IDbContextFactory<LibraryDbConte
             }
             else
             {
-                var added = TrackEntity.FromModel(track);
+                var added = TrackEntity.FromModel(TrackStore.ForNewRow(original));
                 db.Tracks.Add(added);
-                known[track.Id] = added;
+                known[original.Id] = added;
                 changed = true;
             }
         }

@@ -35,6 +35,30 @@ public sealed class SqliteLibrarySyncRepositoryTests : IDisposable
     }
 
     [Fact]
+    public async Task ADownloadedCoverFile_IsNeverSyncedOrStored()
+    {
+        // Played from the downloads on the phone: the track carries the path of its saved cover.
+        var downloaded = new Track("HcsYb3OoM8c", "Big In Japan", "Alphaville", TimeSpan.FromMinutes(4), "/data/user/0/app/files/downloads/HcsYb3OoM8c.jpg");
+        await _phone.Library.AddToHistoryAsync(downloaded, DateTimeOffset.UtcNow);
+        await _phone.Library.SetLikedAsync(downloaded, true);
+
+        var snapshot = await _phone.Sync.ExportAsync();
+
+        Assert.Equal("https://i.ytimg.com/vi/HcsYb3OoM8c/mqdefault.jpg", snapshot.Tracks.Single().ThumbnailUrl);
+    }
+
+    [Fact]
+    public async Task ACoverFileFromAnotherDevice_DoesNotReplaceTheWebCover()
+    {
+        await _pc.Library.SetLikedAsync(s_a, true);
+        var fromOldPhone = (await _pc.Sync.ExportAsync()) with { Tracks = [s_a with { ThumbnailUrl = "/data/user/0/app/files/downloads/a.jpg" }] };
+
+        await _pc.Sync.MergeAsync(fromOldPhone);
+
+        Assert.Equal("https://img/a", (await _pc.Library.GetLikedTracksAsync()).Single().ThumbnailUrl);
+    }
+
+    [Fact]
     public async Task LikeAgain_RemovesTheTombstone()
     {
         await _pc.Library.SetLikedAsync(s_a, true);

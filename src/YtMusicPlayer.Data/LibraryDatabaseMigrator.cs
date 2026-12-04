@@ -16,7 +16,7 @@ namespace YtMusicPlayer.Data;
 internal static class LibraryDatabaseMigrator
 {
     /// <summary>Version of the schema described by <see cref="LibraryDbContext"/>.</summary>
-    public const int CurrentVersion = 10;
+    public const int CurrentVersion = 11;
 
     public static void Migrate(LibraryDbContext db)
     {
@@ -86,6 +86,12 @@ internal static class LibraryDatabaseMigrator
             {
                 UpgradeTo10(db);
                 SetVersion(connection, 10);
+            }
+
+            if (version < 11)
+            {
+                UpgradeTo11(db);
+                SetVersion(connection, 11);
             }
         }
         finally
@@ -238,6 +244,16 @@ internal static class LibraryDatabaseMigrator
     // v10: downloads made by the smart cache are marked, so it removes only its own.
     private static void UpgradeTo10(LibraryDbContext db) =>
         db.Database.ExecuteSqlRaw("""ALTER TABLE "Downloads" ADD COLUMN "IsAutomatic" INTEGER NOT NULL DEFAULT 0;""");
+
+    // v11: covers of tracks that were played from the downloads had been saved as the path of the
+    // downloaded picture on that phone; synced to other devices, the path led nowhere and the cover
+    // (and every mix starting with that track) stayed empty. Tracks keep web covers only, see
+    // TrackStore; the downloads keep their own copy of the local cover.
+    private static void UpgradeTo11(LibraryDbContext db) =>
+        db.Database.ExecuteSqlRaw("""
+            UPDATE Tracks SET ThumbnailUrl = 'https://i.ytimg.com/vi/' || Id || '/mqdefault.jpg'
+            WHERE ThumbnailUrl IS NOT NULL AND ThumbnailUrl NOT LIKE 'http%';
+            """);
 
     /// <remarks>
     /// In SQLite's default mode a write locks the whole file, so a long write (the sync merging
