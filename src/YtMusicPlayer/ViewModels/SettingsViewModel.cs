@@ -314,16 +314,26 @@ public sealed partial class SettingsViewModel : ObservableObject
     public bool HasDiagnosticsRecent => DiagnosticsRecentText.Length > 0;
 
     [RelayCommand]
-    private async Task ShareDiagnosticsAsync()
+    private Task ShareDiagnosticsAsync() =>
+        Share.Default.RequestAsync(new ShareTextRequest(DiagnosticsReport(), AppResources.Diag_Title));
+
+    // On Windows the share window offers little; copying is the easy way to pass the report on.
+    [RelayCommand]
+    private async Task CopyDiagnosticsAsync()
+    {
+        await Clipboard.Default.SetTextAsync(DiagnosticsReport());
+        _player.ShowInfo(AppResources.Common_CopiedToClipboard);
+    }
+
+    private string DiagnosticsReport()
     {
         var records = _stalls.Records;
-        var text = string.Join(Environment.NewLine, new[]
+        return string.Join(Environment.NewLine, new[]
         {
             $"YtMusicPlayer {AppInfo.Current.VersionString}, {DeviceInfo.Current.Manufacturer} {DeviceInfo.Current.Model}, {DeviceInfo.Current.Platform} {DeviceInfo.Current.VersionString}",
             Summary(records),
             string.Empty,
         }.Concat(records.Select(Line)));
-        await Share.Default.RequestAsync(new ShareTextRequest(text, AppResources.Diag_Title));
     }
 
     [RelayCommand]
@@ -362,6 +372,16 @@ public sealed partial class SettingsViewModel : ObservableObject
         if (HasCrashReport && CrashReporter.ReportPath is { } path)
         {
             await Share.Default.RequestAsync(new ShareFileRequest(AppResources.Crash_ShareTitle, new ShareFile(path)));
+        }
+    }
+
+    [RelayCommand]
+    private async Task CopyCrashReportAsync()
+    {
+        if (HasCrashReport && CrashReporter.ReportPath is { } path)
+        {
+            await Clipboard.Default.SetTextAsync(await File.ReadAllTextAsync(path));
+            _player.ShowInfo(AppResources.Common_CopiedToClipboard);
         }
     }
 

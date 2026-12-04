@@ -386,4 +386,6 @@
   <data name="GoogleSetup_BadFile" xml:space="preserve"><value>Цей файл не підходить: для Windows потрібен JSON клієнта типу «Desktop app» з Google Cloud</value></data>
   <data name="GoogleSetup_BadClientId" xml:space="preserve"><value>Це не схоже на client ID (…apps.googleusercontent.com)</value></data>
   <data name="GoogleSetup_FailedFormat" xml:space="preserve"><value>Не вдалося налаштувати вхід: {0}</value></data>
+  <data name="Common_Copy" xml:space="preserve"><value>Копіювати</value></data>
+  <data name="Common_CopiedToClipboard" xml:space="preserve"><value>Скопійовано в буфер обміну</value></data>
 </root>

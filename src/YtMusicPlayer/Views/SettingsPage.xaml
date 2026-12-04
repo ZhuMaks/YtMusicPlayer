@@ -188,6 +188,7 @@
             <Label Text="{Binding DiagnosticsRecentText}" Style="{StaticResource Secondary}" FontSize="12"
                    FontFamily="{OnPlatform WinUI=Consolas, Android=monospace}" IsVisible="{Binding HasDiagnosticsRecent}" />
             <HorizontalStackLayout Spacing="8" IsVisible="{Binding HasDiagnosticsRecent}">
+              <Button Text="{loc:Tr Common_Copy}" Style="{StaticResource SecondaryButton}" Command="{Binding CopyDiagnosticsCommand}" />
               <Button Text="{loc:Tr Diag_Share}" Style="{StaticResource SecondaryButton}" Command="{Binding ShareDiagnosticsCommand}" />
               <Button Text="{loc:Tr Diag_Clear}" Style="{StaticResource SecondaryButton}" Command="{Binding ClearDiagnosticsCommand}" />
             </HorizontalStackLayout>
@@ -202,6 +203,7 @@
             <Label Text="{loc:Tr Crash_Hint}" Style="{StaticResource Secondary}" FontSize="12" />
             <HorizontalStackLayout Spacing="8">
               <Button Text="{loc:Tr Crash_Share}" Style="{StaticResource PrimaryButton}" Command="{Binding ShareCrashReportCommand}" />
+              <Button Text="{loc:Tr Common_Copy}" Style="{StaticResource SecondaryButton}" Command="{Binding CopyCrashReportCommand}" />
               <Button Text="{loc:Tr Crash_Delete}" Style="{StaticResource SecondaryButton}" Command="{Binding DeleteCrashReportCommand}" />
             </HorizontalStackLayout>
           </VerticalStackLayout>

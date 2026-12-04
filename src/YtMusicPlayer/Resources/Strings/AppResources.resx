@@ -386,4 +386,6 @@ What is missing here will be added. Nothing is deleted or overwritten, and the c
   <data name="GoogleSetup_BadFile" xml:space="preserve"><value>This file doesn't fit: Windows needs the JSON of a "Desktop app" client from Google Cloud</value></data>
   <data name="GoogleSetup_BadClientId" xml:space="preserve"><value>That doesn't look like a client ID (…apps.googleusercontent.com)</value></data>
   <data name="GoogleSetup_FailedFormat" xml:space="preserve"><value>Couldn't set up sign-in: {0}</value></data>
+  <data name="Common_Copy" xml:space="preserve"><value>Copy</value></data>
+  <data name="Common_CopiedToClipboard" xml:space="preserve"><value>Copied to the clipboard</value></data>
 </root>

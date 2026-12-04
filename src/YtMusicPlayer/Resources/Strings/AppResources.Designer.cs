@@ -3435,5 +3435,23 @@ namespace YtMusicPlayer.Resources.Strings {
                 return ResourceManager.GetString("GoogleSetup_FailedFormat", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Copy.
+        /// </summary>
+        internal static string Common_Copy {
+            get {
+                return ResourceManager.GetString("Common_Copy", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Copied to the clipboard.
+        /// </summary>
+        internal static string Common_CopiedToClipboard {
+            get {
+                return ResourceManager.GetString("Common_CopiedToClipboard", resourceCulture);
+            }
+        }
     }
 }
