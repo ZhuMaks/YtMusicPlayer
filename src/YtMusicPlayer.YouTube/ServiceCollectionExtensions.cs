@@ -44,6 +44,11 @@ public static class ServiceCollectionExtensions
             new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(15) })));
         services.AddSingleton<ITrackSearchService, YoutubeExplodeSearchService>();
         services.AddSingleton<IPlaylistSearchService, YoutubeExplodePlaylistSearchService>();
+        services.AddSingleton<ISearchSuggestionService>(_ => new YouTubeSearchSuggestions(new HttpClient(
+            new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(15) })
+        {
+            Timeout = TimeSpan.FromSeconds(5),
+        }));
         services.AddSingleton<ISearchViewCounts>(_ => new InnertubeSearchViewCounts(new HttpClient(
             new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(15) })
         {

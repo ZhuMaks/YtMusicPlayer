@@ -4,10 +4,17 @@
              xmlns:vm="clr-namespace:YtMusicPlayer.ViewModels"
              xmlns:controls="clr-namespace:YtMusicPlayer.Controls"
              xmlns:loc="clr-namespace:YtMusicPlayer.Localization"
+             xmlns:search="clr-namespace:YtMusicPlayer.Core.Search;assembly=YtMusicPlayer.Core"
+             xmlns:converters="clr-namespace:YtMusicPlayer.Converters"
              x:Class="YtMusicPlayer.Views.SearchPage"
              Shell.NavBarIsVisible="False"
              x:DataType="vm:SearchViewModel"
              Title="{loc:Tr Nav_Search}">
+
+  <ContentPage.Resources>
+    <!-- Clock for an own earlier query, magnifier for YouTube's suggestion. -->
+    <converters:SuggestionIconConverter x:Key="SuggestionIcon" />
+  </ContentPage.Resources>
 
   <!-- Sidebar, back button and player bar around the page (Controls/AppFrame.xaml). -->
   <controls:AppFrame>
@@ -53,6 +60,31 @@
           </VerticalStackLayout>
         </CollectionView.Header>
       </CollectionView>
+
+      <!-- Suggestions while typing, over the results: own earlier queries (clock), then YouTube's. -->
+      <Border Grid.Row="1" IsVisible="{Binding ShowSuggestions}" VerticalOptions="Start" HorizontalOptions="Fill"
+              Margin="24,0,24,0" MaximumWidthRequest="720" ZIndex="1"
+              StrokeThickness="1" Stroke="{StaticResource Divider}" StrokeShape="RoundRectangle 8"
+              BackgroundColor="{StaticResource Surface}" Padding="4">
+        <VerticalStackLayout BindableLayout.ItemsSource="{Binding Suggestions}">
+          <BindableLayout.ItemTemplate>
+            <DataTemplate x:DataType="search:SearchSuggestion">
+              <Border StrokeThickness="0" StrokeShape="RoundRectangle 6" Padding="10,8" Style="{StaticResource HoverRow}">
+                <Border.GestureRecognizers>
+                  <TapGestureRecognizer
+                      Command="{Binding UseSuggestionCommand, Source={RelativeSource AncestorType={x:Type vm:SearchViewModel}}, x:DataType=vm:SearchViewModel}"
+                      CommandParameter="{Binding Text}" />
+                </Border.GestureRecognizers>
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                  <Image WidthRequest="18" HeightRequest="18" VerticalOptions="Center" Opacity="0.7"
+                         Source="{Binding IsOwn, Converter={StaticResource SuggestionIcon}}" />
+                  <Label Grid.Column="1" Text="{Binding Text}" FontSize="15" VerticalOptions="Center" LineBreakMode="TailTruncation" />
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </BindableLayout.ItemTemplate>
+        </VerticalStackLayout>
+      </Border>
 
       <!-- Recent queries: shown while the search box is empty. -->
       <ScrollView Grid.Row="1" IsVisible="{Binding ShowHistory}">

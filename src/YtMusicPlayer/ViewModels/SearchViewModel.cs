@@ -29,6 +29,18 @@ public sealed partial class SearchViewModel : ObservableObject, IRecipient<Langu
     private readonly PlaylistOpener _opener;
     private readonly ISearchViewCounts _searchViews;
     private readonly ViewCounts _viewCounts;
+    private readonly ISearchSuggestionService _suggest;
+
+    // Suggestions while typing: a short pause first (no request per key), the newest typing wins.
+    private static readonly TimeSpan s_suggestDelay = TimeSpan.FromMilliseconds(200);
+    private CancellationTokenSource? _suggestCts;
+    private int _suggestVersion;
+    private bool _suppressSuggestions;
+
+    // Arrow keys (Windows): which suggestion is in the box (-1: what was typed) and what was typed.
+    private int _suggestionIndex = -1;
+    private string _typed = string.Empty;
+    private bool _browsingSuggestions;
 
     // In-memory copy for an instant UI; the repository keeps it (and syncs it to other devices).
     private RecentSearches _history = new();
@@ -45,8 +57,10 @@ public sealed partial class SearchViewModel : ObservableObject, IRecipient<Langu
         IPlaylistSearchService playlistSearch,
         PlaylistOpener opener,
         ISearchViewCounts searchViews,
-        ViewCounts viewCounts)
+        ViewCounts viewCounts,
+        ISearchSuggestionService suggest)
     {
+        _suggest = suggest;
         _searchViews = searchViews;
         _viewCounts = viewCounts;
         _playlistSearch = playlistSearch;
@@ -84,6 +98,12 @@ public sealed partial class SearchViewModel : ObservableObject, IRecipient<Langu
 
     /// <summary>True when the recent queries should be shown instead of results.</summary>
     public bool ShowHistory => SearchQuery.Length == 0 && RecentSearches.Count > 0;
+
+    /// <summary>What to search for, while typing: own earlier queries first, then YouTube's.</summary>
+    public ObservableCollection<SearchSuggestion> Suggestions { get; } = [];
+
+    [ObservableProperty]
+    public partial bool ShowSuggestions { get; set; }
 
     /// <summary>Search results.</summary>
     public BulkObservableCollection<Track> Results { get; } = [];
@@ -132,6 +152,7 @@ public sealed partial class SearchViewModel : ObservableObject, IRecipient<Langu
             return;
         }
 
+        HideSuggestions();
         _searchCts?.Cancel();
         _searchCts?.Dispose();
         _searchCts = new CancellationTokenSource();
@@ -256,6 +277,23 @@ public sealed partial class SearchViewModel : ObservableObject, IRecipient<Langu
         IsListening = false;
     }
 
+    /// <summary>Searches a suggestion.</summary>
+    [RelayCommand]
+    private Task UseSuggestionAsync(string text)
+    {
+        _suppressSuggestions = true;
+        try
+        {
+            SearchQuery = text;
+        }
+        finally
+        {
+            _suppressSuggestions = false;
+        }
+
+        return SearchAsync();
+    }
+
     /// <summary>Searches a recent query again.</summary>
     [RelayCommand]
     private Task UseRecentAsync(string query)
@@ -283,6 +321,22 @@ public sealed partial class SearchViewModel : ObservableObject, IRecipient<Langu
     // A cleared search box goes back to the start screen with the recent queries.
     partial void OnSearchQueryChanged(string value)
     {
+        if (_browsingSuggestions)
+        {
+            return;
+        }
+
+        _suggestionIndex = -1;
+        _typed = value;
+        if (value.Length == 0 || _suppressSuggestions)
+        {
+            HideSuggestions();
+        }
+        else
+        {
+            _ = UpdateSuggestionsAsync(value);
+        }
+
         if (value.Length == 0)
         {
             _searchCts?.Cancel();
@@ -291,6 +345,110 @@ public sealed partial class SearchViewModel : ObservableObject, IRecipient<Langu
             HasPlaylistResults = false;
             StatusText = AppResources.Search_Prompt;
         }
+    }
+
+    private async Task UpdateSuggestionsAsync(string text)
+    {
+        var version = ++_suggestVersion;
+        _suggestCts?.Cancel();
+        _suggestCts = new CancellationTokenSource();
+        var token = _suggestCts.Token;
+
+        // Own queries show at once; YouTube's join them after a short pause.
+        // (YouTube's for the previous text stay while they still fit, so the list doesn't jump.)
+        var stillFitting = Suggestions.Where(s => !s.IsOwn && s.Text.StartsWith(text.Trim(), StringComparison.OrdinalIgnoreCase)).Select(s => s.Text).ToList();
+        Show(SearchSuggestions.Merge(text, _history.Items, stillFitting));
+        try
+        {
+            await Task.Delay(s_suggestDelay, token);
+            var language = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+            var suggested = await _suggest.GetSuggestionsAsync(text, language, token);
+            if (version == _suggestVersion)
+            {
+                Show(SearchSuggestions.Merge(text, _history.Items, suggested));
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Typed on, or searched.
+        }
+        catch (HttpRequestException)
+        {
+            // Offline: the own queries stay.
+        }
+
+        void Show(IReadOnlyList<SearchSuggestion> items)
+        {
+            if (version != _suggestVersion)
+            {
+                return;
+            }
+
+            Suggestions.Clear();
+            foreach (var item in items)
+            {
+                Suggestions.Add(item);
+            }
+
+            ShowSuggestions = Suggestions.Count > 0;
+        }
+    }
+
+    /// <summary>
+    /// ↓ / ↑ in the search box: puts the next / previous suggestion into the box (as in a browser);
+    /// above the first one the typed text comes back. Enter then searches what is in the box.
+    /// </summary>
+    /// <returns>False when there is nothing to move through (the key keeps its usual meaning).</returns>
+    public bool MoveSuggestion(int step)
+    {
+        if (!ShowSuggestions || Suggestions.Count == 0)
+        {
+            return false;
+        }
+
+        var index = _suggestionIndex + step;
+        if (index < -1)
+        {
+            index = Suggestions.Count - 1;
+        }
+        else if (index >= Suggestions.Count)
+        {
+            index = -1;
+        }
+
+        _suggestionIndex = index;
+        _browsingSuggestions = true;
+        try
+        {
+            SearchQuery = index < 0 ? _typed : Suggestions[index].Text;
+        }
+        finally
+        {
+            _browsingSuggestions = false;
+        }
+
+        return true;
+    }
+
+    /// <summary>Esc: closes the list, keeping the text.</summary>
+    public bool CloseSuggestions()
+    {
+        if (!ShowSuggestions)
+        {
+            return false;
+        }
+
+        HideSuggestions();
+        return true;
+    }
+
+    private void HideSuggestions()
+    {
+        _suggestionIndex = -1;
+        _suggestVersion++;
+        _suggestCts?.Cancel();
+        ShowSuggestions = false;
+        Suggestions.Clear();
     }
 
     private async Task LoadHistoryAsync()
