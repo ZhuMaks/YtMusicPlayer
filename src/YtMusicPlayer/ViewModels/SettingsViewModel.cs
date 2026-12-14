@@ -333,11 +333,17 @@ public sealed partial class SettingsViewModel : ObservableObject
             $"YtMusicPlayer {AppInfo.Current.VersionString}, {DeviceInfo.Current.Manufacturer} {DeviceInfo.Current.Model}, {DeviceInfo.Current.Platform} {DeviceInfo.Current.VersionString}",
             Summary(records),
             string.Empty,
-        }.Concat(records.Select(Line)));
+        }.Concat(records.Select(Line))
+         .Concat(PlaybackErrorLog.Read() is { Count: > 0 } errors ? [string.Empty, "Playback errors:", .. errors] : []));
     }
 
     [RelayCommand]
-    private void ClearDiagnostics() => _stalls.Clear();
+    private void ClearDiagnostics()
+    {
+        PlaybackErrorLog.Clear();
+        _stalls.Clear();
+        UpdateDiagnostics();
+    }
 
     private void OnStallsChanged(object? sender, EventArgs e) => _dispatcher.Dispatch(UpdateDiagnostics);
 
@@ -345,7 +351,17 @@ public sealed partial class SettingsViewModel : ObservableObject
     {
         var records = _stalls.Records;
         DiagnosticsSummaryText = Summary(records);
-        DiagnosticsRecentText = string.Join(Environment.NewLine, records.TakeLast(8).Reverse().Select(Line));
+        var lines = records.TakeLast(8).Reverse().Select(Line).ToList();
+
+        // The last playback failure, with its technical reason (YouTube changes show up here first).
+        if (PlaybackErrorLog.Read() is { Count: > 0 } errors)
+        {
+            lines.Add(string.Empty);
+            lines.Add(AppResources.Diag_LastPlaybackError);
+            lines.Add(errors[^1]);
+        }
+
+        DiagnosticsRecentText = string.Join(Environment.NewLine, lines);
     }
 
     private static string Summary(IReadOnlyList<StallRecord> records) =>

@@ -388,4 +388,5 @@ What is missing here will be added. Nothing is deleted or overwritten, and the c
   <data name="GoogleSetup_FailedFormat" xml:space="preserve"><value>Couldn't set up sign-in: {0}</value></data>
   <data name="Common_Copy" xml:space="preserve"><value>Copy</value></data>
   <data name="Common_CopiedToClipboard" xml:space="preserve"><value>Copied to the clipboard</value></data>
+  <data name="Diag_LastPlaybackError" xml:space="preserve"><value>Last playback error:</value></data>
 </root>

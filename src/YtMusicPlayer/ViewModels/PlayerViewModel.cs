@@ -722,6 +722,7 @@ public sealed partial class PlayerViewModel : ObservableObject, ITrackListHost, 
     {
         // The UI shows a friendly line; the log keeps the real reason for debugging.
         System.Diagnostics.Debug.WriteLine($"[Player] Playback of {e.Track.Id} failed: {e.Error}");
+        PlaybackErrorLog.Add(e.Track.Id, e.Error);
 
         // YouTube regularly changes its protection; until the YouTube library catches up some
         // tracks cannot be streamed. That is not the user's fault, so say it plainly.

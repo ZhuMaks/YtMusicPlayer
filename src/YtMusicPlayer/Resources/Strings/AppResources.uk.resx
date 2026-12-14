@@ -388,4 +388,5 @@
   <data name="GoogleSetup_FailedFormat" xml:space="preserve"><value>Не вдалося налаштувати вхід: {0}</value></data>
   <data name="Common_Copy" xml:space="preserve"><value>Копіювати</value></data>
   <data name="Common_CopiedToClipboard" xml:space="preserve"><value>Скопійовано в буфер обміну</value></data>
+  <data name="Diag_LastPlaybackError" xml:space="preserve"><value>Остання помилка відтворення:</value></data>
 </root>

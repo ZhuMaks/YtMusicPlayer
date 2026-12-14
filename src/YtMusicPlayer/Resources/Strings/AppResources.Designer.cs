@@ -3453,5 +3453,14 @@ namespace YtMusicPlayer.Resources.Strings {
                 return ResourceManager.GetString("Common_CopiedToClipboard", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Last playback error:.
+        /// </summary>
+        internal static string Diag_LastPlaybackError {
+            get {
+                return ResourceManager.GetString("Diag_LastPlaybackError", resourceCulture);
+            }
+        }
     }
 }
