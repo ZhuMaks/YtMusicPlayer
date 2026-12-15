@@ -9,11 +9,21 @@ want, and use it every day on my PC and phone.
 
 > Personal, non-commercial project. Not affiliated with, endorsed by or connected to Google or YouTube.
 
+On Windows:
+
 | Home | Search with suggestions |
 | --- | --- |
 | ![Home: mood chips, mixes from your songs and listen again](docs/screenshots/home.jpg) | ![Search: own earlier queries first, then YouTube's suggestions](docs/screenshots/search.jpg) |
 | **Search results** | **Daily mix** |
 | ![Search results: playlists and songs](docs/screenshots/search-results.jpg) | ![A daily mix built from the listening history](docs/screenshots/playlist.jpg) |
+
+On Android (Ukrainian interface):
+
+<p>
+  <img src="docs/screenshots/android-home.jpg" width="260" alt="Android: home page" />
+  <img src="docs/screenshots/android-search.jpg" width="260" alt="Android: search suggestions" />
+  <img src="docs/screenshots/android-library.jpg" width="260" alt="Android: library" />
+</p>
 
 ## Features
 
