@@ -9,12 +9,17 @@ want, and use it every day on my PC and phone.
 
 > Personal, non-commercial project. Not affiliated with, endorsed by or connected to Google or YouTube.
 
-<!-- Screenshots: docs/screenshots/*.png -->
+| Home | Search with suggestions |
+| --- | --- |
+| ![Home: mood chips and mixes from your songs](docs/screenshots/home.jpg) | ![Search: own earlier queries first, then YouTube's suggestions](docs/screenshots/search.jpg) |
+| **Search results** | **Daily mix** |
+| ![Search results: playlists and songs](docs/screenshots/search-results.jpg) | ![A daily mix built from the listening history](docs/screenshots/playlist.jpg) |
 
 ## Features
 
 **Listening**
-- Search tracks, artists and playlists (also by voice), with search history
+- Search tracks, artists and playlists (also by voice), with search history and suggestions while
+  typing (your own earlier queries first, then YouTube's)
 - Audio-only playback that keeps going in the background: minimized window, locked phone screen,
   system media controls and the lock-screen player
 - Queue with drag-and-drop reordering, shuffle, repeat, autoplay that continues with similar music
