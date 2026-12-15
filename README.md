@@ -11,7 +11,7 @@ want, and use it every day on my PC and phone.
 
 | Home | Search with suggestions |
 | --- | --- |
-| ![Home: mood chips and mixes from your songs](docs/screenshots/home.jpg) | ![Search: own earlier queries first, then YouTube's suggestions](docs/screenshots/search.jpg) |
+| ![Home: mood chips, mixes from your songs and listen again](docs/screenshots/home.jpg) | ![Search: own earlier queries first, then YouTube's suggestions](docs/screenshots/search.jpg) |
 | **Search results** | **Daily mix** |
 | ![Search results: playlists and songs](docs/screenshots/search-results.jpg) | ![A daily mix built from the listening history](docs/screenshots/playlist.jpg) |
 
