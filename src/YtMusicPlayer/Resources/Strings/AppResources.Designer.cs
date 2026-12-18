@@ -3462,5 +3462,14 @@ namespace YtMusicPlayer.Resources.Strings {
                 return ResourceManager.GetString("Diag_LastPlaybackError", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Turn on “Online speech recognition” in Windows Settings (the page is open now), then try again.
+        /// </summary>
+        internal static string Search_VoiceSpeechPrivacy {
+            get {
+                return ResourceManager.GetString("Search_VoiceSpeechPrivacy", resourceCulture);
+            }
+        }
     }
 }

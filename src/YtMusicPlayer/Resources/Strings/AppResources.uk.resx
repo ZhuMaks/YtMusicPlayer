@@ -187,6 +187,7 @@
   <data name="Search_Listening" xml:space="preserve"><value>Слухаю… назвіть пісню чи виконавця</value></data>
   <data name="Search_MicDenied" xml:space="preserve"><value>Дозвольте доступ до мікрофона, щоб шукати голосом.</value></data>
   <data name="Search_VoiceNothing" xml:space="preserve"><value>Не вдалося розчути. Спробуйте ще раз.</value></data>
+  <data name="Search_VoiceSpeechPrivacy" xml:space="preserve"><value>Увімкніть «Онлайн-розпізнавання мовлення» в параметрах Windows (сторінку вже відкрито) і спробуйте ще раз.</value></data>
   <data name="Search_VoiceErrorFormat" xml:space="preserve"><value>Помилка голосового пошуку: {0}</value></data>
   <data name="Lyrics_Title" xml:space="preserve"><value>Текст пісні</value></data>
   <data name="Lyrics_Button" xml:space="preserve"><value>Текст</value></data>

@@ -12,28 +12,37 @@ namespace YtMusicPlayer.YouTube;
 /// single long request. The file is written as ".part" and renamed when complete, so a cancelled or
 /// broken download never looks like a finished one.
 /// </remarks>
-public sealed class YoutubeExplodeTrackDownloader(YoutubeClient client, HttpClient http) : ITrackDownloader
+public sealed class YoutubeExplodeTrackDownloader(YoutubeClientProvider clients, HttpClient http) : ITrackDownloader
 {
     public async Task<DownloadResult> DownloadAsync(Track track, string folder, IProgress<double>? progress, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(track);
 
-        var manifest = await client.Videos.Streams.GetManifestAsync(track.Id, cancellationToken).ConfigureAwait(false);
-        var stream = manifest.GetAudioOnlyStreams().TryGetWithHighestBitrate()
-            ?? throw new InvalidOperationException($"Video '{track.Id}' has no audio-only streams.");
+        // The stream URLs belong to the visitor that got them, so a manifest and its download use
+        // the same client, and a rejected visitor retries both with a new one.
+        var audioPath = await clients.RunAsync(
+            async client =>
+            {
+                var manifest = await client.Videos.Streams.GetManifestAsync(track.Id, cancellationToken).ConfigureAwait(false);
+                var stream = manifest.GetAudioOnlyStreams().TryGetWithHighestBitrate()
+                    ?? throw new InvalidOperationException($"Video '{track.Id}' has no audio-only streams.");
 
-        var audioPath = Path.Combine(folder, $"{track.Id}.{stream.Container.Name}");
-        var partialPath = audioPath + ".part";
-        try
-        {
-            await client.Videos.Streams.DownloadAsync(stream, partialPath, progress, cancellationToken).ConfigureAwait(false);
-            File.Move(partialPath, audioPath, overwrite: true);
-        }
-        catch
-        {
-            TryDelete(partialPath);
-            throw;
-        }
+                var path = Path.Combine(folder, $"{track.Id}.{stream.Container.Name}");
+                var partialPath = path + ".part";
+                try
+                {
+                    await client.Videos.Streams.DownloadAsync(stream, partialPath, progress, cancellationToken).ConfigureAwait(false);
+                    File.Move(partialPath, path, overwrite: true);
+                }
+                catch
+                {
+                    TryDelete(partialPath);
+                    throw;
+                }
+
+                return path;
+            },
+            cancellationToken).ConfigureAwait(false);
 
         var cover = await TrySaveCoverAsync(track, folder, cancellationToken).ConfigureAwait(false);
         return new DownloadResult(audioPath, new FileInfo(audioPath).Length, cover);

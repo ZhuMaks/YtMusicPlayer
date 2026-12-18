@@ -239,15 +239,52 @@ public sealed partial class SearchViewModel : ObservableObject, IRecipient<Langu
             _speech.RecognitionResultCompleted += OnSpeechCompleted;
 
             // The app's language; song and artist names in other languages are usually recognized too.
-            await _speech.StartListenAsync(
-                new SpeechToTextOptions { Culture = CultureInfo.CurrentUICulture, ShouldReportPartialResults = true },
-                CancellationToken.None);
+            try
+            {
+                await StartListeningAsync(CultureInfo.CurrentUICulture);
+            }
+            catch (Exception ex) when ((uint)ex.HResult == LanguageNotSupported && CultureInfo.CurrentUICulture.Name != "en-US")
+            {
+                // Windows recognizes only some languages (not Ukrainian): English then, which still
+                // catches most song and artist names.
+                await StartListeningAsync(new CultureInfo("en-US"));
+            }
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             StopVoiceSearch();
-            StatusText = Loc.Format(AppResources.Search_VoiceErrorFormat, ex.Message);
+            StatusText = await DescribeVoiceErrorAsync(ex);
         }
+    }
+
+    // Windows speech errors come as bare HRESULTs whose text Windows cannot find
+    // ("The text associated with this error code could not be found").
+    private const uint SpeechPrivacyNotAccepted = 0x80045509;
+    private const uint LanguageNotSupported = 0x800455BC;
+
+    private Task StartListeningAsync(CultureInfo culture) => _speech.StartListenAsync(
+        new SpeechToTextOptions { Culture = culture, ShouldReportPartialResults = true },
+        CancellationToken.None);
+
+    private static async Task<string> DescribeVoiceErrorAsync(Exception ex)
+    {
+        if ((uint)ex.HResult == SpeechPrivacyNotAccepted)
+        {
+            // Windows only lets apps recognize speech with "Online speech recognition" turned on.
+            try
+            {
+                await Launcher.Default.OpenAsync(new Uri("ms-settings:privacy-speech"));
+            }
+            catch (Exception launchError)
+            {
+                System.Diagnostics.Debug.WriteLine($"[Search] Opening the speech settings failed: {launchError.Message}");
+            }
+
+            return AppResources.Search_VoiceSpeechPrivacy;
+        }
+
+        // The code makes an unknown error searchable and shows up in a screenshot of it.
+        return Loc.Format(AppResources.Search_VoiceErrorFormat, $"{ex.Message} (0x{ex.HResult:X8})");
     }
 
     // The speech events come from the platform, possibly on another thread.

@@ -60,10 +60,12 @@ public static class ServiceCollectionExtensions
             {
                 Timeout = TimeSpan.FromSeconds(20),
             }));
+        // Streams and downloads go through a client that is replaced when YouTube rejects it.
+        services.AddSingleton(_ => new YoutubeClientProvider(YoutubeClientProvider.CreateDefault));
         services.AddSingleton<YoutubeExplodeStreamResolver>();
         services.AddSingleton<IAudioStreamResolver>(sp => sp.GetRequiredService<YoutubeExplodeStreamResolver>());
         services.AddSingleton<ITrackDownloader>(sp => new YoutubeExplodeTrackDownloader(
-            sp.GetRequiredService<YoutubeClient>(),
+            sp.GetRequiredService<YoutubeClientProvider>(),
             new HttpClient(new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(15) })
             {
                 Timeout = TimeSpan.FromSeconds(20),
