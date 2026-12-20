@@ -18,12 +18,15 @@
       <CollectionView.Header>
         <!-- Header: round channel picture, name, actions, playlists. It scrolls away with the list. -->
         <VerticalStackLayout Padding="{OnPlatform Default='12,20,12,8', Android='8,12,8,8'}" Spacing="14">
-          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="20">
-            <Border WidthRequest="{OnPlatform Default=140, Android=96}" HeightRequest="{OnPlatform Default=140, Android=96}"
+          <!-- One cell, the text kept clear of the picture by a fixed margin (picture + gap 20), so a
+               stale header layout after a resize can never put the text over the picture. -->
+          <Grid>
+            <Border HorizontalOptions="Start" VerticalOptions="Center" WidthRequest="{OnPlatform Default=140, Android=96}" HeightRequest="{OnPlatform Default=140, Android=96}"
                     StrokeThickness="0" StrokeShape="RoundRectangle 70" BackgroundColor="{StaticResource SurfaceRaised}">
-              <Image Source="{Binding AvatarUrl}" Aspect="AspectFill" />
+              <Image Source="{Binding AvatarUrl}" Aspect="AspectFill"
+                     WidthRequest="{OnPlatform Default=140, Android=96}" HeightRequest="{OnPlatform Default=140, Android=96}" />
             </Border>
-            <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="6">
+            <VerticalStackLayout Margin="{OnPlatform Default='160,0,0,0', Android='116,0,0,0'}" VerticalOptions="Center" Spacing="6">
               <Label Text="{loc:Tr Artist_Kind}" Style="{StaticResource Caption}" />
               <Label Text="{Binding Title}" FontSize="{OnPlatform Default=34, Android=24}" FontAttributes="Bold"
                      LineBreakMode="TailTruncation" MaxLines="2" />

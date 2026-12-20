@@ -25,17 +25,25 @@
         <CollectionView.Header>
           <!-- Header: cover, title, actions. Part of the list, so it scrolls away like in Spotify. -->
           <!-- Desktop: cover left of the title. Phone: cover above it, in one column. -->
+          <!-- One column on desktop too, the text kept clear of the cover by a fixed margin (cover
+               180 + gap 24): with two Grid columns the header of a list sometimes kept a stale
+               layout on WinUI after a resize, and the title and buttons slid over the cover. -->
           <Grid Padding="{OnPlatform Default='12,20,12,16', Android='8,12,8,12'}"
-                ColumnDefinitions="{OnPlatform Default='180,*', Android='*'}"
                 RowDefinitions="{OnPlatform Default='*', Android='Auto,Auto'}"
-                ColumnSpacing="24" RowSpacing="14">
+                RowSpacing="14">
             <Border WidthRequest="{OnPlatform Default=180, Android=220}" HeightRequest="{OnPlatform Default=180, Android=220}"
-                    HorizontalOptions="{OnPlatform Default=Fill, Android=Center}"
+                    HorizontalOptions="{OnPlatform Default=Start, Android=Center}" VerticalOptions="Start"
                     StrokeThickness="0" StrokeShape="RoundRectangle 8"
                     BackgroundColor="{StaticResource Surface}">
-              <Image controls:Thumbnail.Url="{Binding ThumbnailUrl}" controls:Thumbnail.Quality="Large" Aspect="AspectFill" />
+              <!-- The picture gets the cover's exact size and is clipped to it: a non-square thumbnail
+                   (4:3 video frame) otherwise grew past the border on WinUI and under the buttons. -->
+              <Grid IsClippedToBounds="True">
+                <Image controls:Thumbnail.Url="{Binding ThumbnailUrl}" controls:Thumbnail.Quality="Large" Aspect="AspectFill"
+                       WidthRequest="{OnPlatform Default=180, Android=220}" HeightRequest="{OnPlatform Default=180, Android=220}" />
+              </Grid>
             </Border>
-            <VerticalStackLayout Grid.Column="{OnPlatform Default=1, Android=0}" Grid.Row="{OnPlatform Default=0, Android=1}"
+            <VerticalStackLayout Grid.Row="{OnPlatform Default=0, Android=1}"
+                                 Margin="{OnPlatform Default='204,0,0,0', Android='0'}"
                                  VerticalOptions="End" Spacing="10">
               <Label Text="{Binding KindText}" Style="{StaticResource Caption}" />
               <Label Text="{Binding Title}" FontSize="{OnPlatform Default=34, Android=24}" FontAttributes="Bold" LineBreakMode="TailTruncation" />
