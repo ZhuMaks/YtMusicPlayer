@@ -48,6 +48,7 @@ public static class MauiProgram
 
         // Shelves inside the scrolling home page cost less while it scrolls (see the class).
         ShelfTuning.Register();
+        TvRemote.Register();
 
         // Tapping the open tab again returns to its first page (see Platforms/Android/AppShellRenderer.cs).
         builder.ConfigureMauiHandlers(handlers => handlers.AddHandler<Shell, AppShellRenderer>());
