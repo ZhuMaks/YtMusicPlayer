@@ -1,4 +1,5 @@
 using Android.App;
+using Android.Content;
 using Android.Content.PM;
 
 namespace YtMusicPlayer;
@@ -10,6 +11,8 @@ namespace YtMusicPlayer;
     LaunchMode = LaunchMode.SingleTask,
     ConfigurationChanges = ConfigChanges.ScreenSize | ConfigChanges.Orientation | ConfigChanges.UiMode
         | ConfigChanges.ScreenLayout | ConfigChanges.SmallestScreenSize | ConfigChanges.Density)]
+// Android TV's launcher lists only apps with this category (and shows their banner).
+[IntentFilter(new[] { Intent.ActionMain }, Categories = new[] { "android.intent.category.LEANBACK_LAUNCHER" })]
 public class MainActivity : MauiAppCompatActivity
 {
     // Every touch of the window passes here first; TouchRelease watches a hold that may become a drag.

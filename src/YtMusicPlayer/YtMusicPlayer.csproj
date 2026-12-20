@@ -46,13 +46,14 @@
     - full AOT: every method is compiled to machine code at build time. By default only the
       start-up path is (profiled AOT) and the rest is compiled on first use (JIT), which made the
       first scroll of a list or the first visit of a screen stutter;
-    - arm64 only: every phone of the last years; the APK is about half the size and builds faster
-      (the emulator uses Debug builds, which keep all architectures).
+    - arm64 and 32-bit arm: arm64 for phones, arm for Android TVs and older devices, which run a
+      32-bit Android even on a 64-bit chip (a Sony Bravia of 2018 refused an arm64-only APK with
+      "App not installed"). The emulator uses Debug builds, which keep all architectures.
   -->
   <PropertyGroup Condition="'$(Configuration)' == 'Release' And $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
     <RunAOTCompilation>true</RunAOTCompilation>
     <AndroidEnableProfiledAot>false</AndroidEnableProfiledAot>
-    <RuntimeIdentifiers>android-arm64</RuntimeIdentifiers>
+    <RuntimeIdentifiers>android-arm64;android-arm</RuntimeIdentifiers>
   </PropertyGroup>
 
   <!--

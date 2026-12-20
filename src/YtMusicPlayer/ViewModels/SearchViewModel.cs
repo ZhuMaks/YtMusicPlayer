@@ -268,7 +268,10 @@ public sealed partial class SearchViewModel : ObservableObject, IRecipient<Langu
 
     private static async Task<string> DescribeVoiceErrorAsync(Exception ex)
     {
-        if ((uint)ex.HResult == SpeechPrivacyNotAccepted)
+        // The toolkit reports it as E_ACCESSDENIED with "Online Speech Recognition Disabled in Privacy
+        // Settings"; Windows itself as SPERR_SPEECH_PRIVACY_POLICY_NOT_ACCEPTED.
+        if ((uint)ex.HResult == SpeechPrivacyNotAccepted
+            || ex.Message.Contains("Privacy", StringComparison.OrdinalIgnoreCase))
         {
             // Windows only lets apps recognize speech with "Online speech recognition" turned on.
             try
