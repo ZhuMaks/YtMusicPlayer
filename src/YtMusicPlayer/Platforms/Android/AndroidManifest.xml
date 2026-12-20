@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-  <application android:banner="@drawable/tvbanner" android:requestLegacyExternalStorage="true" android:allowBackup="true" android:icon="@mipmap/appicon" android:roundIcon="@mipmap/appicon_round" android:supportsRtl="true"></application>
+  <application android:banner="@drawable/tvbanner" android:requestLegacyExternalStorage="true" android:allowBackup="true" android:icon="@mipmap/appicon" android:roundIcon="@mipmap/appicon_round" android:supportsRtl="true">
+    <!-- Google Cast: which receiver to use (see Platforms/Android/Cast/CastOptionsProvider.cs). -->
+    <meta-data android:name="com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME" android:value="com.ytmusicplayer.cast.CastOptionsProvider" />
+    <!-- Lets Android's output switcher move the music between the phone and a cast device. -->
+    <receiver android:name="androidx.mediarouter.media.MediaTransferReceiver" android:exported="true" />
+  </application>
   <!-- Android TV: the app installs there too (no touchscreen, the TV launcher shows the banner). -->
   <uses-feature android:name="android.software.leanback" android:required="false" />
   <uses-feature android:name="android.hardware.touchscreen" android:required="false" />

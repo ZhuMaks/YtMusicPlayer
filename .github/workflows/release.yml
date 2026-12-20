@@ -17,6 +17,10 @@ on:
       version:
         description: "Version to publish, e.g. 1.2.3 (creates the tag v1.2.3)"
         required: true
+      test:
+        description: "Test build only: no GitHub release; the APK and installer stay in this run's Artifacts"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -136,6 +140,8 @@ jobs:
   release:
     name: GitHub release
     needs: [version, android, windows]
+    # A test build keeps its files in the run's Artifacts and publishes nothing.
+    if: ${{ github.event.inputs.test != 'true' }}
     runs-on: ubuntu-latest
     env:
       VERSION: ${{ needs.version.outputs.version }}

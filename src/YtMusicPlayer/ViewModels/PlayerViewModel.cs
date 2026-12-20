@@ -66,8 +66,10 @@ public sealed partial class PlayerViewModel : ObservableObject, ITrackListHost, 
         OffTopicSkipper skipper,
         IHistoryRepository history,
         IVideoStatsService videoStats,
-        ViewCounts viewCounts)
+        ViewCounts viewCounts,
+        ICastController cast)
     {
+        Cast = cast;
         _viewCounts = viewCounts;
         _history = history;
         _videoStats = videoStats;
@@ -269,6 +271,9 @@ public sealed partial class PlayerViewModel : ObservableObject, ITrackListHost, 
     public string PlayPauseIcon => IsPlaying ? "icon_pause_dark.png" : "icon_play_dark.png";
 
     public string PlayPauseIconLight => IsPlaying ? "icon_pause.png" : "icon_play.png";
+
+    /// <summary>Playing on a TV or Chromecast (the button shows only where casting is possible).</summary>
+    public ICastController Cast { get; }
 
     public string LikeIcon => IsLiked ? "icon_heart.png" : "icon_heart_outline.png";
 

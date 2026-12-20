@@ -134,8 +134,9 @@
               <Image controls:Thumbnail.Url="{Binding CurrentTrack.ThumbnailUrl}" controls:Thumbnail.Quality="Large" Aspect="AspectFill" />
             </Border>
 
-            <!-- Like and "more" (download, add to playlist, author, ...) next to the title, as in YouTube Music. -->
-            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10" Margin="0,6,0,0">
+            <!-- Like and "more" (download, add to playlist, author, ...) next to the title, as in YouTube Music;
+                 before them the cast button, where casting is possible (Android with Google Play services). -->
+            <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="10" Margin="0,6,0,0">
               <VerticalStackLayout Spacing="2">
                 <Label Text="{Binding CurrentTrack.Title}" FontSize="20" FontAttributes="Bold" LineBreakMode="TailTruncation" />
                 <Label Text="{Binding CurrentTrack.Artist}" Style="{StaticResource LinkLabel}" FontSize="14" LineBreakMode="TailTruncation">
@@ -146,9 +147,12 @@
                 </Label>
                 <Label Text="{Binding TrackStatsText}" IsVisible="{Binding HasTrackStats}" Style="{StaticResource Secondary}" FontSize="12" />
               </VerticalStackLayout>
-              <ImageButton Grid.Column="1" Source="{Binding LikeIcon}" Style="{StaticResource RoundTonalButton}"
+              <ImageButton Grid.Column="1" Source="{Binding Cast.Icon}" Style="{StaticResource RoundTonalButton}" VerticalOptions="Center"
+                           IsVisible="{Binding Cast.IsAvailable}" Command="{Binding Cast.ShowDevicesCommand}"
+                           ToolTipProperties.Text="{loc:Tr Cast_Button}" SemanticProperties.Description="{loc:Tr Cast_Button}" />
+              <ImageButton Grid.Column="2" Source="{Binding LikeIcon}" Style="{StaticResource RoundTonalButton}"
                            Command="{Binding ToggleLikeCommand}" VerticalOptions="Center" ToolTipProperties.Text="{loc:Tr Player_Like}" SemanticProperties.Description="{loc:Tr Player_Like}" />
-              <ImageButton Grid.Column="2" Source="icon_more.png" Style="{StaticResource RoundTonalButton}" VerticalOptions="Center"
+              <ImageButton Grid.Column="3" Source="icon_more.png" Style="{StaticResource RoundTonalButton}" VerticalOptions="Center"
                            Command="{Binding ShowCommand, Source={StaticResource TrackMenu}, x:DataType=services:TrackMenu}"
                            CommandParameter="{Binding CurrentTrack}" ToolTipProperties.Text="{loc:Tr Common_More}" SemanticProperties.Description="{loc:Tr Common_More}" />
             </Grid>

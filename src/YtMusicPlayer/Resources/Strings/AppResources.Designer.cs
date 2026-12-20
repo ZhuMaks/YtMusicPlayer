@@ -3471,5 +3471,14 @@ namespace YtMusicPlayer.Resources.Strings {
                 return ResourceManager.GetString("Search_VoiceSpeechPrivacy", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Play on a TV or speaker.
+        /// </summary>
+        internal static string Cast_Button {
+            get {
+                return ResourceManager.GetString("Cast_Button", resourceCulture);
+            }
+        }
     }
 }

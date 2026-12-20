@@ -142,8 +142,16 @@ public static class MauiProgram
         // Each platform gets its own audio output behind the same IAudioPlayer interface.
 #if WINDOWS
         services.AddSingleton<IAudioPlayer, WindowsAudioPlayer>();
+        services.AddSingleton<ICastController, NoCastController>();
+#elif ANDROID
+        // The phone's own player, or a cast device (Chromecast, Android TV) while one is connected.
+        services.AddSingleton<MediaElementAudioPlayer>();
+        services.AddSingleton<YtMusicPlayer.Cast.CastController>();
+        services.AddSingleton<ICastController>(sp => sp.GetRequiredService<YtMusicPlayer.Cast.CastController>());
+        services.AddSingleton<IAudioPlayer, YtMusicPlayer.Cast.CastAudioPlayer>();
 #else
         services.AddSingleton<IAudioPlayer, MediaElementAudioPlayer>();
+        services.AddSingleton<ICastController, NoCastController>();
 #endif
         services.AddSingleton<PlayerService>();
         services.AddSingleton<AutoplayService>();
