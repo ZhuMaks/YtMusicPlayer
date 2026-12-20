@@ -52,6 +52,41 @@ public sealed partial class MediaElementAudioPlayer : IAudioPlayer
 #endif
     }
 
+    /// <summary>
+    /// The layout that holds the player view once something plays.
+    /// </summary>
+    /// <remarks>
+    /// The view goes into the page only at the first track: as soon as it has a handler, the
+    /// toolkit starts its media service, and Android then showed an empty player card
+    /// ("YtMusicPlayer is running", 00:00) right after launch, before anything played - a card
+    /// that a Bluetooth device could also "resume" with a play command. After a language change
+    /// the Shell builds a new home page, and a view already playing moves into it at once.
+    /// </remarks>
+    public Layout? Host
+    {
+        get => _host;
+        set
+        {
+            _host = value;
+            if (View.Parent is Layout oldParent && value is not null && !ReferenceEquals(oldParent, value))
+            {
+                // A view can have only one parent.
+                oldParent.Remove(View);
+                value.Add(View);
+            }
+        }
+    }
+
+    private Layout? _host;
+
+    private void EnsureHosted()
+    {
+        if (View.Parent is null && _host is { } host)
+        {
+            host.Add(View);
+        }
+    }
+
     public event EventHandler<PlaybackState>? StateChanged;
 
     public event EventHandler? PlaybackEnded;
@@ -132,6 +167,7 @@ public sealed partial class MediaElementAudioPlayer : IAudioPlayer
 
         return MainThread.InvokeOnMainThreadAsync(() =>
         {
+            EnsureHosted();
             ErrorMessage = null;
 
             // Metadata is shown in system media controls (Android notification, Windows SMTC).
@@ -202,7 +238,7 @@ public sealed partial class MediaElementAudioPlayer : IAudioPlayer
 #endif
 
     // The notification loads the cover over HTTP; a downloaded track's cover is a local file.
-    private static string WebArtwork(Track track) =>
+    internal static string WebArtwork(Track track) =>
         Uri.TryCreate(track.ThumbnailUrl, UriKind.Absolute, out var uri) && !uri.IsFile
             ? uri.AbsoluteUri
             : $"https://i.ytimg.com/vi/{track.Id}/mqdefault.jpg";

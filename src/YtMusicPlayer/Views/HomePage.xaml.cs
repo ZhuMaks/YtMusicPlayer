@@ -22,19 +22,17 @@ public partial class HomePage : ContentPage
 
         // MediaElement (Android) plays only while it is in the visual tree. The home page is the
         // first tab: Shell creates it at startup and keeps it for the whole session, so it hosts
-        // the (invisible) player view. Windows needs no view.
-        if (audioPlayer is MediaElementAudioPlayer mediaElementPlayer)
+        // the (invisible) player view - added when the first track plays (see Host). Windows
+        // needs no view.
+        var mediaElementPlayer = audioPlayer as MediaElementAudioPlayer;
+#if ANDROID
+        mediaElementPlayer ??= (audioPlayer as YtMusicPlayer.Cast.CastAudioPlayer)?.Local;
+#endif
+        if (mediaElementPlayer is not null)
         {
-            // The view is app-wide; after a language change the Shell builds a new home page,
-            // so take the view out of the old one first (a view can have only one parent).
-            if (mediaElementPlayer.View.Parent is Layout oldParent)
-            {
-                oldParent.Remove(mediaElementPlayer.View);
-            }
-
             mediaElementPlayer.View.HorizontalOptions = LayoutOptions.Start;
             mediaElementPlayer.View.VerticalOptions = LayoutOptions.Start;
-            RootGrid.Add(mediaElementPlayer.View);
+            mediaElementPlayer.Host = RootGrid;
         }
 
         _parking = new ShelfParking(PageScroll);
